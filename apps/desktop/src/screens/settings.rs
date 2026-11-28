@@ -85,6 +85,10 @@ pub struct SettingsView {
     /// Bumped when the database is replaced, so a fit of the old review log
     /// is dropped instead of applied.
     pub optimizer_generation: u64,
+    /// The optimizer card's numbers, read once (two count queries) and kept
+    /// until something can change them: entering settings, switching tab,
+    /// a fit or reset, or an import. `None` = read on the next render.
+    pub optimizer_status: Option<taful_app::optimizer::OptimizerStatus>,
 }
 
 impl Shell {
@@ -218,6 +222,7 @@ impl Shell {
                     return;
                 }
                 s.settings.optimizing = false;
+                s.settings.optimizer_status = None;
                 let r = fitted.and_then(|p| s.app.apply_parameters(&p));
                 s.settings.optimizer_message = Some(match r {
                     Ok(()) => s.ui.i18n.tr("settings-optimizer-done"),
@@ -245,8 +250,16 @@ impl Shell {
         let (ui, p) = (self.ui.clone(), self.palette);
         let t = &ui.theme;
         let loc = ui.i18n.locale();
-        let status = match self.app.optimizer_status() {
-            Ok(s) => s,
+        let status = match self
+            .settings
+            .optimizer_status
+            .clone()
+            .map_or_else(|| self.app.optimizer_status(), Ok)
+        {
+            Ok(s) => {
+                self.settings.optimizer_status = Some(s.clone());
+                s
+            }
             Err(e) => {
                 return card(&ui, &p)
                     .child(title(ui.i18n.tr("settings-optimizer"), &ui))
@@ -314,6 +327,7 @@ impl Shell {
                         return;
                     }
                     let r = this.app.reset_parameters();
+                    this.settings.optimizer_status = None;
                     this.settings.optimizer_message = Some(match r {
                         Ok(()) => this.ui.i18n.tr("settings-optimizer-reset-done"),
                         Err(e) => this.failed(&e),
@@ -814,6 +828,7 @@ impl Shell {
                                             // A running fit read the old log.
                                             this.settings.optimizer_generation += 1;
                                             this.settings.optimizing = false;
+                                            this.settings.optimizer_status = None;
                                             let r = this.app.import_from(&f);
                                             // The edited theme may not exist in the import.
                                             this.settings.theme_editor = None;
@@ -970,6 +985,7 @@ impl Shell {
                     .on_click(cx.listener(move |this, _, _, cx| {
                         if this.settings.tab != x {
                             this.settings.tab = x;
+                            this.settings.optimizer_status = None;
                             this.scroll_to_top();
                         }
                         cx.notify();

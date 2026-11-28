@@ -369,6 +369,9 @@ impl Shell {
             if screen == Screen::Review {
                 self.review_enter();
             }
+            if screen == Screen::Settings {
+                self.settings.optimizer_status = None;
+            }
             if screen == Screen::Calc {
                 self.calc_enter();
             }
