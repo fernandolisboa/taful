@@ -851,13 +851,14 @@ impl Store {
         Ok(id)
     }
 
-    /// The latest finished hands of any of `modes`, newest first.
+    /// The latest finished hands of any of `modes`, newest first (an
+    /// imported hand by when it was played).
     pub fn recent_hands(&self, modes: &[&str], limit: u32) -> Result<Vec<HandRow>> {
         let marks = vec!["?"; modes.len()].join(", ");
         let mut stmt = self.conn().prepare(&format!(
             "SELECT {HAND_COLS} FROM hands
              WHERE deleted_at IS NULL AND mode IN ({marks}) AND ended_reason IS NOT NULL
-             ORDER BY created_at DESC, id DESC LIMIT {limit}"
+             ORDER BY coalesce(played_at, created_at) DESC, id DESC LIMIT {limit}"
         ))?;
         let rows = stmt.query_map(rusqlite::params_from_iter(modes), hand_row)?;
         Ok(rows.collect::<rusqlite::Result<_>>()?)

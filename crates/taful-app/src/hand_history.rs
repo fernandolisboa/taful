@@ -166,13 +166,18 @@ pub struct HandText {
 pub fn parse_file(text: &str) -> Vec<HandText> {
     split_hands(text)
         .into_iter()
-        .map(|lines| {
-            let (site, id, _) = header(lines[0]).expect("split on headers");
-            HandText {
+        .map(|lines| match header(lines[0]) {
+            Some((site, id, _)) => HandText {
                 site,
                 id: id.to_string(),
                 parsed: parse_hand(&lines),
-            }
+            },
+            // A header in another language or an old format: reported.
+            None => HandText {
+                site: Site::PokerStars,
+                id: foreign_id(lines[0]),
+                parsed: Err(Rejected::Malformed(format!("header: {}", lines[0]))),
+            },
         })
         .collect()
 }
@@ -183,7 +188,7 @@ fn split_hands(text: &str) -> Vec<Vec<&str>> {
     for raw in text.lines() {
         // Byte order mark, Windows line ends, stray spaces.
         let line = raw.trim_start_matches('\u{feff}').trim();
-        if header(line).is_some() {
+        if header(line).is_some() || foreign_header(line) {
             hands.push(vec![line]);
         } else if let Some(h) = hands.last_mut()
             && !line.is_empty()
@@ -192,6 +197,21 @@ fn split_hands(text: &str) -> Vec<Vec<&str>> {
         }
     }
     hands
+}
+
+/// A PokerStars header this parser cannot read (the client writes hand
+/// histories in its own language; older files say `Game #`): it still
+/// starts a hand, so the hand is reported instead of merged into the last.
+fn foreign_header(line: &str) -> bool {
+    line.starts_with("PokerStars ") && line.contains('#') && line.contains(':')
+}
+
+/// The id after `#` in a header, as far as it can be read.
+fn foreign_id(line: &str) -> String {
+    line.split_once('#')
+        .map(|(_, r)| r.split([':', ' ']).next().unwrap_or("").to_string())
+        .filter(|id| !id.is_empty())
+        .unwrap_or_else(|| "?".into())
 }
 
 /// `(site, hand id, rest of the line)` of a header line.
@@ -454,9 +474,19 @@ fn parse_hand(lines: &[&str]) -> Result<ParsedHand, Rejected> {
                 if line.starts_with("Cash Drop") {
                     return Err(Rejected::ExtraMoney);
                 }
+                // `name will be allowed to play after the button`: waits
+                // for the big blind, not dealt in.
+                if let Some((who, _)) = speaker(&names, line, " will be allowed to play") {
+                    out.push(who.to_string());
+                    continue;
+                }
                 let Some((who, act)) = speaker(&names, line, ": ") else {
                     continue;
                 };
+                if act.starts_with("is sitting out") || act.starts_with("sits out") {
+                    out.push(who.to_string());
+                    continue;
+                }
                 if act.starts_with("posts the ante") || act.starts_with("posts ante") {
                     return Err(Rejected::Ante);
                 }

@@ -214,8 +214,12 @@ pub fn import_text(
 
 /// Chips (1 bb = [`BB_CHIPS`]) of an amount at a table with big blind `bb`.
 fn chips(a: Amount, bb: Amount) -> Chips {
-    ((u128::from(a) * u128::from(BB_CHIPS) + u128::from(bb) / 2) / u128::from(bb)) as Chips
+    let c = (u128::from(a) * u128::from(BB_CHIPS) + u128::from(bb) / 2) / u128::from(bb);
+    c.min(u128::from(MAX_CHIPS)) as Chips
 }
+
+/// Larger amounts (ten million big blinds) are a broken file, not a hand.
+const MAX_CHIPS: Chips = 10_000_000 * BB_CHIPS;
 
 /// Hole cards for seats whose cards are unknown: the lowest cards not in
 /// `known` or on `board` (the replay needs some; the review hides them).
@@ -265,7 +269,11 @@ pub fn import_hand(
         },
         rake: Rake::ZERO,
     };
-    if config.validate().is_err() || h.seats.iter().any(|s| s.stack == 0) {
+    if config.validate().is_err()
+        || h.seats
+            .iter()
+            .any(|s| s.stack == 0 || chips(s.stack, h.bb) >= MAX_CHIPS)
+    {
         return Err(bad("stacks".into()));
     }
     // Known hole cards: hero's and any shown.
@@ -360,6 +368,18 @@ pub fn import_hand(
             grader.act(&state, seat, action, steps);
             state = next;
             steps += 1;
+            // Nobody left to bet (an all-in was called): no decision left to
+            // grade, even where the 100 bb walk still has chips behind.
+            if matches!(state.phase(), Phase::NeedsBoard(_) | Phase::Finished)
+                && state
+                    .players()
+                    .iter()
+                    .filter(|p| !p.folded && !p.all_in())
+                    .count()
+                    <= 1
+            {
+                grader.done();
+            }
             if let Phase::NeedsBoard(st) = state.phase()
                 && h.board.len() >= st.board_len()
             {
@@ -770,6 +790,7 @@ impl App {
             skipped: batch.skipped,
             ..ImportReport::default()
         };
+        let mut newest: Option<(Option<Millis>, String)> = None;
         self.store.atomic(|_| {
             for h in &batch.hands {
                 // Imported meanwhile (another import of the same file).
@@ -789,10 +810,13 @@ impl App {
                     .iter()
                     .filter(|d| d.graded.grade > crate::model::Grade::Correct)
                     .count();
-                report.last = Some(id);
+                if newest.as_ref().is_none_or(|(t, _)| h.played_at >= *t) {
+                    newest = Some((h.played_at, id));
+                }
             }
             Ok::<_, Error>(())
         })?;
+        report.last = newest.map(|(_, id)| id);
         Ok(report)
     }
 
@@ -1009,6 +1033,31 @@ mod tests {
         import_text(&trainers(), &text, &mut HashSet::new(), &mut b);
         assert!(matches!(why(&b, "250000000001"), Rejected::Malformed(_)));
         assert!(matches!(why(&b, "X1"), Rejected::Malformed(_)));
+
+        // A header in the client's language is reported, not merged into
+        // the hand before it.
+        let pt = fixture("pokerstars-6max.txt").replacen(
+            "PokerStars Zoom Hand #250000000002:  Hold'em No Limit",
+            "PokerStars Mão Zoom #250000000002: Hold'em No Limit",
+            1,
+        );
+        let mut b = ImportBatch::default();
+        import_text(&trainers(), &pt, &mut HashSet::new(), &mut b);
+        assert!(by_id(&b, "250000000001").ungraded.is_none());
+        assert!(matches!(why(&b, "250000000002"), Rejected::Malformed(_)));
+
+        // A player who sits out on a line of their own is not dealt in.
+        let out = fixture("pokerstars-6max.txt").replacen(
+            "sb man: posts small blind $0.05\n",
+            "sb man: posts small blind $0.05\nCoPlayer: is sitting out\n",
+            1,
+        );
+        let out = out.replacen("CoPlayer: folds\n", "", 1);
+        let mut b = ImportBatch::default();
+        import_text(&trainers(), &out, &mut HashSet::new(), &mut b);
+        let h = by_id(&b, "250000000001");
+        assert_eq!(h.config.table_size, 5);
+        assert_eq!(h.ungraded, Some(Ungraded::TableSize));
         // Every cut of the text parses without a panic.
         let t = trainers();
         for cut in (0..text.len()).step_by(97) {
