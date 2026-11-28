@@ -2,7 +2,7 @@
 
 ## Icon rail (short labels) and status bar
 
-cockpit-nav-calc = Cálculo
+cockpit-nav-trainers = Treinos
 cockpit-nav-review = Revisões
 cockpit-nav-hands = Mãos
 cockpit-nav-settings = Config.

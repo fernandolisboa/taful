@@ -109,6 +109,33 @@ fn local_day(ms: Millis) -> Option<(Date, Millis, Millis)> {
 }
 
 impl App {
+    /// The mental-math pace over the latest answers (`None` before the
+    /// first one).
+    pub fn recent_calc_pace(&self) -> Result<Option<CalcPace>> {
+        Ok(self.calc_pace_of(&self.store.recent_calc_attempts(CALC_RECENT)?))
+    }
+
+    fn calc_pace_of(&self, recent: &[taful_store::CalcAttempt]) -> Option<CalcPace> {
+        let kind_of = |id: &str| ExerciseKind::ALL.into_iter().find(|k| k.id() == id);
+        (!recent.is_empty()).then(|| {
+            let n = recent.len() as f64;
+            let targets: Vec<f64> = recent
+                .iter()
+                .filter_map(|a| kind_of(&a.exercise))
+                .map(|k| self.calc.get(k).target_secs)
+                .collect();
+            CalcPace {
+                mean_secs: recent.iter().map(|a| a.duration_ms as f64).sum::<f64>() / n / 1000.,
+                accuracy: recent.iter().filter(|a| a.correct).count() as f64 / n,
+                target_secs: if targets.is_empty() {
+                    0.
+                } else {
+                    targets.iter().sum::<f64>() / targets.len() as f64
+                },
+            }
+        })
+    }
+
     pub fn today(&mut self, locale: Locale) -> Result<Today> {
         let now = self.store.now();
         let (date, tomorrow, day_after) = local_day(now).unwrap_or((
@@ -160,24 +187,7 @@ impl App {
         }
 
         let recent = self.store.recent_calc_attempts(CALC_RECENT)?;
-        let kind_of = |id: &str| ExerciseKind::ALL.into_iter().find(|k| k.id() == id);
-        let calc = (!recent.is_empty()).then(|| {
-            let n = recent.len() as f64;
-            let targets: Vec<f64> = recent
-                .iter()
-                .filter_map(|a| kind_of(&a.exercise))
-                .map(|k| self.calc.get(k).target_secs)
-                .collect();
-            CalcPace {
-                mean_secs: recent.iter().map(|a| a.duration_ms as f64).sum::<f64>() / n / 1000.,
-                accuracy: recent.iter().filter(|a| a.correct).count() as f64 / n,
-                target_secs: if targets.is_empty() {
-                    0.
-                } else {
-                    targets.iter().sum::<f64>() / targets.len() as f64
-                },
-            }
-        });
+        let calc = self.calc_pace_of(&recent);
         // Least accurate first; kinds not tried lately keep the default order.
         let mut focus: Vec<(ExerciseKind, f64)> = ExerciseKind::ALL
             .into_iter()

@@ -66,3 +66,29 @@ calc-desc-alpha = Quantos folds um blefe precisa.
 calc-desc-spr = Stack efetivo dividido pelo pote.
 calc-desc-equity_vs_range = Sua equity contra um range no board.
 calc-how-title = Escolha um exercício e comece
+
+## Treinos (D29): um cartão por treino.
+
+drills-soon = Em breve
+drills-start = Treinar
+drills-calc-tag = Contra o relógio
+drills-calc-title = Cálculo mental
+drills-calc-body = Pot odds, outs e equity contra o relógio.
+drills-calc-example = pagar 50 num pote de 150?
+drills-calc-pace = Média de { $secs } s, { $accuracy }% de acerto
+drills-calc-none = Nenhuma resposta ainda
+drills-ranges-tag = Dois modos
+drills-ranges-title = Ranges de preflop
+drills-ranges-body = Pinte o range de um spot ou responda mão a mão.
+drills-ranges-share = { $position } abre { $pct }% das mãos
+drills-ranges-modes = Pintar a grade · Mão a mão
+drills-textures-tag = Flops do solver
+drills-textures-title = Texturas de flop
+drills-textures-body = Leia o flop, depois chute o que o solver faz.
+drills-textures-example = Seco · arco-íris · vantagem do BTN
+drills-textures-flops = { $count ->
+    [one] { $count } flop
+   *[other] { $count } flops
+}
+drills-textures-no-library = Precisa da biblioteca do solver
+calc-back = ← Voltar aos treinos

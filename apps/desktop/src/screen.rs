@@ -8,19 +8,21 @@ pub enum Screen {
     Lesson,
     Table,
     HandReview,
+    Trainers,
     Calc,
     Review,
     Settings,
 }
 
 /// The nav rail's groups, top to bottom: optional heading key, screens.
-/// The lesson reader has no item (it lives under the lessons tree).
+/// The lesson reader and the trainers have no item of their own (see
+/// [`Screen::nav_item`]).
 pub const NAV_GROUPS: [(Option<&str>, &[Screen]); 4] = [
     (None, &[Screen::Home]),
     (Some("nav-group-learn"), &[Screen::SkillTree]),
     (
         Some("nav-group-practice"),
-        &[Screen::Table, Screen::Calc, Screen::Review],
+        &[Screen::Table, Screen::Trainers, Screen::Review],
     ),
     (Some("nav-group-analyze"), &[Screen::HandReview]),
 ];
@@ -31,12 +33,13 @@ pub const NAV_BOTTOM: Screen = Screen::Settings;
 impl Screen {
     /// Every screen (`from_id` looks ids up here). The nav rail's order is
     /// [`NAV_GROUPS`] + [`NAV_BOTTOM`].
-    pub const ALL: [Screen; 8] = [
+    pub const ALL: [Screen; 9] = [
         Screen::Home,
         Screen::SkillTree,
         Screen::Lesson,
         Screen::Table,
         Screen::HandReview,
+        Screen::Trainers,
         Screen::Calc,
         Screen::Review,
         Screen::Settings,
@@ -53,6 +56,16 @@ impl Screen {
         self.nav_key().split_once('-').map_or("", |(_, rest)| rest)
     }
 
+    /// The nav item lit while this screen is open: the lesson reader lives
+    /// under the lessons, each trainer under Treinos (D29).
+    pub fn nav_item(self) -> Screen {
+        match self {
+            Screen::Lesson => Screen::SkillTree,
+            Screen::Calc => Screen::Trainers,
+            s => s,
+        }
+    }
+
     /// Fluent id of the navigation label, also used as the screen title.
     pub fn nav_key(self) -> &'static str {
         match self {
@@ -61,6 +74,7 @@ impl Screen {
             Screen::Lesson => "nav-lesson",
             Screen::Table => "nav-table",
             Screen::HandReview => "nav-hand-review",
+            Screen::Trainers => "nav-trainers",
             Screen::Calc => "nav-calc",
             Screen::Review => "nav-review",
             Screen::Settings => "nav-settings",
@@ -75,6 +89,7 @@ impl Screen {
             Screen::Lesson => "screen-lesson-body",
             Screen::Table => "screen-table-body",
             Screen::HandReview => "screen-hand-review-body",
+            Screen::Trainers => "screen-trainers-body",
             Screen::Calc => "screen-calc-body",
             Screen::Review => "screen-review-body",
             Screen::Settings => "screen-settings-body",
@@ -86,7 +101,8 @@ impl Screen {
 mod tests {
     use super::*;
 
-    /// Every screen but the lesson reader has exactly one nav item.
+    /// Every screen but the ones under another item has exactly one nav
+    /// item, and those point at an item.
     #[test]
     fn nav_covers_every_screen_once() {
         let mut nav: Vec<Screen> = NAV_GROUPS
@@ -96,8 +112,9 @@ mod tests {
         nav.push(NAV_BOTTOM);
         for s in Screen::ALL {
             let n = nav.iter().filter(|&&x| x == s).count();
-            assert_eq!(n, usize::from(s != Screen::Lesson), "{s:?}");
+            assert_eq!(n, usize::from(s.nav_item() == s), "{s:?}");
+            assert!(nav.contains(&s.nav_item()), "{s:?}");
         }
-        assert_eq!(nav.len(), Screen::ALL.len() - 1);
+        assert_eq!(nav.len(), Screen::ALL.len() - 2);
     }
 }

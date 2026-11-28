@@ -782,6 +782,39 @@ impl PreflopTrainer {
         })
     }
 
+    /// How often each hand class opens (raises or goes all-in) when
+    /// everyone before `pos` folded, in [`HandClass::index`] order. `None`
+    /// when the chart has no such spot (the big blind, a position this
+    /// table size lacks).
+    pub fn open_freqs(&self, pos: Position) -> Option<[f32; HandClass::COUNT]> {
+        let chart = &self.chart;
+        let mut at = chart.root();
+        while chart.node(at).player != pos {
+            let p = chart.node(at).player;
+            if p == Position::Bb {
+                return None;
+            }
+            match chart.step(at, Action::Fold) {
+                taful_solver::preflop::Lookup::Node(n) => at = n,
+                _ => return None,
+            }
+        }
+        let n = chart.node(at);
+        let opens: Vec<usize> = (0..n.actions.len())
+            .filter(|&i| matches!(n.actions[i].action, Action::Raise(_) | Action::AllIn))
+            .collect();
+        if opens.is_empty() {
+            return None;
+        }
+        let mut out = [0.0; HandClass::COUNT];
+        for (c, f) in out.iter_mut().enumerate() {
+            if let Some(s) = n.strategy(c) {
+                *f = opens.iter().map(|&i| s[i]).sum::<f32>().clamp(0.0, 1.0);
+            }
+        }
+        Some(out)
+    }
+
     /// Hero's options at a node, in tree order.
     pub fn actions(&self, node: NodeId) -> Vec<Action> {
         self.chart

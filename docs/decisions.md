@@ -753,6 +753,11 @@ The author picked "all four, in the order you think best". Glossary first is sma
 ### Why
 Painting teaches the shape of a range; the fast mode drills it. One "Treinos" screen keeps the styles' menus as drawn, and the author chose it after seeing the three placements side by side.
 
+### As built (2026-11-28, #102)
+- `Screen::Trainers` (`nav-trainers`) takes Cálculo mental's place in all four menus; the calc trainer is now a screen under it, like the lesson reader under Lições (`Screen::nav_item` says which menu item stays lit), and opens with "← Voltar aos treinos". Home shortcuts and Cockpit's `4` key still open the calc trainer directly.
+- The cards are `taful_app::drills::Drill` (`Calc`, `Ranges`, `Textures`). `Drill::ready` is false for Ranges and Texturas until #103/#105 land: their cards say "Em breve" and have no button. `App::drills_overview` gives each card's number: the calc pace, the button's opening range from the built-in chart (`PreflopTrainer::open_freqs`) and the library's solved flop count.
+- The ranges card draws the real BTN chart with `screens::drills::range_grid` (a mixed hand is part filled), the grid #103 will paint. One shared screen built from the style widgets (plus a new `figure` widget for the big number) serves all four styles; the cards sit in one row when the room is 880 px or wider and stack below that.
+
 ---
 
 ## D30 — Texture drills: read the flop, then guess the solver

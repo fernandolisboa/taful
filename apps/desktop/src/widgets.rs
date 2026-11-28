@@ -54,6 +54,11 @@ pub fn title(text: impl Into<SharedString>, ui: &Ui) -> Div {
     by_style!(ui.style, title(text, ui))
 }
 
+/// A big display number (a trainer card's example answer).
+pub fn figure(text: SharedString, ui: &Ui, p: &Palette) -> Div {
+    by_style!(ui.style, figure(text, ui, p))
+}
+
 /// Secondary text.
 pub fn muted(text: impl Into<SharedString>, ui: &Ui, p: &Palette) -> Div {
     let text: SharedString = text.into();
@@ -221,6 +226,16 @@ pub fn title_classic(text: impl Into<SharedString>, ui: &Ui) -> Div {
     div()
         .text_size(px(ui.theme.text_size.lg))
         .font_weight(FontWeight::SEMIBOLD)
+        .child(text.into())
+}
+
+/// A big display number, in the accent.
+pub fn figure_classic(text: impl Into<SharedString>, ui: &Ui, p: &Palette) -> Div {
+    div()
+        .text_size(px(ui.theme.text_size.xl * 2.4))
+        .line_height(px(ui.theme.text_size.xl * 2.8))
+        .font_weight(FontWeight::BOLD)
+        .text_color(p.accent)
         .child(text.into())
 }
 

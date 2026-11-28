@@ -40,6 +40,8 @@ tour-calc-picker-body = Cada cartão treina uma conta. O Misto sorteia um pouco 
 tour-calc-body-title = Responda contra o relógio
 tour-calc-body-body = Digite um número e aperte Enter. Você vê a conta exata ao lado do atalho, e respostas lentas ou erradas vão para as suas revisões.
 
+tour-drills-title = Treinos curtos
+tour-drills-body = Cada cartão abre um treino de poucos minutos. O que você errar volta nas suas revisões.
 tour-review-title = Sua fila de revisão
 tour-review-body = Spots que você errou, quizzes errados e cálculos lentos voltam aqui quando você está prestes a esquecer. Poucos minutos por dia mantêm tudo fresco.
 tour-hand-review-title = Suas mãos

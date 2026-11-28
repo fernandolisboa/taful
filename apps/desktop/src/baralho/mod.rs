@@ -31,8 +31,8 @@ use crate::theme::Palette;
 
 pub use self::table::TableState;
 pub use self::widgets::{
-    answer_box, button, card, chip, empty_state, eyebrow, muted, progress, segment, segmented,
-    subhead, title, toggle,
+    answer_box, button, card, chip, empty_state, eyebrow, figure, muted, progress, segment,
+    segmented, subhead, title, toggle,
 };
 
 pub use crate::classic::*;
