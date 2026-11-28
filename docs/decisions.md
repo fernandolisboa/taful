@@ -718,3 +718,63 @@ The author did not understand the app's flow (lessons, drills, table). One butto
 - **Due reviews** count only what the review screen can show (postflop items wait while no postflop library is installed); the Home's review numbers use the same count. While reviews lead, the step still names the lesson that comes after them, so Baralho's spade and Cockpit's track mark the same lesson.
 - **Table practice** follows the last lesson marked done. Each catalog entry may name a `practice` (`hand`, `postflop` or a preflop spot kind); left out, the theme decides (preflop → open-raise spots, postflop and math → postflop spots, the rest → full hands). The preflop lessons name their spot kind. The button opens the table on that mode (a table already on it keeps its spot; postflop without a library plays full hands). In Prova, the step also says that the level's test (optional) opens the next level.
 - **Per style:** Classic's top card and Salão's hero show the step (eyebrow "Próximo passo · …", title, one or two lines, one button; Salão keeps the level's ticks for a lesson). Cockpit shows it in the Jornada panel's highlighted strip, and `Enter` on the Home takes it; under 1280 px that panel now comes right after the numbers. Baralho deals the step as the first card with the amber button: the heart first when reviews are due, else the spade (the lesson, or the table once nothing is left to read); the heading says "A primeira carta é o seu próximo passo".
+
+---
+
+## D28 — Wave 2 order, and glossary tooltips everywhere
+
+**Date:** 2026-11-28 · **Ref:** spec §16, #32
+
+### Decision
+- Wave 2 builds all four items from spec §16, in this order: glossary tooltips, range trainer, texture drills, hand-history import + live logger.
+- Glossary terms get the lessons' tooltip (underlined term, definition on hover) wherever poker text is shown: table explanations and hints, quizzes and level tests, review cards, hand review, HUD labels and the trainers.
+- A **Glossário** tab inside Lições lists every term with its definition, a search box, and the lessons that teach it.
+
+### Why
+The author picked "all four, in the order you think best". Glossary first is small and helps the beginners D23–D26 brought in; the import is the largest and goes last. The reference list lives in Lições so the four styles' menus stay as their mockups (D19).
+
+---
+
+## D29 — Trainers: one screen, range trainer in two modes
+
+**Date:** 2026-11-28 · **Ref:** D28
+
+### Decision
+- The menu item **Cálculo mental** becomes **Treinos**: one screen with three cards (Cálculo mental, Ranges de preflop, Texturas de flop). No new menu item in any style. Mockup: `/mnt/project-files/wave2/opcao-a-tela-treinos.png` (project files).
+- **Range trainer, two modes on the same spots (the preflop charts the app already has):**
+  - **Pintar a grade:** the app names a spot (position, action before, stack), the user paints the 13×13 grid, then sees it graded: hands opened that should fold, hands missed, mixed hands. Score = share of combos right; a mixed hand counts as right either way.
+  - **Mão a mão:** one hand at a time for a spot, the user picks the action against a clock.
+- Mistakes feed FSRS reviews like other drills.
+
+### Why
+Painting teaches the shape of a range; the fast mode drills it. One "Treinos" screen keeps the styles' menus as drawn, and the author chose it after seeing the three placements side by side.
+
+---
+
+## D30 — Texture drills: read the flop, then guess the solver
+
+**Date:** 2026-11-28 · **Ref:** D29, spec §7.2
+
+### Decision
+- Each drill is one solved flop from the installed library in one of its configurations (e.g. BTN vs BB single-raised pot), in two steps:
+  1. **Read the flop:** classify it (dry/wet, paired, two-tone/monotone/rainbow, connected) and say who has the range advantage. Graded by rule, from the texture features of §7.2.
+  2. **Guess the solver:** how often the aggressor bets and which size, graded against the stored flop strategy.
+- The explanation links both steps (e.g. "dry, high card → small and frequent c-bet").
+- Lives in Treinos (D29); flops are dealt by real frequency like spot mode.
+
+### Why
+Tying texture to strategy teaches reasoning instead of memorized frequencies, and it uses only the 245 flops already solved, so nothing waits on the library growth.
+
+---
+
+## D31 — Hand-history import and live logger
+
+**Date:** 2026-11-28 · **Ref:** spec §16, D27
+
+### Decision
+- Import PokerStars and GG hand-history files. Hands are mapped to engine actions and stored with the same replay as hands played in the app.
+- **Live logger:** an empty table in the app: the user sets positions, stacks, hero's cards and the board, then clicks the actions in the order they happened. The engine validates every click (minimum raise, order of action), so a logged hand is always legal.
+- Every hero decision the library covers is graded like a hand played in the app; **mistakes become review items and count in the Home's leaks**. Decisions outside coverage (other formats, unsolved flops, off-tree lines) are stored without a grade.
+
+### Why
+Real hands are what the user most needs to train on. Logging at the table reuses the rules engine and the grading the app already has.
