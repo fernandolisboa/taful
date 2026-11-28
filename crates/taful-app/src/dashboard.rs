@@ -644,7 +644,9 @@ impl App {
             done: lessons().filter(|l| l.state == LessonState::Done).count(),
             total: lessons().count(),
             list: match view {
-                crate::lessons::ViewBy::Journey => journey.clone(),
+                crate::lessons::ViewBy::Journey | crate::lessons::ViewBy::Glossary => {
+                    journey.clone()
+                }
                 _ => self.lesson_list(view, locale)?,
             },
             levels: tree.iter().filter(|g| !g.is_soon()).cloned().collect(),

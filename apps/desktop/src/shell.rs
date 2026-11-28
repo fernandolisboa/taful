@@ -432,6 +432,10 @@ impl Shell {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
+        // The Glossário's search field takes its own keys (D28).
+        if self.glossary_typing(window, cx) {
+            return;
+        }
         if self.level_question_key(ev.keystroke.key.as_str(), cx) {
             return;
         }

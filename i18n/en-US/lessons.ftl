@@ -27,7 +27,20 @@ theme-mind = Mind and bankroll
 tree-view-by = View by
 tree-view-journey = Journey
 tree-view-themes = Themes
+tree-view-glossary = Glossary
 tree-soon = Coming soon
+
+## Glossary tab (D28)
+
+tree-glossary-search = Search a term or a definition
+tree-glossary-count = { $count ->
+    [one] 1 term
+   *[other] { $count } terms
+}
+tree-glossary-count-filtered = { $shown } of { $total } terms
+tree-glossary-empty = No term with “{ $query }”.
+tree-glossary-clear = Clear
+tree-glossary-taught-in = Taught in
 
 ## Skill tree
 

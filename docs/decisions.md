@@ -737,6 +737,11 @@ The author picked "all four, in the order you think best". Glossary first is sma
 - Outside lessons, terms are found in the text instead of marked by hand: each term has `glossary-<id>-match` in `glossary.ftl` (comma-separated words per locale), and `taful_app::glossary::Glossary::find` links the **first mention of each term** in a block of text, whole words only (a hyphen joins words: "flop" in "pós-flop" is not a mention), ignoring case, longest words first; a repeated longer term is skipped whole, never linked as a shorter one. No markup in other strings, so nothing raw can leak into the UI and runtime text (bot profiles, hand endings) gets links too.
 - Drawn by `widgets::glossed` (same underline and tooltip as lessons) in quiz and level-test prompts and explanations, every line of the table's message area (prompts, vs-profile and fallback notes, mixed table, busy and replay lines, hand endings), the guided hand's coach line and its "wrong move" note, in all four styles. Buttons, chips and labels stay plain.
 
+### As built (2026-11-28, #101)
+- The **Glossário** tab is a third choice of "Ver por" (Jornada · Temas · Glossário), remembered like the others. In Cockpit it sits in the status bar with the other two.
+- Terms are listed alphabetically ignoring case and accents ("Pré-flop" among the P's), one panel per first letter, in two columns from 900 px of width. Each term shows its definition and links to every lesson whose `glossary` lists it, in Jornada order; a done lesson has a check, a locked one a lock and opens read-only, as anywhere else.
+- The search filters as the user types: every word must be in the term's name or definition, ignoring case and accents ("variancia" finds "Variância"). Esc or "Limpar" empties it.
+
 ---
 
 ## D29 — Trainers: one screen, range trainer in two modes

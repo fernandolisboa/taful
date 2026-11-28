@@ -21,11 +21,18 @@ use crate::widgets::TermTip;
 
 pub const GEAR: &str = "study/gear.svg";
 pub const INFO: &str = "study/info.svg";
+/// The Glossário tab's search field and lesson links (D28).
+pub const SEARCH: &str = "study/search.svg";
+pub const LOCK: &str = "study/lock.svg";
+pub const CHECK: &str = "study/check.svg";
 
 /// Files shared by every style.
 pub const ASSETS: &[(&str, &[u8])] = &[
     (GEAR, include_bytes!("../assets/study/gear.svg")),
     (INFO, include_bytes!("../assets/study/info.svg")),
+    (SEARCH, include_bytes!("../assets/study/search.svg")),
+    (LOCK, include_bytes!("../assets/study/lock.svg")),
+    (CHECK, include_bytes!("../assets/study/check.svg")),
 ];
 
 /// The tour anchor that records where the gear is.
