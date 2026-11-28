@@ -121,16 +121,20 @@ pub enum ViewBy {
     Journey,
     /// By theme.
     Themes,
+    /// The glossary (D28): every term, not lessons. Its lesson list is the
+    /// Jornada's, so totals and the next lesson read the same.
+    Glossary,
 }
 
 impl ViewBy {
-    pub const ALL: [ViewBy; 2] = [ViewBy::Journey, ViewBy::Themes];
+    pub const ALL: [ViewBy; 3] = [ViewBy::Journey, ViewBy::Themes, ViewBy::Glossary];
 
     /// The id stored in settings.
     pub fn id(self) -> &'static str {
         match self {
             ViewBy::Journey => "journey",
             ViewBy::Themes => "themes",
+            ViewBy::Glossary => "glossary",
         }
     }
 
@@ -143,6 +147,7 @@ impl ViewBy {
         match self {
             ViewBy::Journey => "tree-view-journey",
             ViewBy::Themes => "tree-view-themes",
+            ViewBy::Glossary => "tree-view-glossary",
         }
     }
 }
@@ -629,6 +634,15 @@ impl App {
         Ok(self.state_of(id, &self.progress()?))
     }
 
+    /// The lock states of many lessons, reading progress once.
+    pub(crate) fn lesson_states<'a>(
+        &self,
+        ids: impl IntoIterator<Item = &'a str>,
+    ) -> Result<Vec<LessonState>> {
+        let p = self.progress()?;
+        Ok(ids.into_iter().map(|id| self.state_of(id, &p)).collect())
+    }
+
     /// The catalog by level, from zero to pro: every level (empty ones
     /// included) with its lessons in order.
     pub fn journey(&self, locale: Locale) -> Result<LessonList> {
@@ -735,7 +749,7 @@ impl App {
             }
         };
         let groups = match view {
-            ViewBy::Journey => catalog
+            ViewBy::Journey | ViewBy::Glossary => catalog
                 .levels
                 .iter()
                 .map(|id| group(GroupKind::Level, id))

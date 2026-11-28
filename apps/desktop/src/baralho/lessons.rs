@@ -10,9 +10,11 @@ use super::chrome::{MARGIN, NAV_H, heading};
 use super::kit::{self, Fill, Pip, Raised};
 use super::paint::{self, Tex};
 use super::{Bx, CANVAS_H, CANVAS_W, Tone, bx, typo, u};
+use crate::glossary_tab::{ChipLook, Look};
 use crate::screen::Screen;
 use crate::shell::Shell;
 use crate::study::{GearLook, on_test_click};
+use crate::text_input::InputLook;
 use crate::theme::alpha;
 
 const ROW_TOP: f32 = 170.;
@@ -28,6 +30,8 @@ const NEXT_H: f32 = 132.;
 /// The wide card's side margin, and the gap between cards.
 const NEXT_MARGIN: f32 = 6.;
 const GAP: f32 = 9.;
+/// The Glossário sheet's padding.
+const GLOSSARY_PAD: f32 = 34.;
 
 /// The corner index of a face-up card: number over suit.
 fn index(n: usize, size: f32, pip_size: f32, pip: Pip, number: Tone, tone: Tone) -> Div {
@@ -289,6 +293,7 @@ pub fn view(shell: &mut Shell, cx: &mut Context<Shell>) -> AnyElement {
     let body = match list.view {
         ViewBy::Journey => "baralho-lessons-body",
         ViewBy::Themes => "baralho-lessons-body-themes",
+        ViewBy::Glossary => "baralho-lessons-body-glossary",
     };
 
     // Everything below sits on the page, which scrolls under the
@@ -349,6 +354,43 @@ pub fn view(shell: &mut Shell, cx: &mut Context<Shell>) -> AnyElement {
                     ),
             );
 
+    if list.view == ViewBy::Glossary {
+        // The terms on a cream sheet under the heading, as the screens
+        // without a mockup of their own.
+        let width = CANVAS_W - 2. * MARGIN - 2. * GLOSSARY_PAD;
+        let look = glossary_look(shell);
+        let tab = shell.glossary_tab(&look, f32::from(u(width)), cx);
+        let sheet = kit::page_sheet(
+            &bx,
+            typo::text(15., 400)
+                .on(div())
+                .flex()
+                .flex_col()
+                .p(u(GLOSSARY_PAD))
+                .text_color(bx.ink)
+                .child(tab),
+        );
+        let page = div()
+            .relative()
+            .w(u(CANVAS_W))
+            .min_h(u(CANVAS_H - NAV_H))
+            .pt(u(ROW_TOP - NAV_H))
+            .px(u(MARGIN))
+            .pb(u(BOTTOM))
+            .child(head)
+            .child(sheet);
+        return div()
+            .id("lessons_page")
+            .absolute()
+            .top(u(NAV_H))
+            .left_0()
+            .right_0()
+            .bottom_0()
+            .overflow_y_scroll()
+            .track_scroll(&shell.scroll)
+            .child(page)
+            .into_any_element();
+    }
     let mut page = div().relative().w(u(CANVAS_W)).child(head);
     let mut y = ROW_TOP;
     let mut n = 0usize;
@@ -666,6 +708,85 @@ fn next_card(
             .sized(NEXT_W, NEXT_H, face.relative())
             .relative(),
         )
+}
+
+/// Baralho's Glossário tab: cream panels with ink type, chips like the
+/// lesson cards' labels.
+fn glossary_look(shell: &Shell) -> Look {
+    let c = bx(&shell.ui);
+    let f = |v: f32| f32::from(u(v));
+    Look {
+        search: InputLook {
+            height: f(42.),
+            radius: f(12.),
+            fill: c.cream_hi,
+            ring: alpha(c.ink, 0.22),
+            ring_focus: c.deep,
+            icon: Some(("", c.mut_ink)),
+            text: c.ink,
+            placeholder: c.mut_ink,
+            caret: c.ink,
+            selection: alpha(c.amber, 0.45),
+            text_size: f(15.),
+            line_height: f(21.),
+            clear: Some((Default::default(), c.mut_ink, c.ink)),
+        },
+        count: |shell, text| {
+            typo::text(14., 600)
+                .on(div())
+                .text_color(super::bx(&shell.ui).mut_ink)
+                .child(text)
+        },
+        letter: |shell, text| {
+            typo::disp(26., 800, 30)
+                .on(div())
+                .text_color(super::bx(&shell.ui).ink2)
+                .child(text)
+        },
+        panel: |shell, content| {
+            let bx = super::bx(&shell.ui);
+            div()
+                .px(u(20.))
+                .py(u(4.))
+                .rounded(u(14.))
+                .bg(bx.cream2)
+                .border(u(1.5))
+                .border_color(alpha(bx.ink, 0.12))
+                .child(content)
+        },
+        divider: alpha(c.ink, 0.1),
+        name: |shell, text| {
+            typo::text(16., 700)
+                .on(div())
+                .text_color(super::bx(&shell.ui).ink)
+                .child(text)
+        },
+        definition: |shell, text| {
+            typo::text(14.5, 400)
+                .on(div())
+                .text_color(super::bx(&shell.ui).ink2)
+                .child(text)
+        },
+        taught: |shell, text| {
+            typo::text(13., 600)
+                .on(div())
+                .text_color(super::bx(&shell.ui).mut_ink)
+                .child(text)
+        },
+        chip: ChipLook {
+            radius: f(99.),
+            ring: alpha(c.ink, 0.18),
+            fill: c.cream_hi,
+            fill_hot: c.cream,
+            text: c.ink,
+            locked: c.mut_ink,
+            done: shell.palette.grade_best,
+            text_size: f(13.),
+            height: f(26.),
+        },
+        gap: f(22.),
+        row_pad: f(12.),
+    }
 }
 
 #[cfg(test)]

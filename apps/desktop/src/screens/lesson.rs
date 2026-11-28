@@ -30,6 +30,10 @@ pub struct LessonView {
     pub gear_waits: u8,
     /// A level test being taken, in place of a lesson (D24).
     pub test: Option<TestRun>,
+    /// The Glossário tab's search field (D28), made on first use.
+    pub glossary_input: Option<gpui::Entity<crate::text_input::TextInput>>,
+    /// The Glossário tab's terms as last read.
+    pub glossary: Option<crate::glossary_tab::Cache>,
 }
 
 /// A level test from its introduction to its result.

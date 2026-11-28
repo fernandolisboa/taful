@@ -3,15 +3,17 @@
 
 use gpui::{AnyElement, Context, Div, FontWeight, SharedString, Stateful, div, prelude::*, px};
 use taful_app::fmt;
-use taful_app::lessons::{GroupKind, LessonCard, LessonGroup, TestState};
+use taful_app::lessons::{GroupKind, LessonCard, LessonGroup, TestState, ViewBy};
 use taful_app::model::LessonState;
 
 use super::colors::colors;
 use super::frame::page_title;
 use super::kit::{self, Face};
+use crate::glossary_tab::{ChipLook, Look};
 use crate::screen::Screen;
 use crate::shell::Shell;
 use crate::study::{GearLook, on_test_click};
+use crate::text_input::InputLook;
 use crate::theme::{Palette, alpha};
 
 /// A track's panel with its lessons folded: border, padding, the title row.
@@ -52,6 +54,7 @@ pub fn lessons(shell: &mut Shell, cx: &mut Context<Shell>) -> AnyElement {
     let next = list.next.clone();
     let next_test = list.next_test.clone();
     let (total, done) = (list.total(), list.done());
+    let list_view = list.view;
     let tracks: Vec<LessonGroup> = list.groups;
 
     // ---- the header ------------------------------------------------------------
@@ -121,6 +124,16 @@ pub fn lessons(shell: &mut Shell, cx: &mut Context<Shell>) -> AnyElement {
         .gap(px(24.))
         .child(page_title(shell).flex_1().min_w_0())
         .child(overall.flex_none());
+    if list_view == ViewBy::Glossary {
+        let look = glossary_look(shell);
+        let width = shell.salao.column;
+        return div()
+            .flex()
+            .flex_col()
+            .child(header)
+            .child(shell.glossary_tab(&look, width, cx).mt(px(22.)))
+            .into_any_element();
+    }
     let two_columns = shell.salao.column >= TWO_COLUMNS_W;
 
     // Prova with nothing left to read: the test that opens what follows.
@@ -657,6 +670,70 @@ fn lesson_row(
         .child(icon)
         .child(text)
         .children(side)
+}
+
+/// Salão's Glossário tab: its panels, serif letters and gold accents.
+fn glossary_look(shell: &Shell) -> Look {
+    let (c, p) = (colors(), shell.palette);
+    Look {
+        search: InputLook {
+            height: 42.,
+            radius: 10.,
+            fill: c.well,
+            ring: c.line2,
+            ring_focus: alpha(p.accent, 0.7),
+            icon: Some(("", p.text_muted)),
+            text: p.text,
+            placeholder: c.dim,
+            caret: c.gold2,
+            selection: alpha(p.accent, 0.35),
+            text_size: 14.5,
+            line_height: 20.,
+            clear: Some((Default::default(), p.text_muted, c.gold2)),
+        },
+        count: |shell, text| {
+            kit::sans_text(13., FontWeight::NORMAL)
+                .text_color(shell.palette.text_muted)
+                .child(text)
+        },
+        letter: |_, text| {
+            kit::TRACK
+                .text(24., kit::LEADING)
+                .text_color(colors().gold2)
+                .child(text)
+        },
+        panel: |shell, content| {
+            kit::panel(&shell.palette)
+                .px(px(22.))
+                .py(px(6.))
+                .child(content)
+        },
+        divider: c.line,
+        name: |_, text| kit::sans_text(15., FontWeight::SEMIBOLD).child(text),
+        definition: |shell, text| {
+            kit::sans_text(13.5, FontWeight::NORMAL)
+                .text_color(shell.palette.text_muted)
+                .child(text)
+        },
+        taught: |_, text| {
+            kit::sans_text(12., FontWeight::NORMAL)
+                .text_color(colors().dim)
+                .child(text)
+        },
+        chip: ChipLook {
+            radius: 99.,
+            ring: alpha(p.accent, 0.3),
+            fill: alpha(p.accent, 0.08),
+            fill_hot: alpha(p.accent, 0.18),
+            text: p.text,
+            locked: c.dim,
+            done: c.gold2,
+            text_size: 12.5,
+            height: 26.,
+        },
+        gap: 22.,
+        row_pad: 13.,
+    }
 }
 
 /// A small number in roman numerals (the tracks' medallions).

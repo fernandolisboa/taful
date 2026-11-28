@@ -12,6 +12,7 @@ mod caption;
 mod classic;
 mod cockpit;
 mod felt;
+mod glossary_tab;
 mod level_question;
 mod motion;
 mod next_step;
@@ -22,6 +23,7 @@ mod screens;
 mod shell;
 mod study;
 mod style;
+mod text_input;
 mod theme;
 mod tour;
 mod tray;
@@ -135,6 +137,7 @@ fn main() {
         {
             eprintln!("taful: loading the embedded fonts failed: {e}");
         }
+        text_input::bind_keys(cx);
         cx.on_window_closed(|cx| {
             if cx.windows().is_empty() {
                 cx.quit();

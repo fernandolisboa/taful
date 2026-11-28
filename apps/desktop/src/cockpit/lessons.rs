@@ -14,9 +14,11 @@ use super::pal::Pal;
 use super::state::Lessons;
 use super::{Go, go};
 use crate::Ui;
+use crate::glossary_tab::{ChipLook, Look};
 use crate::screen::Screen;
 use crate::shell::Shell;
 use crate::study::{GearLook, on_test_click};
+use crate::text_input::InputLook;
 
 /// How the level question (D25) is dressed: a Cockpit panel, mono labels,
 /// and each level's key cap (1–6 pick it from the keyboard).
@@ -131,6 +133,10 @@ pub fn lessons(shell: &mut Shell, cx: &mut Context<Shell>) -> AnyElement {
     let ui = shell.ui.clone();
     let pal = Pal::new(&ui);
     let (w, _) = shell.cockpit.room;
+    if shell.view_by() == ViewBy::Glossary {
+        let look = glossary_look(shell);
+        return shell.glossary_tab(&look, w, cx).into_any_element();
+    }
     let Some(data) = shell.cockpit.lessons() else {
         return div()
             .text_color(pal.muted)
@@ -199,6 +205,73 @@ pub fn lessons(shell: &mut Shell, cx: &mut Context<Shell>) -> AnyElement {
     page.child(summary(&ui, &pal, &data, w, true, cx))
         .child(columns)
         .into_any_element()
+}
+
+/// Cockpit's Glossário tab: dark panels, mono letters, amber accents.
+fn glossary_look(shell: &Shell) -> Look {
+    let pal = Pal::new(&shell.ui);
+    Look {
+        search: InputLook {
+            height: 34.,
+            radius: 6.,
+            fill: pal.panel,
+            ring: pal.line2,
+            ring_focus: pal.amber,
+            icon: Some(("", pal.muted)),
+            text: pal.text,
+            placeholder: pal.dim,
+            caret: pal.amber,
+            selection: pal.amber_at(0.3),
+            text_size: 13.,
+            line_height: 18.,
+            clear: Some((Default::default(), pal.muted, pal.amber)),
+        },
+        count: |s, text| {
+            mono(text)
+                .text_size(px(11.5))
+                .text_color(Pal::new(&s.ui).muted)
+        },
+        letter: |s, text| {
+            mono(text)
+                .text_size(px(15.))
+                .font_weight(STRONG)
+                .text_color(Pal::new(&s.ui).amber)
+        },
+        panel: |s, content| {
+            kit::panel(&Pal::new(&s.ui))
+                .px(px(16.))
+                .py(px(2.))
+                .child(content)
+        },
+        divider: pal.line,
+        name: |_, text| {
+            div()
+                .text_size(px(13.5))
+                .font_weight(FontWeight::SEMIBOLD)
+                .child(text)
+        },
+        definition: |s, text| {
+            div()
+                .text_size(px(13.))
+                .line_height(px(19.))
+                .text_color(Pal::new(&s.ui).muted)
+                .child(text)
+        },
+        taught: |s, text| label(&text, &Pal::new(&s.ui)),
+        chip: ChipLook {
+            radius: 4.,
+            ring: pal.line2,
+            fill: pal.panel2,
+            fill_hot: pal.raised,
+            text: pal.text,
+            locked: pal.dim,
+            done: pal.teal,
+            text_size: 12.,
+            height: 24.,
+        },
+        gap: GAP,
+        row_pad: 10.,
+    }
 }
 
 /// How many of `n` tracks' columns go on a row `w` pixels wide: all of

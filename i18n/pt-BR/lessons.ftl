@@ -27,7 +27,20 @@ theme-mind = Mente e banca
 tree-view-by = Ver por
 tree-view-journey = Jornada
 tree-view-themes = Temas
+tree-view-glossary = Glossário
 tree-soon = Em breve
+
+## Aba Glossário (D28)
+
+tree-glossary-search = Buscar um termo ou uma definição
+tree-glossary-count = { $count ->
+    [one] 1 termo
+   *[other] { $count } termos
+}
+tree-glossary-count-filtered = { $shown } de { $total } termos
+tree-glossary-empty = Nenhum termo com “{ $query }”.
+tree-glossary-clear = Limpar
+tree-glossary-taught-in = Aprenda em
 
 ## Skill tree
 

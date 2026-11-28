@@ -74,6 +74,7 @@ baralho-track-locked = Libera conforme você avança
 
 baralho-lessons-body = Cada nível é um naipe. Lição concluída vira carta aberta; as fechadas liberam conforme você avança.
 baralho-lessons-body-themes = Cada tema é um naipe. Lição concluída vira carta aberta; as fechadas liberam conforme você avança.
+baralho-lessons-body-glossary = Todos os termos do poker, com a definição e as lições que ensinam cada um.
 baralho-lessons-total = de { $total } lições
 baralho-lessons-count = { $done } de { $total }
 baralho-lessons-track-done = concluída
