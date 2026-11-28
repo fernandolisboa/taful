@@ -31,17 +31,14 @@ const CELL: f32 = 26.;
 const CELL_LABELED: f32 = 20.;
 const CELL_GAP: f32 = 2.;
 /// What a card's padding takes from its width (the widest style's).
-const CARD_PAD: f32 = 52.;
+const CARD_PAD: f32 = 54.;
 /// The example board on the textures card.
 const FLOP: [&str; 3] = ["Kh", "7d", "2s"];
 
 impl Shell {
     pub(crate) fn drills_view(&mut self, cx: &mut Context<Self>) -> AnyElement {
         if self.drills.is_none() {
-            match self.app.drills_overview() {
-                Ok(o) => self.drills = Some(o),
-                Err(e) => eprintln!("taful: reading the trainers' numbers failed: {e}"),
-            }
+            self.drills = Some(self.app.drills_overview());
         }
         let (ui, p) = (self.ui.clone(), self.palette);
         let room = self.room_w;
@@ -229,7 +226,10 @@ pub fn range_grid(freqs: &[f32; HandClass::COUNT], cell: f32, p: &Palette) -> Di
         let cells = (0..13).map(|c| {
             let class = HandClass::from_grid_pos(r, c);
             let f = freqs[class.index()].clamp(0., 1.);
-            let on = f >= 0.5;
+            // A part-filled cell's name straddles both colors: the text
+            // color reads on either.
+            let on = f >= 0.95;
+            let mixed = f > 0.05 && !on;
             div()
                 .relative()
                 .flex_none()
@@ -259,13 +259,15 @@ pub fn range_grid(freqs: &[f32; HandClass::COUNT], cell: f32, p: &Palette) -> Di
                             .items_center()
                             .justify_center()
                             .text_size(px((cell * 0.36).min(9.5)))
-                            .font_weight(if on {
+                            .font_weight(if on || mixed {
                                 FontWeight::SEMIBOLD
                             } else {
                                 FontWeight::NORMAL
                             })
                             .text_color(if on {
                                 p.on_accent
+                            } else if mixed {
+                                p.text
                             } else {
                                 alpha(p.text_muted, 0.7)
                             })

@@ -6,9 +6,9 @@
 
 use taful_core::range::HandClass;
 
+use crate::App;
 use crate::preflop::Position;
 use crate::today::CalcPace;
-use crate::{App, Result};
 
 /// One trainer on the Treinos screen, in the screen's order.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -56,24 +56,39 @@ pub struct DrillsOverview {
     /// How often each hand class opens from [`PREVIEW_POSITION`] in the
     /// built-in chart, in [`HandClass::index`] order.
     pub open_range: Option<Box<[f32; HandClass::COUNT]>>,
-    /// Solved flops in the installed library, over all its configurations
-    /// (`None`: no library installed).
+    /// Solved flops in the installed library, counted once per
+    /// configuration: each is one texture drill (D30), so the 245 of the
+    /// first slice are 49 boards in five configurations (`None`: no
+    /// library installed).
     pub flops: Option<usize>,
 }
 
 impl App {
     /// The numbers behind the Treinos cards. Opens the reference
-    /// strategies if they are not open yet.
-    pub fn drills_overview(&mut self) -> Result<DrillsOverview> {
-        let calc = self.recent_calc_pace()?;
-        let t = self.trainers()?;
-        Ok(DrillsOverview {
+    /// strategies if they are not open yet. What cannot be read is left
+    /// out (and logged), never the whole overview.
+    pub fn drills_overview(&mut self) -> DrillsOverview {
+        let calc = self.recent_calc_pace().unwrap_or_else(|e| {
+            eprintln!("taful: reading the calc pace failed: {e}");
+            None
+        });
+        let trainers = self.trainers().map_err(|e| {
+            eprintln!("taful: opening the reference strategies failed: {e}");
+        });
+        let Ok(t) = trainers else {
+            return DrillsOverview {
+                calc,
+                open_range: None,
+                flops: None,
+            };
+        };
+        DrillsOverview {
             calc,
             open_range: t.preflop.open_freqs(PREVIEW_POSITION).map(Box::new),
             flops: t
                 .post()
                 .map(|p| p.spots().iter().map(|s| s.flop_count()).sum()),
-        })
+        }
     }
 }
 
@@ -94,7 +109,7 @@ mod tests {
     fn the_overview_reads_the_chart_and_the_library() {
         let (mut a, _) = app_at(1_000_000);
         a.set_library_dir(Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/postflop"));
-        let o = a.drills_overview().unwrap();
+        let o = a.drills_overview();
         assert!(o.calc.is_none());
         assert!(o.flops.is_some_and(|n| n > 0));
         let open = o.open_range.expect("the button opens");
@@ -109,11 +124,26 @@ mod tests {
         assert!((0.3..0.7).contains(&share), "{share}");
     }
 
+    /// Every card's strings exist in both locales (the ids are built with
+    /// `format!`, which the desktop's Fluent-id lint cannot see).
+    #[test]
+    fn every_card_has_its_strings() {
+        for loc in crate::i18n::Locale::ALL {
+            let i = crate::i18n::Localizer::new(loc).unwrap();
+            for d in Drill::ALL {
+                for part in ["tag", "title", "body"] {
+                    let id = format!("drills-{}-{part}", d.id());
+                    assert!(i.has(&id), "{loc:?} {id}");
+                }
+            }
+        }
+    }
+
     #[test]
     fn without_a_library_there_is_no_flop_count() {
         let (mut a, _) = app_at(1_000_000);
         a.set_library_dir("/nonexistent/taful".into());
-        let o = a.drills_overview().unwrap();
+        let o = a.drills_overview();
         assert_eq!(o.flops, None);
         assert!(o.open_range.is_some());
     }
