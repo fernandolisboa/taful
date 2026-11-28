@@ -58,6 +58,7 @@ pub mod services;
 pub mod story;
 pub mod style;
 pub mod template;
+pub mod textures;
 pub mod theme;
 pub mod today;
 pub mod training;

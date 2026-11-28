@@ -29,6 +29,8 @@ pub enum ItemKind {
     SpotTemplate,
     CalcExercise,
     LessonQuiz,
+    /// A texture drill's flop in one configuration (D30).
+    TextureDrill,
 }
 
 impl ItemKind {
@@ -37,6 +39,7 @@ impl ItemKind {
             ItemKind::SpotTemplate => "spot_template",
             ItemKind::CalcExercise => "calc_exercise",
             ItemKind::LessonQuiz => "lesson_quiz",
+            ItemKind::TextureDrill => "texture_drill",
         }
     }
 
@@ -45,6 +48,7 @@ impl ItemKind {
             ItemKind::SpotTemplate,
             ItemKind::CalcExercise,
             ItemKind::LessonQuiz,
+            ItemKind::TextureDrill,
         ]
         .into_iter()
         .find(|k| k.id() == s)
