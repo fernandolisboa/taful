@@ -779,6 +779,11 @@ Painting teaches the shape of a range; the fast mode drills it. One "Treinos" sc
 ### Why
 Tying texture to strategy teaches reasoning instead of memorized frequencies, and it uses only the 245 flops already solved, so nothing waits on the library growth.
 
+### As built (#105)
+- Rules (`taful_app::textures`, unit-tested): **wet** = suits (two-tone 1, monotone 2) + connectedness class (0–2) − 1 if paired, ≥ 2. **Range advantage** = the side 8 equity points ahead (exact range-vs-range equity at the root); when closer, the side with 5 points more of the strongest 10% of live combos on the flop; else even.
+- Step 2 asks for the aggressor's first decision (after the defender's check when the aggressor is in position): bet frequency in four buckets (under 25%, 25–50, 50–75, 75+; 3 points of slack at an edge) and the most used size (a size used at least 75% as often also counts; not graded below 15% betting).
+- Misses feed reviews (Fernando's choice): a new `texture_drill` item kind (migration 0007 rebuilds `review_items`/`review_log` for the CHECK), keyed by configuration and canonical flop; no miss = Good, one = Hard, more = Again. A review deals the same flop with fresh suits; items wait while no library is installed.
+
 ---
 
 ## D31 — Hand-history import and live logger

@@ -54,6 +54,7 @@ pub struct Shell {
     pub(crate) input: String,
     pub(crate) lesson: LessonView,
     pub(crate) calc: CalcView,
+    pub(crate) textures: crate::screens::textures::TexturesView,
     pub(crate) review: ReviewView,
     pub(crate) settings: SettingsView,
     pub(crate) hand_review: HandReviewView,
@@ -179,6 +180,7 @@ impl Shell {
             input: String::new(),
             lesson: LessonView::default(),
             calc: CalcView::default(),
+            textures: Default::default(),
             review: ReviewView::default(),
             settings: SettingsView::default(),
             hand_review: HandReviewView::default(),
@@ -238,6 +240,9 @@ impl Shell {
         // Dev override (screenshots): TAFUL_HAND_LOG=<stage> logs a sample hand.
         if let Ok(stage) = std::env::var("TAFUL_HAND_LOG") {
             shell.log_dev(&stage, cx);
+        }
+        if shell.screen == Screen::Textures {
+            shell.textures_enter();
         }
         // Dev override (screenshots): TAFUL_REVIEW_START=1 deals the first review.
         if shell.screen == Screen::Review && std::env::var_os("TAFUL_REVIEW_START").is_some() {
@@ -381,6 +386,9 @@ impl Shell {
             }
             if screen == Screen::Calc {
                 self.calc_enter();
+            }
+            if screen == Screen::Textures {
+                self.textures_enter();
             }
             if screen == Screen::HandReview {
                 self.hand_review_enter();
@@ -854,6 +862,7 @@ impl Shell {
                 | Screen::SkillTree
                 | Screen::Trainers
                 | Screen::Calc
+                | Screen::Textures
                 | Screen::HandReview
                 | Screen::Review
                 | Screen::Settings
@@ -917,6 +926,7 @@ impl Shell {
             Screen::Lesson => self.lesson_view(cx),
             Screen::Trainers => self.drills_view(cx),
             Screen::Calc => self.calc_view(cx),
+            Screen::Textures => self.textures_view(cx),
             Screen::Settings => self.settings_view(window, cx),
             Screen::Table => self.table.clone().into_any_element(),
             Screen::HandReview => self.hand_review_view(cx),

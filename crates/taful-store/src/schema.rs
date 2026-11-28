@@ -17,6 +17,7 @@ pub const MIGRATIONS: &[&str] = &[
     include_str!("migrations/0004_dealt_flops.sql"),
     include_str!("migrations/0005_guided_hands.sql"),
     include_str!("migrations/0006_imported_hands.sql"),
+    include_str!("migrations/0007_texture_drills.sql"),
 ];
 
 /// The schema version this binary writes.
@@ -208,5 +209,103 @@ mod tests {
             )
         );
         assert_eq!(decision("y"), ("n".into(), None, None));
+    }
+
+    /// 0007 (D30): the rebuild keeps every item and log row, keeps the log's
+    /// reference to the items (foreign keys on, as the store runs), and
+    /// accepts `texture_drill` items.
+    #[test]
+    fn texture_migration_keeps_reviews() {
+        let mut conn = Connection::open_in_memory().unwrap();
+        conn.pragma_update(None, "foreign_keys", "ON").unwrap();
+        migrate_to(&mut conn, 6).unwrap();
+        assert!(
+            conn.execute(
+                "INSERT INTO review_items (id, created_at, updated_at, kind, item_key, due)
+                 VALUES ('t', 1, 1, 'texture_drill', 'k', 0)",
+                [],
+            )
+            .is_err(),
+            "the old CHECK refuses the kind"
+        );
+        conn.execute_batch(
+            "INSERT INTO review_items (id, created_at, updated_at, deleted_at, kind, item_key,
+                 content_version, stability, difficulty, due, last_review, reps, lapses)
+             VALUES ('a', 1, 2, NULL, 'lesson_quiz', 'q/1', 3, 1.5, 4.5, 99, 50, 2, 1),
+                    ('b', 1, 1, 7, 'calc_exercise', 'mdf/bet_50', NULL, NULL, NULL, 0, NULL,
+                     0, 0);
+             INSERT INTO review_log (id, created_at, updated_at, item_id, reviewed_at, rating,
+                 elapsed_days, source_kind, source_id)
+             VALUES ('l', 1, 1, 'a', 50, 'good', 1.25, 'quiz_attempt', 'qa');",
+        )
+        .unwrap();
+        migrate(&mut conn).unwrap();
+        let item: (String, Option<u32>, f64, i64, u32, Option<i64>) = conn
+            .query_row(
+                "SELECT item_key, content_version, stability, due, lapses, deleted_at
+                 FROM review_items WHERE id = 'a'",
+                [],
+                |r| {
+                    Ok((
+                        r.get(0)?,
+                        r.get(1)?,
+                        r.get(2)?,
+                        r.get(3)?,
+                        r.get(4)?,
+                        r.get(5)?,
+                    ))
+                },
+            )
+            .unwrap();
+        assert_eq!(item, ("q/1".into(), Some(3), 1.5, 99, 1, None));
+        let deleted: Option<i64> = conn
+            .query_row(
+                "SELECT deleted_at FROM review_items WHERE id = 'b'",
+                [],
+                |r| r.get(0),
+            )
+            .unwrap();
+        assert_eq!(deleted, Some(7));
+        let log: (String, f64, String) = conn
+            .query_row(
+                "SELECT item_id, elapsed_days, source_id FROM review_log WHERE id = 'l'",
+                [],
+                |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)),
+            )
+            .unwrap();
+        assert_eq!(log, ("a".into(), 1.25, "qa".into()));
+        conn.execute(
+            "INSERT INTO review_items (id, created_at, updated_at, kind, item_key, due)
+             VALUES ('t', 1, 1, 'texture_drill', 'k', 0)",
+            [],
+        )
+        .unwrap();
+        // The log still points at the items table.
+        assert!(
+            conn.execute(
+                "INSERT INTO review_log (id, created_at, updated_at, item_id, reviewed_at,
+                     rating, elapsed_days)
+                 VALUES ('m', 1, 1, 'nope', 1, 'good', 0)",
+                [],
+            )
+            .is_err()
+        );
+        let fk: Vec<String> = conn
+            .prepare("SELECT \"table\" FROM pragma_foreign_key_list('review_log')")
+            .unwrap()
+            .query_map([], |r| r.get(0))
+            .unwrap()
+            .collect::<Result<_, _>>()
+            .unwrap();
+        assert_eq!(fk, ["review_items"]);
+        let indexes: u32 = conn
+            .query_row(
+                "SELECT count(*) FROM sqlite_master WHERE type = 'index'
+                 AND name IN ('review_items_due', 'review_log_item')",
+                [],
+                |r| r.get(0),
+            )
+            .unwrap();
+        assert_eq!(indexes, 2);
     }
 }

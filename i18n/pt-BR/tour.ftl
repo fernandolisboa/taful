@@ -48,3 +48,8 @@ tour-hand-review-title = Suas mãos
 tour-hand-review-body = Cada mão completa que você joga aparece aqui, com a nota de cada decisão e um replay passo a passo.
 tour-settings-title = Do seu jeito
 tour-settings-body = As configurações ficam agrupadas em abas: Geral, Aparência, Estudo, Dados e Atualizações.
+
+tour-textures-spots-title = Escolha o spot
+tour-textures-spots-body = Treine um spot só, ou todos misturados. Os flops saem na frequência em que aparecem no jogo.
+tour-textures-card-title = Dois passos
+tour-textures-card-body = Primeiro leia o flop, depois chute o que o solver faz. O que você errar volta nas suas revisões, no mesmo flop.

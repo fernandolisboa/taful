@@ -454,8 +454,8 @@ impl App {
 
     fn review_forecast(&mut self, now: Millis, today: Date, tz: &TimeZone) -> Result<Reviews> {
         let due_now = self.due_count()?;
-        let kinds = crate::review_session::PRESENTABLE;
         // The items the due count leaves out never come due either.
+        let kinds = self.presentable();
         let hold = self.postflop_hold();
         let mut forecast = [0u32; FORECAST_DAYS];
         let mut days = [Day::of(today); FORECAST_DAYS];
