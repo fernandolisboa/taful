@@ -2,7 +2,7 @@
 
 ## Icon rail (short labels) and status bar
 
-cockpit-nav-calc = Math
+cockpit-nav-trainers = Drills
 cockpit-nav-review = Reviews
 cockpit-nav-hands = Hands
 cockpit-nav-settings = Settings

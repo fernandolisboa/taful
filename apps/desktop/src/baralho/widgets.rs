@@ -77,6 +77,11 @@ pub fn title(text: SharedString, _: &Ui) -> Div {
     typo::disp(22., 800, 25).lh(1.15).on(div()).child(text)
 }
 
+/// A big number in the display type.
+pub fn figure(text: SharedString, _: &Ui, _: &Palette) -> Div {
+    typo::disp(56., 800, 40).lh(1.1).on(div()).child(text)
+}
+
 /// Secondary text.
 pub fn muted(text: impl IntoElement, ui: &Ui, _: &Palette) -> Div {
     typo::text(14.5, 500)

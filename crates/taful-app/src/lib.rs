@@ -19,6 +19,8 @@
 //! - [`dashboard`] and [`insight`]: the aggregates behind a dashboard and
 //!   the range, equity and hand description behind a decision.
 //! - [`today`]: the day at a glance, for a home screen made of cards.
+//! - [`drills`]: the Treinos screen's trainers and what their cards show
+//!   (D29).
 //! - [`next_step`]: the one thing every style's Home suggests doing now
 //!   (D27).
 //! - [`logo`]: the Taful mark as geometry, for icons painted in code (D20).
@@ -28,6 +30,7 @@ pub mod bots;
 pub mod calc_trainer;
 pub mod content;
 pub mod dashboard;
+pub mod drills;
 pub mod fmt;
 pub mod glossary;
 pub mod guided;

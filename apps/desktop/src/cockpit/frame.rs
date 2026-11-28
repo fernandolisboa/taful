@@ -28,7 +28,7 @@ const ITEMS: [(Screen, &str, &str); 6] = [
     (Screen::Home, "home", "nav-home"),
     (Screen::SkillTree, "book", "nav-skill-tree"),
     (Screen::Table, "table", "nav-table"),
-    (Screen::Calc, "calc", "cockpit-nav-calc"),
+    (Screen::Trainers, "calc", "cockpit-nav-trainers"),
     (Screen::Review, "review", "cockpit-nav-review"),
     (Screen::HandReview, "hands", "cockpit-nav-hands"),
 ];
@@ -67,12 +67,8 @@ pub fn frame(shell: &mut Shell, window: &mut Window, cx: &mut Context<Shell>) ->
 
 fn rail(shell: &Shell, pal: &Pal, cx: &mut Context<Shell>) -> Div {
     let i18n = &shell.ui.i18n;
-    // The lesson reader lives under the lessons item.
-    let current = if shell.screen == Screen::Lesson {
-        Screen::SkillTree
-    } else {
-        shell.screen
-    };
+    // The lesson reader and the trainers live under another item.
+    let current = shell.screen.nav_item();
     let due = shell.cockpit.due();
     let item = |(screen, glyph, key): (Screen, &'static str, &'static str),
                 cx: &mut Context<Shell>| {

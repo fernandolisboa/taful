@@ -102,6 +102,15 @@ pub fn steps(screen: Screen) -> &'static [Step] {
                 ]
             }
         }
+        Screen::Trainers => {
+            const {
+                &[step(
+                    "drills_cards",
+                    "tour-drills-title",
+                    "tour-drills-body",
+                )]
+            }
+        }
         Screen::Calc => {
             const {
                 &[

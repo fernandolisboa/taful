@@ -40,6 +40,8 @@ tour-calc-picker-body = Each card trains one calculation. Mixed draws a bit of e
 tour-calc-body-title = Answer against the clock
 tour-calc-body-body = Type a number and press Enter. You see the exact answer next to the shortcut, and slow or wrong answers go to your reviews.
 
+tour-drills-title = Short drills
+tour-drills-body = Each card opens a drill of a few minutes. What you miss comes back in your reviews.
 tour-review-title = Your review queue
 tour-review-body = Spots you missed, wrong quiz answers and slow calcs come back here when you are about to forget them. A few minutes a day keeps them fresh.
 tour-hand-review-title = Your hands

@@ -27,7 +27,7 @@ const NAV: [Screen; 6] = [
     Screen::Home,
     Screen::SkillTree,
     Screen::Table,
-    Screen::Calc,
+    Screen::Trainers,
     Screen::Review,
     Screen::HandReview,
 ];
@@ -104,12 +104,8 @@ fn nav(shell: &mut Shell, bx: &Bx, cx: &mut Context<Shell>) -> Div {
     let due = shell.app.due_count().unwrap_or(0);
     let shell = &*shell;
     let i18n = &shell.ui.i18n;
-    // The lesson reader lives under the lessons item.
-    let current = if shell.screen == Screen::Lesson {
-        Screen::SkillTree
-    } else {
-        shell.screen
-    };
+    // The lesson reader and the trainers live under another item.
+    let current = shell.screen.nav_item();
     let item = |i: usize, screen: Screen, cx: &mut Context<Shell>| {
         let label: SharedString = i18n.tr(screen.nav_key()).into();
         let badge = (screen == Screen::Review && due > 0).then(|| {
@@ -280,7 +276,7 @@ fn sheet_page(
     let i18n = shell.ui.i18n.clone();
     let subtitle = matches!(
         shell.screen,
-        Screen::Calc | Screen::HandReview | Screen::Review | Screen::Settings
+        Screen::Trainers | Screen::Calc | Screen::HandReview | Screen::Review | Screen::Settings
     )
     .then(|| SharedString::from(i18n.tr(shell.screen.body_key())));
     let replay = tour_pill(shell, bx, cx).mb(u(4.));

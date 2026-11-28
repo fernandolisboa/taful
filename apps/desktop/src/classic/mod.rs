@@ -91,7 +91,7 @@ pub use crate::felt::{
 pub use crate::widgets::{
     answer_box_classic as answer_box, button_classic as button, card_classic as card,
     chip_classic as chip, empty_state_classic as empty_state, eyebrow_classic as eyebrow,
-    muted_classic as muted, progress_classic as progress, segment_classic as segment,
-    segmented_classic as segmented, subhead_classic as subhead, title_classic as title,
-    toggle_classic as toggle,
+    figure_classic as figure, muted_classic as muted, progress_classic as progress,
+    segment_classic as segment, segmented_classic as segmented, subhead_classic as subhead,
+    title_classic as title, toggle_classic as toggle,
 };

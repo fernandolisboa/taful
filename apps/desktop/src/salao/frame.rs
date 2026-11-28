@@ -103,12 +103,8 @@ fn sidebar(shell: &mut Shell, vw: f32, vh: f32, cx: &mut Context<Shell>) -> Div 
     let ui = shell.ui.clone();
     let i18n = &ui.i18n;
     let due = shell.app.due_count().unwrap_or(0);
-    // The lesson reader lives under the lessons item.
-    let current = if shell.screen == Screen::Lesson {
-        Screen::SkillTree
-    } else {
-        shell.screen
-    };
+    // The lesson reader and the trainers live under another item.
+    let current = shell.screen.nav_item();
     let item = |i: usize, screen: Screen, cx: &mut Context<Shell>| {
         let on = screen == current;
         let label: SharedString = i18n.tr(screen.nav_key()).into();
@@ -251,12 +247,20 @@ pub fn page_title(shell: &Shell) -> Div {
         .flex()
         .flex_col()
         .child(crate::tour::anchor("screen_title"))
+        // Treinos opens with its menu group, as mocked (D29).
+        .when(shell.screen == Screen::Trainers, |d| {
+            d.child(kit::eyebrow(
+                shell.ui.i18n.tr("nav-group-practice"),
+                p.accent,
+            ))
+        })
         .child(h1(shell, 38.).mt(px(4.)).mb(px(2.)))
         .when(
             matches!(
                 shell.screen,
                 Screen::Home
                     | Screen::SkillTree
+                    | Screen::Trainers
                     | Screen::Calc
                     | Screen::HandReview
                     | Screen::Review

@@ -60,6 +60,8 @@ pub struct Shell {
     pub(crate) table: Entity<TableScreen>,
     /// The home screen's leaks, read again each time home is opened.
     pub(crate) leaks: Option<Vec<taful_app::model::Leak>>,
+    /// What the Treinos cards show, read again each time it is opened.
+    pub(crate) drills: Option<taful_app::drills::DrillsOverview>,
     /// The guided tour on screen: which screen's, and the step shown.
     pub(crate) tour: Option<(Screen, usize)>,
     /// Screens whose tour was finished or skipped (`tour.seen`).
@@ -181,6 +183,7 @@ impl Shell {
             settings: SettingsView::default(),
             hand_review: HandReviewView::default(),
             leaks: None,
+            drills: None,
             tour: None,
             tour_seen: String::new(),
             level_question: None,
@@ -382,6 +385,9 @@ impl Shell {
             if screen == Screen::Home {
                 self.leaks = None;
             }
+            if screen == Screen::Trainers {
+                self.drills = None;
+            }
         }
         window.focus(&self.focus);
         cx.notify();
@@ -497,12 +503,8 @@ impl Shell {
         let (p, t, i18n) = (&self.palette, &self.ui.theme, &self.ui.i18n);
         let short = f32::from(crate::caption::viewport(window).height) < NAV_SHORT;
         let due = self.app.due_count().unwrap_or(0);
-        // The lesson reader lives under the lessons item.
-        let current = if self.screen == Screen::Lesson {
-            Screen::SkillTree
-        } else {
-            self.screen
-        };
+        // The lesson reader and the trainers live under another item.
+        let current = self.screen.nav_item();
         let item = |i: usize, screen: Screen, cx: &mut Context<Self>| {
             let selected = screen == current;
             let label: SharedString = i18n.tr(screen.nav_key()).into();
@@ -835,6 +837,7 @@ impl Shell {
             self.screen,
             Screen::Home
                 | Screen::SkillTree
+                | Screen::Trainers
                 | Screen::Calc
                 | Screen::HandReview
                 | Screen::Review
@@ -897,6 +900,7 @@ impl Shell {
             Screen::Home => by_style!(self.ui.style, home(self, cx)),
             Screen::SkillTree => by_style!(self.ui.style, lessons(self, cx)),
             Screen::Lesson => self.lesson_view(cx),
+            Screen::Trainers => self.drills_view(cx),
             Screen::Calc => self.calc_view(cx),
             Screen::Settings => self.settings_view(window, cx),
             Screen::Table => self.table.clone().into_any_element(),

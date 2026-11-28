@@ -66,3 +66,27 @@ calc-desc-alpha = How many folds a bluff needs.
 calc-desc-spr = Effective stack divided by the pot.
 calc-desc-equity_vs_range = Your equity against a range on the board.
 calc-how-title = Pick an exercise and start
+
+## Treinos (D29): one card per trainer.
+
+drills-soon = Coming soon
+drills-start = Train
+drills-calc-tag = Against the clock
+drills-calc-title = Mental math
+drills-calc-body = Pot odds, outs and equity against the clock.
+drills-calc-example = calling 50 into a pot of 150?
+drills-calc-pace = Average { $secs } s, { $accuracy }% right
+drills-calc-none = No answers yet
+drills-ranges-title = Preflop ranges
+drills-ranges-body = Paint a spot's range, or answer hand by hand.
+drills-ranges-share = { $position } opens { $pct }% of hands
+drills-ranges-modes = Paint the grid · Hand by hand
+drills-textures-title = Flop textures
+drills-textures-body = Read the flop, then guess what the solver does.
+drills-textures-example = Dry · rainbow · BTN's advantage
+drills-textures-flops = { $count ->
+    [one] { $count } flop
+   *[other] { $count } flops
+}
+drills-textures-no-library = Needs the solver library
+calc-back = ← Back to drills

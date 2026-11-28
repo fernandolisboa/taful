@@ -7,6 +7,7 @@ use taful_app::i18n::Locale;
 use taful_app::model::{CalcOutcome, CalcRound, Exercise, ExerciseKind, Prompt, Rating, Unit};
 
 use crate::Ui;
+use crate::screen::Screen;
 use crate::shell::{KeyResult, Shell};
 use crate::theme::Palette;
 use crate::widgets::{answer_box, button, card, muted};
@@ -443,10 +444,19 @@ impl Shell {
                 .into_any_element(),
         };
         let stats = self.calc.kind.and_then(|k| self.app.calc_stats(k).ok());
+        let back = div()
+            .id("calc_back")
+            .text_size(px(t.text_size.md))
+            .text_color(p.accent)
+            .cursor_pointer()
+            .hover(|s| s.opacity(0.8))
+            .on_click(cx.listener(|this, _, window, cx| this.select(Screen::Trainers, window, cx)))
+            .child(ui.i18n.tr("calc-back"));
         div()
             .flex()
             .flex_col()
             .gap(px(t.spacing.lg))
+            .child(back)
             .child(picker)
             .child(
                 card(&ui, &p)

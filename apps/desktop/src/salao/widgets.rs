@@ -50,6 +50,11 @@ pub fn title(text: SharedString, _ui: &Ui) -> Div {
     kit::TITLE.text(23., kit::LEADING).child(text)
 }
 
+/// A big gold number, in the home cards' serif.
+pub fn figure(text: SharedString, _ui: &Ui, p: &Palette) -> Div {
+    kit::STAT.text(64., 1.).text_color(p.accent).child(text)
+}
+
 /// Secondary text.
 pub fn muted(text: impl IntoElement, ui: &Ui, p: &Palette) -> Div {
     kit::sans_text(ui.theme.text_size.md, FontWeight::NORMAL)
