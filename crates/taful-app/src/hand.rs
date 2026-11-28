@@ -453,7 +453,7 @@ impl FullHand {
                     };
                     // The engine's own seeded deck picks the card.
                     let card = *self.state.undealt().last().ok_or(EngineError::WrongPhase)?;
-                    let pins = seats.map(|s| self.state.players()[s].hole);
+                    let pins = seats.map(|s| Some(self.state.players()[s].hole));
                     progress = match walk.deal(card, &pins) {
                         Ok(p) => p,
                         Err(_) => Progress::Left,
@@ -652,7 +652,8 @@ pub(crate) fn postflop_context(config_key: &str, walk: &Walk, position: Position
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Replay {
     pub button: Seat,
-    /// Hole cards per seat, e.g. `AsKd`.
+    /// Hole cards per seat, e.g. `AsKd`; empty where not known (an
+    /// imported hand's opponent who did not show).
     pub holes: Vec<String>,
     /// Board cards in deal order, e.g. `Td9d6h2c`.
     pub board: String,
@@ -670,18 +671,31 @@ impl Replay {
         }
     }
 
+    /// Hole cards per seat; `None` where they are not known (`""`, an
+    /// imported hand's opponent who did not show).
+    pub fn known_holes(&self) -> Result<Vec<Option<Hand>>, String> {
+        self.holes
+            .iter()
+            .map(|h| match h.as_str() {
+                "" => Ok(None),
+                h => h.parse::<Hand>().map(Some).map_err(|e| format!("{e:?}")),
+            })
+            .collect()
+    }
+
     /// Every table state of the hand, from the deal to the end (one per
     /// action and per dealt street).
     pub fn states(
         &self,
         config: &taful_core::config::GameConfig,
     ) -> Result<Vec<GameState>, String> {
-        let holes: Vec<Option<Hand>> = self
-            .holes
-            .iter()
-            .map(|h| h.parse::<Hand>().map(Some).map_err(|e| format!("{e:?}")))
-            .collect::<Result<_, _>>()?;
+        let holes = self.known_holes()?;
         let board = taful_core::cards::parse_cards(&self.board).map_err(|e| format!("{e:?}"))?;
+        // Unknown cards (an imported hand's opponents) get placeholders.
+        let holes: Vec<Option<Hand>> = crate::import::fill_holes(&holes, &board)
+            .into_iter()
+            .map(Some)
+            .collect();
         let history: ActionHistory = self.history.parse()?;
         let mut s = GameState::new_with_holes(config.clone(), self.button, 0, &holes)
             .map_err(|e| format!("{e:?}"))?;

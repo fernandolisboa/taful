@@ -2,8 +2,9 @@
 //! decision with its grade and explanation, and a replay that steps through
 //! every action and dealt street.
 
-use gpui::{AnyElement, Context, FontWeight, div, prelude::*, px};
+use gpui::{AnyElement, Context, FontWeight, PathPromptOptions, div, prelude::*, px};
 use taful_app::fmt;
+use taful_app::import::ImportReport;
 use taful_app::model::{HandReview, HandSummary};
 use taful_app::template::street_id;
 
@@ -21,6 +22,10 @@ pub struct HandReviewView {
     step: usize,
     /// The list was read since the last stored hand.
     pub loaded: bool,
+    /// Hand-history files are being imported (D31).
+    importing: bool,
+    /// What the last import did, or why it could not start.
+    import: Option<Result<ImportReport, String>>,
 }
 
 impl Shell {
@@ -52,6 +57,155 @@ impl Shell {
         }
     }
 
+    /// Pick PokerStars or GG hand-history files and import them (D31): parse
+    /// and grade off the UI thread (rivers are solved), store on it, then
+    /// open the newest imported hand.
+    fn import_hands(&mut self, cx: &mut Context<Self>) {
+        if self.hand_review.importing {
+            return;
+        }
+        let rx = cx.prompt_for_paths(PathPromptOptions {
+            files: true,
+            directories: false,
+            multiple: true,
+            prompt: None,
+        });
+        cx.spawn(async move |this, cx| {
+            let Ok(Ok(Some(paths))) = rx.await else {
+                return;
+            };
+            if paths.is_empty() {
+                return;
+            }
+            let job = this
+                .update(cx, |s, cx| {
+                    cx.notify();
+                    match s.app.import_job(paths) {
+                        Ok(job) => {
+                            s.hand_review.importing = true;
+                            s.hand_review.import = None;
+                            Some(job)
+                        }
+                        Err(e) => {
+                            s.hand_review.import = Some(Err(e.to_string()));
+                            None
+                        }
+                    }
+                })
+                .ok()
+                .flatten();
+            let Some(job) = job else {
+                return;
+            };
+            let batch = cx
+                .background_executor()
+                .spawn(async move { job.run() })
+                .await;
+            this.update(cx, |s, cx| {
+                s.hand_review.importing = false;
+                match s.app.record_import(batch) {
+                    Ok(report) => {
+                        s.hand_review_enter();
+                        if let Some(id) = &report.last {
+                            s.open_hand(id);
+                        }
+                        s.hand_review.import = Some(Ok(report));
+                    }
+                    Err(e) => {
+                        eprintln!("taful: storing imported hands failed: {e}");
+                        s.hand_review.import = Some(Err(e.to_string()));
+                    }
+                }
+                cx.notify();
+            })
+            .ok();
+        })
+        .detach();
+    }
+
+    /// The import button and what the last import did.
+    fn import_bar(&self, cx: &mut Context<Self>) -> gpui::Div {
+        let (ui, p) = (self.ui.clone(), self.palette);
+        let t = &ui.theme;
+        let i18n = &ui.i18n;
+        let busy = self.hand_review.importing;
+        let label = i18n.tr(if busy {
+            "hand-import-running"
+        } else {
+            "hand-import-button"
+        });
+        let mut lines: Vec<String> = Vec::new();
+        match &self.hand_review.import {
+            Some(Ok(r)) => {
+                lines.push(i18n.tr_args(
+                    "hand-import-report",
+                    &[
+                        ("imported", r.imported.into()),
+                        ("skipped", r.skipped.into()),
+                        ("failed", (r.failed.len() + r.unreadable.len()).into()),
+                    ],
+                ));
+                if r.imported > 0 {
+                    lines.push(i18n.tr_args(
+                        "hand-import-graded",
+                        &[("graded", r.graded.into()), ("mistakes", r.mistakes.into())],
+                    ));
+                }
+                for (file, error) in &r.unreadable {
+                    lines.push(i18n.tr_args(
+                        "hand-import-unreadable",
+                        &[
+                            ("file", file.clone().into()),
+                            ("error", error.clone().into()),
+                        ],
+                    ));
+                }
+                for f in r.failed.iter().take(FAILED_SHOWN) {
+                    let why = i18n.tr_args(
+                        &format!("import-why-{}", f.why.id()),
+                        &[("detail", f.why.detail().to_string().into())],
+                    );
+                    lines.push(i18n.tr_args(
+                        "hand-import-failed",
+                        &[
+                            (
+                                "site",
+                                i18n.tr(&format!("import-site-{}", f.site.id())).into(),
+                            ),
+                            ("id", f.id.clone().into()),
+                            ("why", why.into()),
+                        ],
+                    ));
+                }
+                if r.failed.len() > FAILED_SHOWN {
+                    lines.push(i18n.tr_args(
+                        "hand-import-more",
+                        &[("n", (r.failed.len() - FAILED_SHOWN).into())],
+                    ));
+                }
+            }
+            Some(Err(e)) => {
+                lines.push(i18n.tr_args("hand-import-error", &[("error", e.clone().into())]))
+            }
+            None => lines.push(i18n.tr("hand-import-hint")),
+        }
+        div()
+            .flex()
+            .flex_col()
+            .gap(px(t.spacing.xs))
+            .w(px(
+                (felt::FELT_W + felt::PANEL_W + t.spacing.xl).min(self.room_w)
+            ))
+            .child(
+                div().flex().child(
+                    button("hr_import", label, true, &ui, &p)
+                        .when(busy, |b| b.opacity(0.6))
+                        .on_click(cx.listener(|this, _, _, cx| this.import_hands(cx))),
+                ),
+            )
+            .children(lines.into_iter().map(|l| muted(l, &ui, &p)))
+    }
+
     fn hand_step(&mut self, step: usize, cx: &mut Context<Self>) {
         if let Some(h) = &self.hand_review.open {
             self.hand_review.step = step.min(h.states.len().saturating_sub(1));
@@ -65,14 +219,21 @@ impl Shell {
         let net = h
             .hero_net_bb
             .map_or("–".into(), |n| felt::num(&self.ui, n, 1));
-        i18n.tr_args(
+        let line = i18n.tr_args(
             "hand-review-summary",
             &[
                 ("hand", hand.into()),
                 ("net", net.into()),
                 ("loss", felt::num(&self.ui, h.total_ev_loss_bb, 2).into()),
             ],
-        )
+        );
+        match h.source {
+            Some(site) => format!(
+                "{} · {line}",
+                i18n.tr(&format!("import-site-{}", site.id()))
+            ),
+            None => line,
+        }
     }
 
     pub(crate) fn hand_review_view(&mut self, cx: &mut Context<Self>) -> AnyElement {
@@ -83,7 +244,8 @@ impl Shell {
             self.hand_review_enter();
         }
         let Some(h) = &self.hand_review.open else {
-            return crate::widgets::empty_state(
+            let bar = self.import_bar(cx);
+            let empty = crate::widgets::empty_state(
                 ui.i18n.tr("hand-review-empty-title"),
                 ui.i18n.tr("hand-review-empty"),
                 &ui,
@@ -97,9 +259,16 @@ impl Shell {
                         this.select(crate::screen::Screen::Table, window, cx)
                     }),
                 ),
-            )
-            .into_any_element();
+            );
+            return div()
+                .flex()
+                .flex_col()
+                .gap(px(t.spacing.xl))
+                .child(empty)
+                .child(bar)
+                .into_any_element();
         };
+        let bar = self.import_bar(cx);
         let step = self.hand_review.step.min(h.states.len() - 1);
         let last = h.states.len() - 1;
         let state = &h.states[step];
@@ -179,6 +348,19 @@ impl Shell {
             .when(is_mixed(h), |d| {
                 d.child(muted(ui.i18n.tr("hand-review-mixed"), &ui, &p))
             })
+            .when_some(h.summary.source, |d, site| {
+                d.child(muted(
+                    ui.i18n.tr_args(
+                        "hand-review-imported",
+                        &[(
+                            "site",
+                            ui.i18n.tr(&format!("import-site-{}", site.id())).into(),
+                        )],
+                    ),
+                    &ui,
+                    &p,
+                ))
+            })
             .child(
                 div()
                     .text_size(px(t.text_size.sm))
@@ -203,8 +385,34 @@ impl Shell {
                     to_call: None,
                 },
             ));
+            // An imported size graded as the library's nearest one (D31).
+            let tree = d.actions[d.chosen];
+            let real = h
+                .states
+                .get(d.step + 1)
+                .and_then(|s| s.actions().iter().flatten().last())
+                .map(|&(_, a)| a);
+            if let Some(real) = real.filter(|&a| h.summary.source.is_some() && a != tree) {
+                panel = panel.child(muted(
+                    ui.i18n.tr_args(
+                        "hand-review-mapped",
+                        &[
+                            ("real", felt::action_short(&ui, real).into()),
+                            ("tree", felt::action_short(&ui, tree).into()),
+                        ],
+                    ),
+                    &ui,
+                    &p,
+                ));
+            }
         }
-        if h.decisions.is_empty() {
+        if let Some(why) = h.summary.ungraded {
+            panel = panel.child(muted(
+                ui.i18n.tr(&format!("import-ungraded-{}", why.id())),
+                &ui,
+                &p,
+            ));
+        } else if h.decisions.is_empty() {
             panel = panel.child(muted(ui.i18n.tr("hand-review-no-decisions"), &ui, &p));
         }
 
@@ -230,6 +438,7 @@ impl Shell {
                         felt::SeatExtras {
                             tags: &felt::seat_tags(&ui, &h.seat_profiles),
                             wins: &[],
+                            hidden: &h.unknown,
                         },
                     ))
                     .child(controls),
@@ -272,6 +481,7 @@ impl Shell {
             .flex()
             .flex_col()
             .gap(px(t.spacing.xl))
+            .child(bar)
             .child(replay)
             .child(
                 div()
@@ -285,6 +495,9 @@ impl Shell {
             .into_any_element()
     }
 }
+
+/// Failed hands listed by name after an import; the rest are counted.
+const FAILED_SHOWN: usize = 5;
 
 /// Whether the bots played different profiles (a mixed table, #29).
 fn is_mixed(h: &HandReview) -> bool {

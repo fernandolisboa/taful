@@ -593,6 +593,7 @@ fn hand_scene(
                 SeatExtras {
                     tags: &tags,
                     wins: &wins,
+                    hidden: &[],
                 },
                 None,
                 !over,
@@ -721,6 +722,7 @@ fn guided_scene(s: &TableScreen, fit: (f32, f32), cx: &mut Context<TableScreen>)
                 SeatExtras {
                     tags: &[],
                     wins: wins.as_deref().unwrap_or(&[]),
+                    hidden: &[],
                 },
                 None,
                 !reveal,

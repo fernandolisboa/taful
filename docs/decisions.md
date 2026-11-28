@@ -793,3 +793,11 @@ Tying texture to strategy teaches reasoning instead of memorized frequencies, an
 ### Why
 Real hands are what the user most needs to train on. Logging at the table reuses the rules engine and the grading the app already has.
 
+
+### Import details (#106)
+Choices made while building the importer (`crates/taful-app/src/hand_history.rs`, `import.rs`), not asked in the grill:
+- **What is read:** cash No Limit Hold'em, 2 to 9 players. Tournaments, other games, antes, straddles, dead or missing blinds and GG's Cash Drop are listed as not imported, with the reason; they never stop the rest of the file. A run-it-twice hand keeps its first board.
+- **Duplicates:** a hand is keyed by site + the site's hand id (`hands.source`, `hands.external_id`, unique). An import skips hands already stored, even deleted ones.
+- **Replay:** the hand is stored with its real stacks and sizes (1 bb = 100 chips). Opponents' cards are unknown unless shown; the replay keeps them face down.
+- **Coverage:** grading needs 6 players dealt in and hero 80–125 bb deep (the postflop opponent too). A real bet or raise maps to the tree's nearest size (chips added over the pot) within a factor of 1.6, so a 3 bb open counts as the chart's 2.5 bb and a 5 bb open, a limp or a missing raise size ends grading. The rest of the hand is stored ungraded with the reason (`hands.ended_reason = left-<reason>`), shown in hand review.
+- **Time:** the hand list shows when the hand was played (`hands.played_at`): PokerStars' Eastern Time, GG's times read as UTC.
