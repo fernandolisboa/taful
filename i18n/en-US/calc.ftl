@@ -92,3 +92,34 @@ drills-textures-flops = { $count ->
 }
 drills-textures-no-library = Needs the solver library
 calc-back = ← Back to drills
+
+## Range trainer, paint the grid (D29, #103).
+
+ranges-back = ← Back to drills
+ranges-spot-open = { $position } · opens { $size } bb · { $stack } bb
+ranges-spot-vs = { $position } vs { $opener }'s open ({ $size } bb) · { $stack } bb
+ranges-prompt-open = Mark the hands you open.
+ranges-prompt-play = Mark the hands you play (call or raise).
+ranges-yours = Your range
+ranges-painted = of hands marked
+ranges-hint = Click a hand to mark or unmark it, or drag to paint several. Mixed hands count either way.
+ranges-grade = Grade
+ranges-clear = Clear
+ranges-other = Another spot
+ranges-retry = Try again
+ranges-result = Result
+ranges-score = of combos right (mixed hands count either way)
+ranges-played-open = you opened
+ranges-played-play = you played
+ranges-wrong-open = opened, but it folds
+ranges-wrong-play = played, but it folds
+ranges-missed-open = missed open
+ranges-missed-play = missed play
+ranges-mixed-open = mixed: the solver sometimes opens
+ranges-mixed-play = mixed: the solver sometimes plays
+ranges-reviews = { $count ->
+    [one] 1 wrong hand became a review.
+   *[other] { $count } wrong hands became reviews.
+}
+ranges-perfect = All right. No new reviews.
+ranges-unavailable = The preflop chart could not be opened.

@@ -29,6 +29,9 @@ pub enum ItemKind {
     SpotTemplate,
     CalcExercise,
     LessonQuiz,
+    /// One hand in one spot of the range trainer (#103): reviewed by
+    /// playing that hand there.
+    RangeHand,
 }
 
 impl ItemKind {
@@ -37,6 +40,7 @@ impl ItemKind {
             ItemKind::SpotTemplate => "spot_template",
             ItemKind::CalcExercise => "calc_exercise",
             ItemKind::LessonQuiz => "lesson_quiz",
+            ItemKind::RangeHand => "range_hand",
         }
     }
 
@@ -45,6 +49,7 @@ impl ItemKind {
             ItemKind::SpotTemplate,
             ItemKind::CalcExercise,
             ItemKind::LessonQuiz,
+            ItemKind::RangeHand,
         ]
         .into_iter()
         .find(|k| k.id() == s)

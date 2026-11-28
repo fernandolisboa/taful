@@ -7,6 +7,7 @@ pub mod drills;
 pub mod hand_review;
 pub mod home;
 pub mod lesson;
+pub mod ranges;
 pub mod review;
 pub mod settings;
 pub mod table;

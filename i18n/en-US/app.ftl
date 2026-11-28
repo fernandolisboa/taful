@@ -19,6 +19,7 @@ nav-table = Table
 nav-hand-review = Hand review
 nav-trainers = Drills
 nav-calc = Mental math
+nav-ranges = Preflop ranges
 nav-review = Review session
 nav-settings = Settings
 
@@ -31,6 +32,7 @@ screen-table-body = Spot mode and full hands against the reference bot, with eve
 screen-hand-review-body = Every decision of a hand with its grade, and a step-by-step replay.
 screen-trainers-body = Short drills, 2 to 5 minutes each. Every mistake comes back as a review.
 screen-calc-body = Timed pot-odds, equity and combo exercises, with the exact calculation next to the shortcut.
+screen-ranges-body = Paint the hands you play in this spot. Click and drag.
 screen-review-body = Your spaced-repetition queue: spots you misplayed, missed quiz questions and slow or wrong calc answers, in one session.
 screen-settings-body = Language, appearance, study, your data and updates, each in its own tab.
 screen-coming-in = Coming in { $milestone }.

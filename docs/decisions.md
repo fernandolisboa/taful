@@ -758,6 +758,12 @@ Painting teaches the shape of a range; the fast mode drills it. One "Treinos" sc
 - The cards are `taful_app::drills::Drill` (`Calc`, `Ranges`, `Textures`). `Drill::ready` is false for Ranges and Texturas until #103/#105 land: their cards say "Em breve" and have no button. `App::drills_overview` gives each card's number: the calc pace, the button's opening range from the built-in chart (`PreflopTrainer::open_freqs`) and the library's solved flop count.
 - The ranges card draws the real BTN chart with `screens::drills::range_grid` (a mixed hand is part filled), the grid #103 will paint. One shared screen built from the style widgets (plus a new `figure` widget for the big number) serves all four styles; the cards sit in one row when the room is 880 px or wider and stack below that.
 
+### As built (2026-11-28, #103: paint the grid)
+- `Screen::Ranges` opens from the Ranges card (under Treinos, like the calc trainer). Spots are the chart nodes where hero acts first: the five opens and the fifteen answers to a single open (`PreflopTrainer::range_nodes`). "Outro spot" picks another at random.
+- The user paints the hands they **play** (open, or call/raise against the open); click flips a cell, press and drag paints (or erases) every cell on the way. Grading: a hand the chart plays more than 10% and less than 90% of the time is mixed and right either way; the score is the share of the 1,326 combos right (`taful_app::ranges`).
+- Graded grid as mocked: the user's paint stays, a wrong play gets an orange outline (`grade_mistake`), a miss a dashed teal one (`grade_best`), a mixed hand is split on the diagonal; the side card lists the wrong hands.
+- Each wrong hand becomes a review item of the new kind `range_hand` (key `<spot template key>|<hand>`, migration 0006 rebuilds `review_items` for the new kind). The review deals that hand in that spot at the table and is graded like a spot review; a hand that already has an item and is painted right again is reviewed Good.
+
 ---
 
 ## D30 — Texture drills: read the flop, then guess the solver

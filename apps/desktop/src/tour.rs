@@ -111,6 +111,22 @@ pub fn steps(screen: Screen) -> &'static [Step] {
                 )]
             }
         }
+        Screen::Ranges => {
+            const {
+                &[
+                    step(
+                        "ranges_grid",
+                        "tour-ranges-grid-title",
+                        "tour-ranges-grid-body",
+                    ),
+                    step(
+                        "ranges_side",
+                        "tour-ranges-side-title",
+                        "tour-ranges-side-body",
+                    ),
+                ]
+            }
+        }
         Screen::Calc => {
             const {
                 &[

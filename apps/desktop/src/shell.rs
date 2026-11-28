@@ -62,6 +62,8 @@ pub struct Shell {
     pub(crate) leaks: Option<Vec<taful_app::model::Leak>>,
     /// What the Treinos cards show, read again each time it is opened.
     pub(crate) drills: Option<taful_app::drills::DrillsOverview>,
+    /// The range trainer (#103), boxed: its grids are a few hundred bytes.
+    pub(crate) ranges: Box<crate::screens::ranges::RangesView>,
     /// The guided tour on screen: which screen's, and the step shown.
     pub(crate) tour: Option<(Screen, usize)>,
     /// Screens whose tour was finished or skipped (`tour.seen`).
@@ -184,6 +186,7 @@ impl Shell {
             hand_review: HandReviewView::default(),
             leaks: None,
             drills: None,
+            ranges: Box::default(),
             tour: None,
             tour_seen: String::new(),
             level_question: None,
@@ -839,6 +842,7 @@ impl Shell {
                 | Screen::SkillTree
                 | Screen::Trainers
                 | Screen::Calc
+                | Screen::Ranges
                 | Screen::HandReview
                 | Screen::Review
                 | Screen::Settings
@@ -902,6 +906,7 @@ impl Shell {
             Screen::Lesson => self.lesson_view(cx),
             Screen::Trainers => self.drills_view(cx),
             Screen::Calc => self.calc_view(cx),
+            Screen::Ranges => self.ranges_view(cx),
             Screen::Settings => self.settings_view(window, cx),
             Screen::Table => self.table.clone().into_any_element(),
             Screen::HandReview => self.hand_review_view(cx),

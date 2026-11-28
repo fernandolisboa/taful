@@ -40,6 +40,11 @@ tour-calc-picker-body = Cada cartão treina uma conta. O Misto sorteia um pouco 
 tour-calc-body-title = Responda contra o relógio
 tour-calc-body-body = Digite um número e aperte Enter. Você vê a conta exata ao lado do atalho, e respostas lentas ou erradas vão para as suas revisões.
 
+tour-ranges-grid-title = Pinte a grade
+tour-ranges-grid-body = Cada casa é uma mão: pares na diagonal, suited acima, offsuit abaixo. Clique para marcar e arraste para marcar várias.
+tour-ranges-side-title = Corrija e compare
+tour-ranges-side-body = Ao corrigir, a grade mostra o chart: o que você abriu a mais, o que faltou e as mãos mistas. Cada mão errada vira revisão.
+
 tour-drills-title = Treinos curtos
 tour-drills-body = Cada cartão abre um treino de poucos minutos. O que você errar volta nas suas revisões.
 tour-review-title = Sua fila de revisão
