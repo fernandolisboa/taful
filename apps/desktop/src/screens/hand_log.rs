@@ -267,7 +267,23 @@ impl Shell {
     }
 
     /// Enter an action for the player to act.
+    /// The hand is being graded and stored: nothing more can be entered.
+    fn log_saving(&self) -> bool {
+        self.hand_review.log.as_ref().is_some_and(|l| l.saving)
+    }
+
+    /// Leave the logger (not while the hand is being stored).
+    fn log_cancel(&mut self, cx: &mut Context<Self>) {
+        if !self.log_saving() {
+            self.hand_review.log = None;
+        }
+        cx.notify();
+    }
+
     fn log_act(&mut self, action: Action, cx: &mut Context<Self>) {
+        if self.log_saving() {
+            return;
+        }
         let Some(hand) = self.hand_review.log.as_mut().and_then(|l| l.hand.as_mut()) else {
             return;
         };
@@ -305,6 +321,9 @@ impl Shell {
 
     /// A card of a picker was clicked.
     fn log_pick(&mut self, card: Card, cx: &mut Context<Self>) {
+        if self.log_saving() {
+            return;
+        }
         let Some(log) = self.hand_review.log.as_mut() else {
             return;
         };
@@ -350,6 +369,9 @@ impl Shell {
     }
 
     fn log_undo(&mut self, cx: &mut Context<Self>) {
+        if self.log_saving() {
+            return;
+        }
         if let Some(log) = self.hand_review.log.as_mut() {
             log.picked.clear();
             log.villain = None;
@@ -602,12 +624,8 @@ impl Shell {
                     .on_click(cx.listener(|this, _, _, cx| this.log_start(cx))),
             )
             .child(
-                button("log_cancel", i18n.tr("live-cancel"), false, &ui, &p).on_click(cx.listener(
-                    |this, _, _, cx| {
-                        this.hand_review.log = None;
-                        cx.notify();
-                    },
-                )),
+                button("log_cancel", i18n.tr("live-cancel"), false, &ui, &p)
+                    .on_click(cx.listener(|this, _, _, cx| this.log_cancel(cx))),
             );
         felt::panel(&ui, &p)
             .w(px(width))
@@ -755,9 +773,13 @@ impl Shell {
                                     .on_click(cx.listener(
                                         move |this, _, _, cx| {
                                             if let Some(log) = this.hand_review.log.as_mut() {
-                                                log.villain = (log.villain != Some(s)).then_some(s);
+                                                if log.saving {
+                                                    return;
+                                                }
+                                                let select = log.villain != Some(s);
+                                                log.villain = select.then_some(s);
                                                 log.picked.clear();
-                                                if let Some(h) = log.hand.as_mut() {
+                                                if select && let Some(h) = log.hand.as_mut() {
                                                     // Picking again starts from no cards.
                                                     let _ = h.set_known(s, None);
                                                 }
@@ -828,12 +850,8 @@ impl Shell {
                             .on_click(cx.listener(|this, _, _, cx| this.log_undo(cx))),
                     )
                     .child(
-                        button("log_cancel", i18n.tr("live-cancel"), false, &ui, &p).on_click(
-                            cx.listener(|this, _, _, cx| {
-                                this.hand_review.log = None;
-                                cx.notify();
-                            }),
-                        ),
+                        button("log_cancel", i18n.tr("live-cancel"), false, &ui, &p)
+                            .on_click(cx.listener(|this, _, _, cx| this.log_cancel(cx))),
                     ),
             );
 

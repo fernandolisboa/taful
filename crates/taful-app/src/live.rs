@@ -353,6 +353,9 @@ impl LiveHand {
             return None;
         }
         let players = self.state.players();
+        if players[self.hero].folded {
+            return Some(-(players[self.hero].total_commit as f64) / BB_CHIPS as f64);
+        }
         let contenders: Vec<Seat> = (0..players.len()).filter(|&s| !players[s].folded).collect();
         if contenders.len() > 1 && contenders.iter().any(|&s| self.known[s].is_none()) {
             return None;
@@ -793,6 +796,30 @@ mod tests {
         assert_eq!(g.ungraded, None);
         assert_eq!(g.hero_net_bb, Some(-49.5));
         assert_eq!(g.replay.holes[1], hand("AcAh").to_string());
+    }
+
+    #[test]
+    fn a_folded_hero_knows_the_result() {
+        let mut h = LiveHand::new(&setup(Position::Bb, "7c2d"), 0, 0).unwrap();
+        // Folds to the button, who opens; SB calls, hero (BB) folds.
+        for a in [
+            Action::Fold,
+            Action::Fold,
+            Action::Fold,
+            Action::Raise(250),
+            Action::Call,
+        ] {
+            h.act(a).unwrap();
+        }
+        h.act(Action::Fold).unwrap();
+        for street in ["AhKhQh", "2s", "3s"] {
+            h.deal(&cards(street)).unwrap();
+            h.act(Action::Check).unwrap();
+            h.act(Action::Check).unwrap();
+        }
+        assert!(h.is_finished());
+        assert_eq!(h.showdown_unknown().len(), 2);
+        assert_eq!(h.hero_net_bb(), Some(-1.0));
     }
 
     #[test]

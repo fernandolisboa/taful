@@ -560,9 +560,14 @@ impl<'a> Grader<'a> {
 
     /// Stop grading, keeping the first reason. The walk may already be
     /// `Done` here: [`Grader::act`] takes the tree out before stepping it.
+    /// Once hero has folded or is all-in nothing is left to grade, so a
+    /// line leaving the tree after that is no reason.
     fn stop(&mut self, why: Ungraded) {
         self.tree = Tree::Done;
-        self.ungraded.get_or_insert(why);
+        let hero = &self.state.players()[self.hero];
+        if !hero.folded && !hero.all_in() {
+            self.ungraded.get_or_insert(why);
+        }
     }
 
     fn done(&mut self) {

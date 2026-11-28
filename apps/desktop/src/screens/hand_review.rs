@@ -91,6 +91,7 @@ impl Shell {
                         Ok(job) => {
                             s.hand_review.importing = true;
                             s.hand_review.import = None;
+                            s.hand_review.logged = None;
                             Some(job)
                         }
                         Err(e) => {
