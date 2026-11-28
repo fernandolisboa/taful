@@ -778,3 +778,7 @@ Tying texture to strategy teaches reasoning instead of memorized frequencies, an
 
 ### Why
 Real hands are what the user most needs to train on. Logging at the table reuses the rules engine and the grading the app already has.
+
+### As built (2026-11-28, #100)
+- Outside lessons, terms are found in the text instead of marked by hand: each term has `glossary-<id>-match` in `glossary.ftl` (comma-separated words per locale), and `taful_app::glossary::Glossary::find` links the **first mention of each term** in a block of text, whole words only, ignoring case, longest words first. No markup in other strings, so nothing raw can leak into the UI and runtime text (bot profiles, hand endings) gets links too.
+- Drawn by `widgets::glossed` (same underline and tooltip as lessons) in quiz and level-test prompts and explanations, the table's prompts and notes (vs profile, fallback, mixed table, hand endings), the guided hand's coach line and its "wrong move" note, in all four styles. Buttons, chips and labels stay plain.

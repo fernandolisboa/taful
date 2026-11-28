@@ -16,7 +16,8 @@ use super::{Bx, CANVAS_W, bx, result, scale, tabletop, typo, u};
 use crate::Ui;
 use crate::felt::{self, Explain, SeatExtras};
 use crate::screens::table::{Busy, Mode, TableEvent, TableScreen};
-use crate::theme::alpha;
+use crate::theme::{Palette, alpha};
+use crate::widgets::glossed;
 
 /// Where the mockup puts the default layout's panels (design pixels:
 /// left, top, width, height).
@@ -301,7 +302,7 @@ fn question_scene(
                 i18n.tr("baralho-turn-title"),
                 i18n.tr("baralho-turn-body"),
             ),
-            prompt_notes(&ui, &bx, q),
+            prompt_notes(&ui, &p, &bx, q),
             action_buttons(s, &bx, q.state(), &q.actions(t), cx),
         ),
     };
@@ -348,7 +349,7 @@ fn question_scene(
 }
 
 /// Who the spot is against, when it is not the reference.
-fn prompt_notes(ui: &Ui, bx: &Bx, q: &DrillSpot) -> Vec<AnyElement> {
+fn prompt_notes(ui: &Ui, p: &Palette, bx: &Bx, q: &DrillSpot) -> Vec<AnyElement> {
     let i18n = &ui.i18n;
     let (opponent, fallback) = match q {
         DrillSpot::Preflop(s) => (s.opponent.as_deref(), None),
@@ -380,7 +381,7 @@ fn prompt_notes(ui: &Ui, bx: &Bx, q: &DrillSpot) -> Vec<AnyElement> {
         });
     }
     out.into_iter()
-        .map(|t| result::note(bx, t).into_any_element())
+        .map(|t| result::note(bx, glossed(t, ui, p)).into_any_element())
         .collect()
 }
 
@@ -436,7 +437,7 @@ fn hand_scene(
     let over = h.end.is_some() && !playing;
     let position = h.state.position(h.hero).label();
     let name = |id: &str| i18n.tr(&format!("bot-profile-{id}"));
-    let para = |text: String| result::note(&bx, text).into_any_element();
+    let para = |text: String| result::note(&bx, glossed(text, &ui, &p)).into_any_element();
 
     let head = match h.decisions.last() {
         Some(d) => result::graded(&ui, &p, &bx, &Explain::of(&d.graded), None),
@@ -530,7 +531,7 @@ fn hand_scene(
             typo::text(14.5, 700)
                 .on(div())
                 .mt(u(14.))
-                .child(text)
+                .child(glossed(text, &ui, &p))
                 .into_any_element(),
         );
         body.push(para(i18n.tr_args(
@@ -631,7 +632,7 @@ fn guided_scene(s: &TableScreen, fit: (f32, f32), cx: &mut Context<TableScreen>)
                 .flex_none()
                 .mt(u(16.))
                 .text_color(bx.ink)
-                .child(line)
+                .child(glossed(line, &ui, &p))
                 .into_any_element(),
         );
     }
@@ -659,7 +660,7 @@ fn guided_scene(s: &TableScreen, fit: (f32, f32), cx: &mut Context<TableScreen>)
                     typo::text(13.5, 600)
                         .on(div())
                         .text_color(bx.ink2)
-                        .child(why),
+                        .child(glossed(why, &ui, &p)),
                 )
                 .into_any_element(),
         );

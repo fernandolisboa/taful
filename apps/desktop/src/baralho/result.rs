@@ -104,7 +104,7 @@ pub fn section(bx: &Bx, title: String, note: Option<String>) -> Div {
 }
 
 /// A paragraph of the card.
-pub fn note(bx: &Bx, text: String) -> Div {
+pub fn note(bx: &Bx, text: impl IntoElement) -> Div {
     typo::text(13.5, 600)
         .on(div())
         .mt(u(10.))

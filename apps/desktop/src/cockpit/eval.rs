@@ -19,6 +19,7 @@ use crate::Ui;
 use crate::felt::{action_label, action_short, grade_key, num};
 use crate::screens::table::{Mode, TableScreen};
 use crate::theme::alpha;
+use crate::widgets::glossed;
 
 /// Side of the range matrix.
 const MATRIX: f32 = 372.;
@@ -844,7 +845,11 @@ pub(super) fn panel(
                     .text_size(px(11.5))
                     .line_height(px(16.))
                     .text_color(pal.muted)
-                    .children(remarks),
+                    .children(
+                        remarks
+                            .into_iter()
+                            .map(|r| glossed(r, &screen.ui, &screen.palette)),
+                    ),
             )
         })
         .child(kit::head(
@@ -887,7 +892,7 @@ pub(super) fn coach(screen: &TableScreen, scrolls: bool, pal: &Pal) -> Stateful<
                 .text_size(px(15.))
                 .line_height(px(22.))
                 .text_color(pal.text)
-                .child(line),
+                .child(glossed(line, &screen.ui, &screen.palette)),
         );
     }
     if let Some((head, why)) = screen.guided_wrong() {
@@ -912,7 +917,7 @@ pub(super) fn coach(screen: &TableScreen, scrolls: bool, pal: &Pal) -> Stateful<
                         .text_size(px(13.))
                         .line_height(px(19.))
                         .text_color(pal.text)
-                        .child(why),
+                        .child(glossed(why, &screen.ui, &screen.palette)),
                 ),
         );
     }

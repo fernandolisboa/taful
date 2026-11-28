@@ -28,6 +28,7 @@ use crate::Ui;
 use crate::felt::{action_label, bb, num, spot_label};
 use crate::screens::table::{Busy, Mode, TableEvent, TableScreen};
 use crate::theme::alpha;
+use crate::widgets::glossed;
 
 /// Width of the evaluation panel and height of the hand line.
 const EVAL_W: f32 = 584.;
@@ -846,7 +847,7 @@ fn actbar(
             .text_size(px(12.5))
             .line_height(px(17.))
             .text_color(pal.muted)
-            .child(text)
+            .child(glossed(text, &screen.ui, &screen.palette))
     };
     let mut right = div().flex().flex_none().items_center().gap(px(8.));
     let playing = screen.playing();
