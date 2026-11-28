@@ -801,3 +801,10 @@ Choices made while building the importer (`crates/taful-app/src/hand_history.rs`
 - **Replay:** the hand is stored with its real stacks and sizes (1 bb = 100 chips). Opponents' cards are unknown unless shown; the replay keeps them face down.
 - **Coverage:** grading needs 6 players dealt in and hero 80–125 bb deep (the postflop opponent too). A real bet or raise maps to the tree's nearest size (chips added over the pot) within a factor of 1.6, so a 3 bb open counts as the chart's 2.5 bb and a 5 bb open, a limp or a missing raise size ends grading. The rest of the hand is stored ungraded with the reason (`hands.ended_reason = left-<reason>`), shown in hand review.
 - **Time:** the hand list shows when the hand was played (`hands.played_at`): PokerStars' Eastern Time, GG's times read as UTC.
+
+### Live logger details (#107)
+Choices made while building the logger (`crates/taful-app/src/live.rs`, `apps/desktop/src/screens/hand_log.rs`), not asked in the grill:
+- **Where:** "Registrar mão ao vivo" in hand review, next to the import. Setup: players dealt in (2–9), hero's position, blinds, every stack, hero's cards. Then each action in turn order and the board as streets come; "Desfazer" takes back the last entry (from the first action, back to the setup).
+- **Money, not bb:** blinds, stacks and bets are typed in the table's money, as counted at the table (`300`, `7,50`, `1.000`); a bet is its street total. The felt still shows bb. A typed raise a chip or two under the minimum counts as the minimum; at or above the stack it is all-in.
+- **Unknown cards:** opponents' cards are optional, asked for at showdown. Without them hero's result is left blank (`hands.hero_net` null); the grades do not depend on it.
+- **Stored like an import:** mode `logged`, `hands.source = live`, an id of start time + random, `played_at` = when the setup was confirmed. Same coverage rules and grading walk as the import (`import::Session`); mistakes become review items and leaks.

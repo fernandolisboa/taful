@@ -14,21 +14,24 @@ use std::collections::HashMap;
 
 use taful_core::cards::{Card, Hand};
 
-/// Where a hand history comes from.
+/// Where a stored hand comes from: a site's hand history, or logged by
+/// hand at a live table ([`crate::live`]).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Site {
     PokerStars,
     Gg,
+    Live,
 }
 
 impl Site {
-    pub const ALL: [Site; 2] = [Site::PokerStars, Site::Gg];
+    pub const ALL: [Site; 3] = [Site::PokerStars, Site::Gg, Site::Live];
 
     /// Stable id (`hands.source`, i18n `import-site-<id>`).
     pub fn id(self) -> &'static str {
         match self {
             Site::PokerStars => "pokerstars",
             Site::Gg => "gg",
+            Site::Live => "live",
         }
     }
 
@@ -340,7 +343,7 @@ fn played_at(site: Site, date: &str) -> Option<i64> {
             let t = t.strip_suffix("ET").map_or(t, str::trim);
             (t, "America/New_York")
         }
-        Site::Gg => (date, "UTC"),
+        Site::Gg | Site::Live => (date, "UTC"),
     };
     let dt = jiff::civil::DateTime::strptime("%Y/%m/%d %H:%M:%S", text.trim()).ok()?;
     let tz = jiff::tz::TimeZone::get(zone).unwrap_or(jiff::tz::TimeZone::UTC);

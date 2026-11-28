@@ -1,4 +1,5 @@
-//! A one-line text field (the Glossário tab's search, D28).
+//! A one-line text field (the Glossário tab's search, D28; the hand
+//! logger's amounts, D31).
 //!
 //! GPUI has no text field of its own: this one follows GPUI's `input`
 //! example. It takes text through the platform's input handler, so dead
@@ -126,6 +127,17 @@ impl TextInput {
 
     pub fn is_focused(&self, window: &Window) -> bool {
         self.focus.is_focused(window)
+    }
+
+    /// Replaces the text (caret at the end).
+    pub fn set_text(&mut self, text: &str, cx: &mut Context<Self>) {
+        self.content = text.chars().take(MAX_LEN).collect();
+        let end = self.content.len();
+        self.selected = end..end;
+        self.reversed = false;
+        self.marked = None;
+        self.scroll = px(0.);
+        cx.notify();
     }
 
     /// Empties the field.

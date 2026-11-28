@@ -235,6 +235,10 @@ impl Shell {
                 Err(e) => eprintln!("taful: guided hand `{id}`: {e}"),
             }
         }
+        // Dev override (screenshots): TAFUL_HAND_LOG=<stage> logs a sample hand.
+        if let Ok(stage) = std::env::var("TAFUL_HAND_LOG") {
+            shell.log_dev(&stage, cx);
+        }
         // Dev override (screenshots): TAFUL_REVIEW_START=1 deals the first review.
         if shell.screen == Screen::Review && std::env::var_os("TAFUL_REVIEW_START").is_some() {
             shell.review_load_next(cx);
@@ -434,6 +438,13 @@ impl Shell {
     ) {
         // The Glossário's search field takes its own keys (D28).
         if self.glossary_typing(window, cx) {
+            return;
+        }
+        // So do the hand logger's amount fields (D31); Enter submits.
+        if self.log_typing(window, cx) {
+            if ev.keystroke.key == "enter" {
+                self.log_enter(cx);
+            }
             return;
         }
         if self.level_question_key(ev.keystroke.key.as_str(), cx) {

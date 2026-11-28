@@ -99,3 +99,60 @@ import-ungraded-unsolved = Sem nota daqui em diante: essa linha de preflop ainda
 import-ungraded-unsolved-flop = Sem nota daqui em diante: esse flop (ou turn) ainda não foi resolvido.
 import-ungraded-no-library = Sem nota daqui em diante: a biblioteca de pós-flop não está instalada.
 import-ungraded-not-in-range = Sem nota daqui em diante: sua mão saiu dos ranges resolvidos.
+
+## Live hand logger (D31, #107)
+
+import-site-live = Ao vivo
+hand-review-logged = Registrada por você numa mesa ao vivo. As cartas dos outros jogadores só aparecem se você anotou.
+live-open = Registrar mão ao vivo
+live-saved = { $graded ->
+    [one] Mão registrada: 1 decisão com nota
+   *[other] Mão registrada: { $graded } decisões com nota
+}{ $mistakes ->
+    [0] , nenhum erro.
+    [one] , 1 erro (agora nas suas revisões).
+   *[other] , { $mistakes } erros (agora nas suas revisões).
+}
+live-title = Registrar mão ao vivo
+live-intro = Monte a mesa como estava, depois clique cada ação na ordem em que aconteceu e escolha as cartas da mesa quando elas saírem. Valores em dinheiro da mesa, como você contou as fichas.
+live-players = Jogadores na mão
+live-hero = Sua posição
+live-blinds = Blinds
+live-sb = SB
+live-bb = BB
+live-stacks = Fichas de cada um no começo da mão
+live-seat-hero = { $position } (você)
+live-in-bb = = { $bb } bb
+live-hero-cards = Suas cartas
+live-start = Começar
+live-cancel = Cancelar
+live-undo = Desfazer
+live-to-act = Vez do { $position }
+live-to-act-hero = Sua vez ({ $position })
+live-call = Pagar { $amount }
+live-bet = Apostar
+live-raise = Aumentar para
+live-allin = All-in { $amount }
+live-bet-range = Valor total na rua: mínimo { $min } ({ $min_bb } bb), máximo { $max } ({ $max_bb } bb).
+live-pick-flop = Quais cartas saíram no flop?
+live-pick-turn = Qual carta saiu no turn?
+live-pick-river = Qual carta saiu no river?
+live-pick-hint = { $n ->
+    [one] Falta 1 carta.
+   *[other] Faltam { $n } cartas.
+}
+live-over = Mão terminada
+live-showdown = Se viu as cartas de quem foi até o fim, clique no jogador e escolha as duas (opcional).
+live-result = Seu resultado: { $net } bb
+live-result-unknown = Sem as cartas de quem foi até o fim, o resultado fica em branco; as notas das suas decisões valem do mesmo jeito.
+live-save = Salvar e dar nota
+live-saving = Dando nota…
+live-error-players = Escolha de 2 a 9 jogadores e uma posição que exista nessa mesa.
+live-error-blinds = Confira os blinds: os dois maiores que zero, e o SB não maior que o BB.
+live-error-stack = Confira as fichas do { $position }.
+live-error-card-taken = Essa carta já está na mão.
+live-error-card-count = Escolha o número certo de cartas para essa rua.
+live-error-engine = Essa ação não vale aqui.
+live-error-below-minimum = Abaixo do mínimo para apostar ou aumentar nessa hora.
+live-error-hero-cards = Escolha as suas duas cartas.
+live-error-amount = Digite o valor total da aposta, por exemplo 15 ou 7,50.

@@ -20,7 +20,7 @@ use serde_json::json;
 use taful_core::action::{Action, Street};
 use taful_core::cards::{Card, CardSet, Hand};
 use taful_core::config::{BB_CHIPS, Blinds, Chips, Format, GameConfig, Rake, Stacks};
-use taful_core::engine::{GameState, Phase};
+use taful_core::engine::{EngineError, GameState, Phase};
 use taful_core::iso::Flop;
 use taful_core::position::Seat;
 use taful_solver::preflop::{Lookup, NodeId};
@@ -113,7 +113,9 @@ pub struct ImportedHand {
     /// was graded).
     pub ungraded: Option<Ungraded>,
     pub hero_folded: bool,
-    pub hero_net_bb: f64,
+    /// Hero's result; `None` when it is not known (a logged hand that
+    /// reached showdown against cards nobody wrote down).
+    pub hero_net_bb: Option<f64>,
 }
 
 impl ImportedHand {
@@ -213,13 +215,13 @@ pub fn import_text(
 }
 
 /// Chips (1 bb = [`BB_CHIPS`]) of an amount at a table with big blind `bb`.
-fn chips(a: Amount, bb: Amount) -> Chips {
+pub(crate) fn chips(a: Amount, bb: Amount) -> Chips {
     let c = (u128::from(a) * u128::from(BB_CHIPS) + u128::from(bb) / 2) / u128::from(bb);
     c.min(u128::from(MAX_CHIPS)) as Chips
 }
 
 /// Larger amounts (ten million big blinds) are a broken file, not a hand.
-const MAX_CHIPS: Chips = 10_000_000 * BB_CHIPS;
+pub(crate) const MAX_CHIPS: Chips = 10_000_000 * BB_CHIPS;
 
 /// Hole cards for seats whose cards are unknown: the lowest cards not in
 /// `known` or on `board` (the replay needs some; the review hides them).
@@ -295,7 +297,7 @@ pub fn import_hand(
         }
         cards = cards.union(hole.mask());
     }
-    let mut state = GameState::new_with_holes(
+    let state = GameState::new_with_holes(
         config.clone(),
         button,
         0,
@@ -322,11 +324,11 @@ pub fn import_hand(
         return Err(Rejected::Blinds);
     }
 
-    let mut grader = Grader::new(pre, post, h, &state, hero, &holes);
-    let mut steps = 0usize;
+    let mut session = Session::new(pre, post, state, hero, known.clone());
     for (street, acts) in h.streets.iter().enumerate() {
         for a in acts {
             let seat = index(&a.player).ok_or_else(|| bad(format!("{} acts", a.player)))?;
+            let state = &session.state;
             if state.to_act() != Some(seat) {
                 return Err(bad(format!(
                     "{} acts out of turn on street {}",
@@ -362,50 +364,33 @@ pub fn import_hand(
                     }
                 }
             };
-            let next = state
-                .apply(action)
+            session
+                .act(action)
                 .map_err(|e| bad(format!("{} {action}: {e:?}", a.player)))?;
-            grader.act(&state, seat, action, steps);
-            state = next;
-            steps += 1;
-            // Nobody left to bet (an all-in was called): no decision left to
-            // grade, even where the 100 bb walk still has chips behind.
-            if matches!(state.phase(), Phase::NeedsBoard(_) | Phase::Finished)
-                && state
-                    .players()
-                    .iter()
-                    .filter(|p| !p.folded && !p.all_in())
-                    .count()
-                    <= 1
-            {
-                grader.done();
-            }
-            if let Phase::NeedsBoard(st) = state.phase()
+            if let Phase::NeedsBoard(st) = session.state.phase()
                 && h.board.len() >= st.board_len()
             {
-                let cards = &h.board[state.board().len()..st.board_len()];
-                state = state.deal_board(cards).map_err(|e| bad(format!("{e:?}")))?;
-                grader.deal(cards);
-                steps += 1;
+                let cards = &h.board[session.state.board().len()..st.board_len()];
+                session.deal(cards).map_err(|e| bad(format!("{e:?}")))?;
             }
         }
     }
     // All-in runouts.
-    while let Phase::NeedsBoard(st) = state.phase() {
+    while let Phase::NeedsBoard(st) = session.state.phase() {
         if h.board.len() < st.board_len() {
             break;
         }
-        let cards = &h.board[state.board().len()..st.board_len()];
-        state = state.deal_board(cards).map_err(|e| bad(format!("{e:?}")))?;
-        grader.deal(cards);
+        let cards = &h.board[session.state.board().len()..st.board_len()];
+        session.deal(cards).map_err(|e| bad(format!("{e:?}")))?;
     }
+    let (state, decisions, ungraded) = session.finish();
     if state.phase() != Phase::Finished {
         return Err(bad("the hand does not end".into()));
     }
 
     let put_in = state.players()[hero].total_commit as f64;
     let won = h.collected.get(&h.hero).copied().unwrap_or(0);
-    let hero_net_bb = (chips(won, h.bb) as f64 - put_in) / BB_CHIPS as f64;
+    let hero_net_bb = Some((chips(won, h.bb) as f64 - put_in) / BB_CHIPS as f64);
     let replay = Replay {
         button,
         holes: known
@@ -416,7 +401,6 @@ pub fn import_hand(
         history: state.history().to_string(),
     };
     let hero_folded = state.players()[hero].folded;
-    let (decisions, ungraded) = grader.finish();
     Ok(ImportedHand {
         site: h.site,
         external_id: h.id.clone(),
@@ -429,6 +413,73 @@ pub fn import_hand(
         hero_folded,
         hero_net_bb,
     })
+}
+
+/// The real hand on the engine, with the grading walk in step: every action
+/// and dealt street goes through here (an imported hand, a logged one).
+pub(crate) struct Session<'a> {
+    /// The real table.
+    pub state: GameState,
+    grader: Grader<'a>,
+    /// Table states so far after the deal (the replay's index of the next
+    /// one).
+    steps: usize,
+}
+
+impl<'a> Session<'a> {
+    /// `state` is the real table right after the deal; `known` the hole
+    /// cards the user knows (the others are placeholders in `state`).
+    pub(crate) fn new(
+        pre: &'a PreflopTrainer,
+        post: Option<&'a PostflopTrainer>,
+        state: GameState,
+        hero: Seat,
+        known: Vec<Option<Hand>>,
+    ) -> Session<'a> {
+        Session {
+            grader: Grader::new(pre, post, &state, hero, known),
+            state,
+            steps: 0,
+        }
+    }
+
+    /// Apply the action of the player to act.
+    pub(crate) fn act(&mut self, action: Action) -> std::result::Result<(), EngineError> {
+        let seat = self.state.to_act().ok_or(EngineError::WrongPhase)?;
+        let next = self.state.apply(action)?;
+        self.grader.act(&self.state, seat, action, self.steps);
+        self.state = next;
+        self.steps += 1;
+        // Nobody left to bet (an all-in was called): no decision left to
+        // grade, even where the 100 bb walk still has chips behind.
+        if matches!(self.state.phase(), Phase::NeedsBoard(_) | Phase::Finished)
+            && self
+                .state
+                .players()
+                .iter()
+                .filter(|p| !p.folded && !p.all_in())
+                .count()
+                <= 1
+        {
+            self.grader.done();
+        }
+        Ok(())
+    }
+
+    /// Deal the street the table waits for.
+    pub(crate) fn deal(&mut self, cards: &[Card]) -> std::result::Result<(), EngineError> {
+        self.state = self.state.deal_board(cards)?;
+        self.grader.deal(cards);
+        self.steps += 1;
+        Ok(())
+    }
+
+    /// The final table, hero's graded decisions, and why grading stopped
+    /// early, if it did.
+    pub(crate) fn finish(self) -> (GameState, Vec<HandDecision>, Option<Ungraded>) {
+        let (decisions, ungraded) = self.grader.finish();
+        (self.state, decisions, ungraded)
+    }
 }
 
 /// Where the grading walk is.
@@ -468,21 +519,16 @@ impl<'a> Grader<'a> {
     fn new(
         pre: &'a PreflopTrainer,
         post: Option<&'a PostflopTrainer>,
-        h: &ParsedHand,
         real: &GameState,
         hero: Seat,
-        holes: &[Hand],
+        known: Vec<Option<Hand>>,
     ) -> Grader<'a> {
         let stacks_bb: Vec<f64> = real
             .initial_stacks()
             .iter()
             .map(|&c| c as f64 / BB_CHIPS as f64)
             .collect();
-        let known = h
-            .seats
-            .iter()
-            .map(|s| h.shown.get(&s.name).copied())
-            .collect();
+        let holes: Vec<Hand> = real.players().iter().map(|p| p.hole).collect();
         let mut g = Grader {
             pre,
             post,
@@ -512,12 +558,11 @@ impl<'a> Grader<'a> {
         g
     }
 
+    /// Stop grading, keeping the first reason. The walk may already be
+    /// `Done` here: [`Grader::act`] takes the tree out before stepping it.
     fn stop(&mut self, why: Ungraded) {
-        if matches!(self.tree, Tree::Done) {
-            return;
-        }
         self.tree = Tree::Done;
-        self.ungraded = Some(why);
+        self.ungraded.get_or_insert(why);
     }
 
     fn done(&mut self) {
@@ -820,10 +865,13 @@ impl App {
         Ok(report)
     }
 
-    fn record_imported(&self, h: &ImportedHand) -> Result<String> {
+    pub(crate) fn record_imported(&self, h: &ImportedHand) -> Result<String> {
         let replay = serde_json::to_value(&h.replay).map_err(taful_store::StoreError::from)?;
         let id = self.store.insert_hand(&NewHand {
-            mode: MODE,
+            mode: match h.site {
+                Site::Live => crate::live::MODE,
+                _ => MODE,
+            },
             config_key: &short_config_key(&h.config),
             config_toml: &h.config.to_toml(),
             seed: 0,
@@ -842,12 +890,8 @@ impl App {
             let did = self.store_decision(Some(&id), &d.graded, &d.context, Some(d.step))?;
             self.review_decision(&d.graded, &d.context, &did)?;
         }
-        self.store.finish_hand(
-            &id,
-            &h.ended_reason(),
-            h.total_ev_loss_bb(),
-            Some(h.hero_net_bb),
-        )?;
+        self.store
+            .finish_hand(&id, &h.ended_reason(), h.total_ev_loss_bb(), h.hero_net_bb)?;
         Ok(id)
     }
 }
@@ -940,7 +984,7 @@ mod tests {
         assert_eq!(h.ungraded, None);
         assert_eq!(h.ended_reason(), "settled");
         // Put in 0.95 + 1 + 3 = $4.95 = 49.5 bb, won nothing.
-        assert!((h.hero_net_bb + 49.5).abs() < 1e-9);
+        assert!((h.hero_net_bb.unwrap() + 49.5).abs() < 1e-9);
         // The real sizes are what the replay shows.
         let states = h.replay.states(&h.config).unwrap();
         assert_eq!(
@@ -955,14 +999,18 @@ mod tests {
         let h = by_id(&b, "250000000002");
         assert_eq!(h.decisions.len(), 1);
         assert_eq!(h.ended_reason(), "hero-folded");
-        assert_eq!(h.hero_net_bb, 0.0);
+        assert_eq!(h.hero_net_bb, Some(0.0));
 
         // Four players dealt in (one sits out): no grades, said why.
         let h = by_id(&b, "250000000003");
         assert!(h.decisions.is_empty());
         assert_eq!(h.ungraded, Some(Ungraded::TableSize));
         assert_eq!(h.config.table_size, 4);
-        assert!((h.hero_net_bb - 6.0).abs() < 1e-9, "{}", h.hero_net_bb);
+        assert!(
+            (h.hero_net_bb.unwrap() - 6.0).abs() < 1e-9,
+            "{:?}",
+            h.hero_net_bb
+        );
 
         // 42 bb deep: outside the 100 bb library.
         let h = by_id(&b, "250000000004");
@@ -998,7 +1046,11 @@ mod tests {
         );
         assert!(h.hero_folded);
         assert_eq!(h.ended_reason(), "hero-folded");
-        assert!((h.hero_net_bb + 19.5).abs() < 1e-9, "{}", h.hero_net_bb);
+        assert!(
+            (h.hero_net_bb.unwrap() + 19.5).abs() < 1e-9,
+            "{:?}",
+            h.hero_net_bb
+        );
 
         // Run twice: the first board is the replay's. The 3-bet and the
         // 5-bet all-in are graded; the all-in runs out.
@@ -1015,7 +1067,11 @@ mod tests {
                 .contains(&"AdKd".parse::<Hand>().unwrap().to_string())
         );
         // Won one run, lost the other: put in 100 bb, took back 97.5 bb.
-        assert!((h.hero_net_bb + 2.5).abs() < 1e-9, "{}", h.hero_net_bb);
+        assert!(
+            (h.hero_net_bb.unwrap() + 2.5).abs() < 1e-9,
+            "{:?}",
+            h.hero_net_bb
+        );
 
         assert_eq!(why(&b, "RC2000000002"), Rejected::Straddle);
         assert_eq!(why(&b, "RC2000000004"), Rejected::ExtraMoney);

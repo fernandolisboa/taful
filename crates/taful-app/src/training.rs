@@ -734,9 +734,10 @@ impl App {
 
     /// The latest finished full hands and imported hands, newest first.
     pub fn recent_hands(&self) -> Result<Vec<HandSummary>> {
-        let hands = self
-            .store
-            .recent_hands(&["full_hand", crate::import::MODE], RECENT_HANDS)?;
+        let hands = self.store.recent_hands(
+            &["full_hand", crate::import::MODE, crate::live::MODE],
+            RECENT_HANDS,
+        )?;
         hands
             .iter()
             .map(|h| Ok(self.summary(h, &self.store.hand_decisions(&h.id)?)))

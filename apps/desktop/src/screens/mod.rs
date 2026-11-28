@@ -4,6 +4,7 @@
 
 pub mod calc;
 pub mod drills;
+pub mod hand_log;
 pub mod hand_review;
 pub mod home;
 pub mod lesson;
