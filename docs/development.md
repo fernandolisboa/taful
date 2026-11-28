@@ -172,6 +172,10 @@ cargo run --release -p taful-profile-stats -- tune --library <out>        # sear
 
 gpui 0.2.2 fails on Linux because `xattr` 0.2.3 uses `ENOATTR`. A local copy of the crate with `ENOATTR` → `ENODATA` in `src/sys/mod.rs`, wired in through `--config 'patch.crates-io.xattr.path="…"'`, builds it. Never commit that patch or the `Cargo.lock` it produces. Running under Xvfb needs `libxkbcommon-x11-dev`, `mesa-vulkan-drivers` and `libvulkan1`, and the first frame needs a mouse move (`xdotool mousemove`).
 
+## Hand import and live logger (D31)
+
+`TAFUL_HAND_LOG=<stage>` opens hand review's live logger on a sample hand at 1/2 (hero opens the button with QdJd, the small blind 3-bets, hero calls, the test library's flop): `setup`, `preflop`, `flop`, `turn`, `end`, `saved` (graded and opened in hand review), or `nine` (a 9-handed table). Pair it with `TAFUL_SCREEN=hand-review` and `TAFUL_LIBRARY_DIR=crates/taful-app/tests/fixtures/postflop`.
+
 ## Guided hands (D26)
 
 A guided hand is a scripted hand played on the real table: fixed seats, cards, board and opponent actions, a coach line at each pause, and one right button at each of hero's turns. A wrong button is explained and taken back; nothing is graded or stored but the fact that the hand was finished.

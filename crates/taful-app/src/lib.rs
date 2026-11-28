@@ -44,6 +44,7 @@ pub mod insight;
 pub mod layout;
 pub mod layout_edit;
 pub mod lessons;
+pub mod live;
 pub mod logo;
 pub mod mixed;
 pub mod model;

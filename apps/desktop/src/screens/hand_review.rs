@@ -4,11 +4,13 @@
 
 use gpui::{AnyElement, Context, FontWeight, PathPromptOptions, div, prelude::*, px};
 use taful_app::fmt;
+use taful_app::hand_history::Site;
 use taful_app::import::ImportReport;
 use taful_app::model::{HandReview, HandSummary};
 use taful_app::template::street_id;
 
 use crate::felt::{self, Explain};
+use crate::screens::hand_log::{HandLog, Logged};
 use crate::shell::Shell;
 use crate::widgets::{button, muted, title};
 
@@ -25,7 +27,12 @@ pub struct HandReviewView {
     /// Hand-history files are being imported (D31).
     importing: bool,
     /// What the last import did, or why it could not start.
-    import: Option<Result<ImportReport, String>>,
+    pub(crate) import: Option<Result<ImportReport, String>>,
+    /// A hand being logged at a live table (D31, #107).
+    pub(crate) log: Option<HandLog>,
+    pub(crate) log_inputs: Option<crate::screens::hand_log::Inputs>,
+    /// What the last logged hand got.
+    pub(crate) logged: Option<Logged>,
 }
 
 impl Shell {
@@ -84,6 +91,7 @@ impl Shell {
                         Ok(job) => {
                             s.hand_review.importing = true;
                             s.hand_review.import = None;
+                            s.hand_review.logged = None;
                             Some(job)
                         }
                         Err(e) => {
@@ -135,6 +143,12 @@ impl Shell {
             "hand-import-button"
         });
         let mut lines: Vec<String> = Vec::new();
+        if let Some(l) = &self.hand_review.logged {
+            lines.push(i18n.tr_args(
+                "live-saved",
+                &[("graded", l.graded.into()), ("mistakes", l.mistakes.into())],
+            ));
+        }
         match &self.hand_review.import {
             Some(Ok(r)) => {
                 lines.push(i18n.tr_args(
@@ -187,7 +201,8 @@ impl Shell {
             Some(Err(e)) => {
                 lines.push(i18n.tr_args("hand-import-error", &[("error", e.clone().into())]))
             }
-            None => lines.push(i18n.tr("hand-import-hint")),
+            None if self.hand_review.logged.is_none() => lines.push(i18n.tr("hand-import-hint")),
+            None => {}
         }
         div()
             .flex()
@@ -197,11 +212,19 @@ impl Shell {
                 (felt::FELT_W + felt::PANEL_W + t.spacing.xl).min(self.room_w)
             ))
             .child(
-                div().flex().child(
-                    button("hr_import", label, true, &ui, &p)
-                        .when(busy, |b| b.opacity(0.6))
-                        .on_click(cx.listener(|this, _, _, cx| this.import_hands(cx))),
-                ),
+                div()
+                    .flex()
+                    .flex_wrap()
+                    .gap(px(t.spacing.sm))
+                    .child(
+                        button("hr_import", label, true, &ui, &p)
+                            .when(busy, |b| b.opacity(0.6))
+                            .on_click(cx.listener(|this, _, _, cx| this.import_hands(cx))),
+                    )
+                    .child(
+                        button("hr_log", i18n.tr("live-open"), false, &ui, &p)
+                            .on_click(cx.listener(|this, _, _, cx| this.log_open(cx))),
+                    ),
             )
             .children(lines.into_iter().map(|l| muted(l, &ui, &p)))
     }
@@ -242,6 +265,9 @@ impl Shell {
         let loc = ui.i18n.locale();
         if !self.hand_review.loaded {
             self.hand_review_enter();
+        }
+        if self.hand_review.log.is_some() {
+            return self.hand_log_view(cx).into_any_element();
         }
         let Some(h) = &self.hand_review.open else {
             let bar = self.import_bar(cx);
@@ -348,7 +374,10 @@ impl Shell {
             .when(is_mixed(h), |d| {
                 d.child(muted(ui.i18n.tr("hand-review-mixed"), &ui, &p))
             })
-            .when_some(h.summary.source, |d, site| {
+            .when(h.summary.source == Some(Site::Live), |d| {
+                d.child(muted(ui.i18n.tr("hand-review-logged"), &ui, &p))
+            })
+            .when_some(h.summary.source.filter(|&s| s != Site::Live), |d, site| {
                 d.child(muted(
                     ui.i18n.tr_args(
                         "hand-review-imported",

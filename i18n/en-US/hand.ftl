@@ -99,3 +99,60 @@ import-ungraded-unsolved = No grades from here on: this preflop line has no solv
 import-ungraded-unsolved-flop = No grades from here on: this flop (or turn) is not solved yet.
 import-ungraded-no-library = No grades from here on: the postflop library is not installed.
 import-ungraded-not-in-range = No grades from here on: your hand left the solved ranges.
+
+## Live hand logger (D31, #107)
+
+import-site-live = Live
+hand-review-logged = Logged by you at a live table. Other players' cards show only if you wrote them down.
+live-open = Log a live hand
+live-saved = { $graded ->
+    [one] Hand logged: 1 decision graded
+   *[other] Hand logged: { $graded } decisions graded
+}{ $mistakes ->
+    [0] , no mistakes.
+    [one] , 1 mistake (now in your reviews).
+   *[other] , { $mistakes } mistakes (now in your reviews).
+}
+live-title = Log a live hand
+live-intro = Set the table as it was, then click each action in the order it happened and pick the board cards as they come. Amounts in the table's money, the way you counted the chips.
+live-players = Players in the hand
+live-hero = Your position
+live-blinds = Blinds
+live-sb = SB
+live-bb = BB
+live-stacks = Everyone's chips at the start of the hand
+live-seat-hero = { $position } (you)
+live-in-bb = = { $bb } bb
+live-hero-cards = Your cards
+live-start = Start
+live-cancel = Cancel
+live-undo = Undo
+live-to-act = { $position } to act
+live-to-act-hero = Your turn ({ $position })
+live-call = Call { $amount }
+live-bet = Bet
+live-raise = Raise to
+live-allin = All-in { $amount }
+live-bet-range = Street total: at least { $min } ({ $min_bb } bb), at most { $max } ({ $max_bb } bb).
+live-pick-flop = Which cards came on the flop?
+live-pick-turn = Which card came on the turn?
+live-pick-river = Which card came on the river?
+live-pick-hint = { $n ->
+    [one] 1 card to go.
+   *[other] { $n } cards to go.
+}
+live-over = Hand over
+live-showdown = If you saw the cards of who went to the end, click the player and pick both (optional).
+live-result = Your result: { $net } bb
+live-result-unknown = Without the cards of who went to the end, the result stays blank; your decisions are graded all the same.
+live-save = Save and grade
+live-saving = Grading…
+live-error-players = Pick 2 to 9 players and a position that table has.
+live-error-blinds = Check the blinds: both above zero, and the SB no bigger than the BB.
+live-error-stack = Check { $position }'s chips.
+live-error-card-taken = That card is already in the hand.
+live-error-card-count = Pick the right number of cards for this street.
+live-error-engine = That action is not allowed here.
+live-error-below-minimum = Below the minimum bet or raise at this point.
+live-error-hero-cards = Pick your two cards.
+live-error-amount = Type the bet's total, for example 15 or 7.50.
