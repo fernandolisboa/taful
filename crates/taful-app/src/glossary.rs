@@ -212,6 +212,8 @@ pub fn fold(s: &str) -> String {
             'ñ' => 'n',
             c => c,
         })
+        // Accents typed or pasted as separate combining marks.
+        .filter(|c| !('\u{300}'..='\u{36f}').contains(c))
         .collect()
 }
 
@@ -253,7 +255,10 @@ impl App {
                 term: term.clone(),
             })
             .collect();
-        entries.sort_by_cached_key(|e| (fold(&e.term.name), e.term.name.clone()));
+        // Names that do not start with a letter ("3-bet") come first, under
+        // one "#" heading.
+        entries
+            .sort_by_cached_key(|e| (e.letter() != "#", fold(&e.term.name), e.term.name.clone()));
         Ok(entries)
     }
 }
@@ -400,6 +405,8 @@ mod tests {
     #[test]
     fn fold_drops_case_and_accents() {
         assert_eq!(fold("Pré-Flop Ação VARIÂNCIA"), "pre-flop acao variancia");
+        // A decomposed accent (e + U+0301), as some systems paste it.
+        assert_eq!(fold("Pre\u{301}-flop"), "pre-flop");
     }
 
     #[test]
@@ -409,7 +416,10 @@ mod tests {
             let g = glossary(locale);
             let entries = app.glossary_entries(&g, locale).unwrap();
             assert_eq!(entries.len(), term_ids().len());
-            let keys: Vec<String> = entries.iter().map(|e| fold(&e.term.name)).collect();
+            let keys: Vec<(bool, String)> = entries
+                .iter()
+                .map(|e| (e.letter() != "#", fold(&e.term.name)))
+                .collect();
             let mut sorted = keys.clone();
             sorted.sort();
             assert_eq!(keys, sorted, "{}", locale.tag());

@@ -39,7 +39,7 @@ actions!(
 /// The key context the bindings apply in.
 const CONTEXT: &str = "TextInput";
 /// The longest text kept (a search needs no more).
-const MAX_LEN: usize = 80;
+const MAX_LEN: usize = 60;
 
 /// Binds the editing keys (once, at startup).
 pub fn bind_keys(cx: &mut App) {
@@ -99,6 +99,8 @@ pub struct TextInput {
     last_layout: Option<ShapedLine>,
     last_bounds: Option<Bounds<Pixels>>,
     selecting: bool,
+    /// How far the text is scrolled left so the caret stays in view.
+    scroll: Pixels,
 }
 
 impl TextInput {
@@ -114,6 +116,7 @@ impl TextInput {
             last_layout: None,
             last_bounds: None,
             selecting: false,
+            scroll: px(0.),
         }
     }
 
@@ -260,7 +263,7 @@ impl TextInput {
         if position.y > bounds.bottom() {
             return self.content.len();
         }
-        line.closest_index_for_x(position.x - bounds.left())
+        line.closest_index_for_x(position.x - bounds.left() + self.scroll)
     }
 
     fn select_to(&mut self, offset: usize, cx: &mut Context<Self>) {
@@ -325,8 +328,9 @@ impl TextInput {
     }
 
     /// Replaces `range` with `text`, keeping the field one line and under
-    /// [`MAX_LEN`] chars. Returns where the new text starts and its length.
-    fn splice(&mut self, range: Range<usize>, text: &str) -> (usize, usize) {
+    /// [`MAX_LEN`] chars. Returns where the new text starts and the text
+    /// as inserted.
+    fn splice(&mut self, range: Range<usize>, text: &str) -> (usize, String) {
         let room = MAX_LEN.saturating_sub(
             self.content.chars().count() - self.content[range.clone()].chars().count(),
         );
@@ -336,8 +340,22 @@ impl TextInput {
             .take(room)
             .collect();
         self.content.replace_range(range.clone(), &text);
-        (range.start, text.len())
+        (range.start, text)
     }
+}
+
+/// The byte offset in `text` of a UTF-16 offset (rounded up to a char
+/// boundary, clamped to the end).
+fn utf16_to_utf8(text: &str, utf16: usize) -> usize {
+    let (mut u8s, mut u16s) = (0, 0);
+    for ch in text.chars() {
+        if u16s >= utf16 {
+            break;
+        }
+        u16s += ch.len_utf16();
+        u8s += ch.len_utf8();
+    }
+    u8s
 }
 
 impl EntityInputHandler for TextInput {
@@ -385,8 +403,9 @@ impl EntityInputHandler for TextInput {
             .map(|r| self.range_from_utf16(r))
             .or(self.marked.clone())
             .unwrap_or(self.selected.clone());
-        let (start, len) = self.splice(range, new_text);
-        self.selected = start + len..start + len;
+        let (start, text) = self.splice(range, new_text);
+        let end = start + text.len();
+        self.selected = end..end;
         self.reversed = false;
         self.marked = None;
         cx.notify();
@@ -405,12 +424,14 @@ impl EntityInputHandler for TextInput {
             .map(|r| self.range_from_utf16(r))
             .or(self.marked.clone())
             .unwrap_or(self.selected.clone());
-        let (start, len) = self.splice(range, new_text);
+        let (start, text) = self.splice(range, new_text);
+        let len = text.len();
         self.marked = (len > 0).then(|| start..start + len);
+        // The new selection counts UTF-16 units inside the inserted text.
+        let at = |utf16: usize| start + utf16_to_utf8(&text, utf16);
         self.selected = new_selected_utf16
             .as_ref()
-            .map(|r| self.range_from_utf16(r))
-            .map(|r| (start + r.start).min(start + len)..(start + r.end).min(start + len))
+            .map(|r| at(r.start)..at(r.end))
             .unwrap_or(start + len..start + len);
         self.reversed = false;
         cx.notify();
@@ -445,7 +466,7 @@ impl EntityInputHandler for TextInput {
     ) -> Option<usize> {
         let local = self.last_bounds?.localize(&point)?;
         let layout = self.last_layout.as_ref()?;
-        let utf8 = layout.index_for_x(point.x - local.x)?;
+        let utf8 = layout.index_for_x(local.x + self.scroll)?;
         Some(self.offset_to_utf16(utf8))
     }
 }
@@ -456,6 +477,7 @@ struct TextElement {
 }
 
 struct Prepaint {
+    scroll: Pixels,
     line: Option<ShapedLine>,
     cursor: Option<PaintQuad>,
     selection: Option<PaintQuad>,
@@ -555,17 +577,30 @@ impl Element for TextElement {
             .text_system()
             .shape_line(text, font_size, &runs, None);
         let caret = look.map_or(style.color, |l| l.caret.into());
+        // Scroll just enough to keep the caret in view.
+        let room = (bounds.size.width - px(2.)).max(px(0.));
+        let caret_x = if input.content.is_empty() {
+            px(0.)
+        } else {
+            line.x_for_index(input.cursor())
+        };
+        let mut scroll = input.scroll;
+        if line.width <= room {
+            scroll = px(0.);
+        } else if caret_x - scroll > room {
+            scroll = caret_x - room;
+        } else if caret_x < scroll {
+            scroll = caret_x;
+        }
+        scroll = scroll.min((line.width - room).max(px(0.)));
+        let left = bounds.left() - scroll;
         let (selection, cursor) = if input.selected.is_empty() {
-            let x = if input.content.is_empty() {
-                px(0.)
-            } else {
-                line.x_for_index(input.cursor())
-            };
+            let x = caret_x;
             (
                 None,
                 Some(fill(
                     Bounds::new(
-                        point(bounds.left() + x, bounds.top()),
+                        point(left + x, bounds.top()),
                         size(px(1.5), bounds.bottom() - bounds.top()),
                     ),
                     caret,
@@ -576,14 +611,8 @@ impl Element for TextElement {
             (
                 Some(fill(
                     Bounds::from_corners(
-                        point(
-                            bounds.left() + line.x_for_index(input.selected.start),
-                            bounds.top(),
-                        ),
-                        point(
-                            bounds.left() + line.x_for_index(input.selected.end),
-                            bounds.bottom(),
-                        ),
+                        point(left + line.x_for_index(input.selected.start), bounds.top()),
+                        point(left + line.x_for_index(input.selected.end), bounds.bottom()),
                     ),
                     tint,
                 )),
@@ -594,6 +623,7 @@ impl Element for TextElement {
             line: Some(line),
             cursor,
             selection,
+            scroll,
         }
     }
 
@@ -619,7 +649,8 @@ impl Element for TextElement {
         let Some(line) = prepaint.line.take() else {
             return;
         };
-        if let Err(e) = line.paint(bounds.origin, window.line_height(), window, cx) {
+        let origin = point(bounds.left() - prepaint.scroll, bounds.top());
+        if let Err(e) = line.paint(origin, window.line_height(), window, cx) {
             eprintln!("taful: painting a text field failed: {e}");
         }
         if focus.is_focused(window)
@@ -627,9 +658,11 @@ impl Element for TextElement {
         {
             window.paint_quad(cursor);
         }
+        let scroll = prepaint.scroll;
         self.input.update(cx, |input, _| {
             input.last_layout = Some(line);
             input.last_bounds = Some(bounds);
+            input.scroll = scroll;
         });
     }
 }
@@ -681,6 +714,11 @@ impl Render for TextInput {
             .bg(look.fill)
             .border_1()
             .border_color(if focused { look.ring_focus } else { look.ring })
+            // The padding and the icon take the keyboard too.
+            .on_mouse_down(
+                MouseButton::Left,
+                cx.listener(|this, _, window, _| window.focus(&this.focus)),
+            )
             .children(look.icon.map(|(path, color)| {
                 gpui::svg()
                     .path(path)

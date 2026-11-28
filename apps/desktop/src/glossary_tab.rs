@@ -292,7 +292,7 @@ fn chip(c: &ChipLook, l: &TaughtIn, id: (usize, usize), cx: &mut Context<Shell>)
     let lesson = l.id.clone();
     let fill_hot = c.fill_hot;
     div()
-        .id(("glossary_lesson", id.0 * 64 + id.1))
+        .id(("glossary_lesson", (id.0 << 16) | id.1))
         .flex()
         .flex_none()
         .items_center()
