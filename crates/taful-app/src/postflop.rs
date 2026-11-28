@@ -421,6 +421,27 @@ impl PostflopTrainer {
         std::mem::take(&mut self.cycles.lock().expect("not poisoned").pending)
     }
 
+    /// The file of `cfg` that solved `real` (any suit relabeling of it),
+    /// if that flop is solved (an imported hand, #106).
+    pub(crate) fn file_for_flop(
+        &self,
+        cfg: &SpotConfig,
+        real: Flop,
+    ) -> Result<Option<Arc<PostflopFile>>, PostflopError> {
+        let canonical = real.canonical().0;
+        let Some((_, e)) = cfg.flops.iter().find(|(f, _)| *f == canonical) else {
+            return Ok(None);
+        };
+        let file = self.load(e)?;
+        if file.file().header.line != cfg.line.to_string() {
+            return Err(PostflopError::Library(format!(
+                "{}: line differs from the spot",
+                e.path
+            )));
+        }
+        Ok(Some(file))
+    }
+
     /// A walk from the root of `cfg` on `real`.
     pub(crate) fn walk(
         &self,

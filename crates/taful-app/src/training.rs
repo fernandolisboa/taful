@@ -15,6 +15,8 @@ use taful_core::srs::Rating;
 use taful_store::{DecisionContext, DecisionRow, HandRow, NewDecision, NewHand};
 
 use crate::hand::{FullHand, HandEnd, Replay};
+use crate::hand_history::Site;
+use crate::import::Ungraded;
 use crate::mixed::is_table_key;
 use crate::postflop::{
     DealtFlop, LocalDir, PostflopError, PostflopSpot, PostflopTrainer, SpotRequest,
@@ -313,6 +315,10 @@ pub struct HandSummary {
     pub decisions: usize,
     /// The worst grade among hero's decisions.
     pub worst: Option<Grade>,
+    /// The site an imported hand came from (D31); `None` = played here.
+    pub source: Option<Site>,
+    /// Why an imported hand's decisions stop having grades, if they do.
+    pub ungraded: Option<Ungraded>,
 }
 
 /// One stored decision for the hand review.
@@ -345,6 +351,9 @@ pub struct HandReview {
     /// Every table state, from the deal to the end.
     pub states: Vec<GameState>,
     pub decisions: Vec<ReviewedDecision>,
+    /// Seats whose hole cards are not known (an imported hand's opponents
+    /// who did not show): the replay has placeholders there, never shown.
+    pub unknown: Vec<bool>,
 }
 
 fn grade_from_id(id: &str) -> Option<Grade> {
@@ -399,7 +408,7 @@ fn seat_profiles(bot_ids: &serde_json::Value, seats: usize) -> Vec<Option<String
             .iter()
             .map(|id| {
                 id.as_str()
-                    .filter(|id| !matches!(*id, "hero" | taful_core::profile::REFERENCE))
+                    .filter(|id| !matches!(*id, "hero" | "player" | taful_core::profile::REFERENCE))
                     .map(str::to_owned)
             })
             .collect(),
@@ -492,7 +501,7 @@ impl App {
         self.trainers = None;
     }
 
-    fn store_decision(
+    pub(crate) fn store_decision(
         &self,
         hand_id: Option<&str>,
         d: &GradedDecision,
@@ -539,7 +548,12 @@ impl App {
     /// Feed the FSRS queue (spec §13): a decision below `Correct` creates or
     /// updates its template's item; any decision on an existing item reviews
     /// it.
-    fn review_decision(&self, d: &GradedDecision, ctx: &SpotContext, id: &str) -> Result<()> {
+    pub(crate) fn review_decision(
+        &self,
+        d: &GradedDecision,
+        ctx: &SpotContext,
+        id: &str,
+    ) -> Result<()> {
         let key = ctx.template.key();
         let exists = self
             .store
@@ -691,6 +705,7 @@ impl App {
     }
 
     fn summary(&self, h: &HandRow, decisions: &[DecisionRow]) -> HandSummary {
+        let source = h.source.as_deref().and_then(Site::parse);
         let hero_hand = h
             .replay
             .as_ref()
@@ -698,7 +713,13 @@ impl App {
             .and_then(|r| r.holes.get(h.hero_seat as usize)?.parse().ok());
         HandSummary {
             id: h.id.clone(),
-            played_at: h.created_at,
+            played_at: h.played_at.unwrap_or(h.created_at),
+            source,
+            ungraded: h
+                .ended_reason
+                .as_deref()
+                .filter(|_| source.is_some())
+                .and_then(Ungraded::from_reason),
             hero_hand,
             ended_reason: h.ended_reason.clone().unwrap_or_default(),
             total_ev_loss_bb: h.total_ev_loss.unwrap_or(0.0),
@@ -711,9 +732,11 @@ impl App {
         }
     }
 
-    /// The latest finished full hands, newest first.
+    /// The latest finished full hands and imported hands, newest first.
     pub fn recent_hands(&self) -> Result<Vec<HandSummary>> {
-        let hands = self.store.recent_hands("full_hand", RECENT_HANDS)?;
+        let hands = self
+            .store
+            .recent_hands(&["full_hand", crate::import::MODE], RECENT_HANDS)?;
         hands
             .iter()
             .map(|h| Ok(self.summary(h, &self.store.hand_decisions(&h.id)?)))
@@ -735,6 +758,12 @@ impl App {
             .and_then(|r| serde_json::from_value(r).ok())
             .ok_or_else(|| Error::NotFound(format!("hand `{id}` replay")))?;
         let states = replay.states(&config).map_err(Error::NotFound)?;
+        let unknown = replay
+            .known_holes()
+            .map_err(Error::NotFound)?
+            .iter()
+            .map(Option::is_none)
+            .collect();
         let decisions = rows
             .iter()
             .filter_map(|d| {
@@ -767,6 +796,7 @@ impl App {
             seat_profiles: seat_profiles(&h.bot_ids, usize::from(config.table_size)),
             states,
             decisions,
+            unknown,
         })
     }
 }

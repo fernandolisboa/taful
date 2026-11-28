@@ -188,6 +188,16 @@ pub struct SeatExtras<'a> {
     pub tags: &'a [Option<String>],
     /// Chips each winner took, slid from the pot once the hand is over.
     pub wins: &'a [(Seat, Chips)],
+    /// Seats whose hole cards are not known (an imported hand's opponents
+    /// who did not show): face down even on a revealed table.
+    pub hidden: &'a [bool],
+}
+
+impl SeatExtras<'_> {
+    /// Whether `seat`'s cards stay face down.
+    pub fn is_hidden(&self, seat: Seat) -> bool {
+        self.hidden.get(seat).copied().unwrap_or(false)
+    }
 }
 
 /// [`table_scaled`] with a tag over each seat that has one (the bot
@@ -214,7 +224,7 @@ pub fn table_classic(
     s: f32,
     extra: SeatExtras<'_>,
 ) -> Div {
-    let SeatExtras { tags, wins } = extra;
+    let SeatExtras { tags, wins, .. } = extra;
     let (t, i18n) = (&ui.theme, &ui.i18n);
     let n = state.players().len();
     let (felt_w, felt_h, pad) = (FELT_W * s, FELT_H * s, PAD * s);
@@ -247,7 +257,7 @@ pub fn table_classic(
         let pl = &state.players()[seat];
         let pos = state.position(seat);
         let active = to_act == Some(seat);
-        let show = seat == hero || (reveal && !pl.folded);
+        let show = seat == hero || (reveal && !pl.folded && !extra.is_hidden(seat));
         let cards: Vec<Option<Card>> = if pl.folded {
             vec![]
         } else if show {

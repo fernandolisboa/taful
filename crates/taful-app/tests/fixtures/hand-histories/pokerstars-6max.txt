@@ -1,0 +1,203 @@
+PokerStars Zoom Hand #250000000001:  Hold'em No Limit ($0.05/$0.10) - 2024/03/02 21:15:40 BRT [2024/03/02 19:15:40 ET]
+Table 'Aenna' 6-max Seat #4 is the button
+Seat 1: villain_utg ($10.40 in chips)
+Seat 2: hj.player ($9.15 in chips)
+Seat 3: CoPlayer ($12 in chips)
+Seat 4: Hero ($10 in chips)
+Seat 5: sb man ($10 in chips)
+Seat 6: BigBlind99 ($11.37 in chips)
+sb man: posts small blind $0.05
+BigBlind99: posts big blind $0.10
+*** HOLE CARDS ***
+Dealt to Hero [Qd Jd]
+villain_utg: folds
+hj.player: folds
+CoPlayer: folds
+Hero: raises $0.20 to $0.30
+sb man: raises $0.65 to $0.95
+BigBlind99: folds
+Hero: calls $0.65
+*** FLOP *** [Td 9d 6h]
+sb man: bets $1
+Hero: calls $1
+*** TURN *** [Td 9d 6h] [2c]
+sb man: checks
+Hero: bets $3
+sb man: calls $3
+*** RIVER *** [Td 9d 6h 2c] [3s]
+sb man: checks
+Hero: checks
+*** SHOW DOWN ***
+sb man: shows [Ac Ah] (a pair of Aces)
+Hero: mucks hand
+sb man collected $9.52 from pot
+*** SUMMARY ***
+Total pot $10.10 | Rake $0.58
+Board [Td 9d 6h 2c 3s]
+Seat 1: villain_utg folded before Flop (didn't bet)
+Seat 2: hj.player folded before Flop (didn't bet)
+Seat 3: CoPlayer folded before Flop (didn't bet)
+Seat 4: Hero (button) mucked [Qd Jd]
+Seat 5: sb man (small blind) showed [Ac Ah] and won ($9.52) with a pair of Aces
+Seat 6: BigBlind99 (big blind) folded before Flop
+
+
+
+PokerStars Zoom Hand #250000000002:  Hold'em No Limit ($0.05/$0.10) - 2024/03/02 21:16:02 BRT [2024/03/02 19:16:02 ET]
+Table 'Aenna' 6-max Seat #1 is the button
+Seat 1: Hero ($10.25 in chips)
+Seat 2: p_two ($8.10 in chips)
+Seat 3: p three ($10 in chips)
+Seat 4: p_four ($14.02 in chips)
+Seat 5: p_five ($10 in chips)
+Seat 6: p_six ($6.60 in chips)
+p_two: posts small blind $0.05
+p three: posts big blind $0.10
+*** HOLE CARDS ***
+Dealt to Hero [7c 2d]
+p_four: folds
+p_five: raises $0.15 to $0.25
+p_six: folds
+Hero: folds
+p_two: folds
+p three: calls $0.15
+p_five said, "gl"
+*** FLOP *** [Kh 8s 3c]
+p three: checks
+p_five: bets $0.18
+p three: folds
+Uncalled bet ($0.18) returned to p_five
+p_five collected $0.48 from pot
+p_five: doesn't show hand
+*** SUMMARY ***
+Total pot $0.55 | Rake $0.02
+Board [Kh 8s 3c]
+Seat 1: Hero (button) folded before Flop (didn't bet)
+Seat 2: p_two (small blind) folded before Flop
+Seat 3: p three (big blind) folded on the Flop
+Seat 4: p_four folded before Flop (didn't bet)
+Seat 5: p_five collected ($0.48)
+Seat 6: p_six folded before Flop (didn't bet)
+
+
+
+PokerStars Hand #250000000003:  Hold'em No Limit ($0.05/$0.10 USD) - 2024/03/02 19:20:11 ET
+Table 'Halley II' 6-max Seat #2 is the button
+Seat 1: limper ($10 in chips)
+Seat 2: Hero ($10 in chips)
+Seat 3: small ($10 in chips)
+Seat 4: big ($10 in chips)
+Seat 5: sitter ($10 in chips) is sitting out
+small: posts small blind $0.05
+big: posts big blind $0.10
+*** HOLE CARDS ***
+Dealt to Hero [As Ks]
+limper: calls $0.10
+Hero: raises $0.40 to $0.50
+small: folds
+big: folds
+limper: calls $0.40
+*** FLOP *** [2h 5d 9c]
+limper: checks
+Hero: bets $0.60
+limper: folds
+Uncalled bet ($0.60) returned to Hero
+Hero collected $1.10 from pot
+*** SUMMARY ***
+Total pot $1.15 | Rake $0.05
+Board [2h 5d 9c]
+Seat 1: limper folded on the Flop
+Seat 2: Hero (button) collected ($1.10)
+Seat 3: small (small blind) folded before Flop
+Seat 4: big (big blind) folded before Flop
+Seat 5: sitter is sitting out
+
+
+
+PokerStars Hand #250000000004:  Hold'em No Limit ($0.05/$0.10 USD) - 2024/03/02 19:25:00 ET
+Table 'Halley II' 6-max Seat #3 is the button
+Seat 1: a1 ($10 in chips)
+Seat 2: a2 ($10 in chips)
+Seat 3: Hero ($4.20 in chips)
+Seat 4: a4 ($10 in chips)
+Seat 5: a5 ($10 in chips)
+Seat 6: a6 ($10 in chips)
+a4: posts small blind $0.05
+a5: posts big blind $0.10
+*** HOLE CARDS ***
+Dealt to Hero [Ah Ad]
+a6: folds
+a1: folds
+a2: raises $0.20 to $0.30
+Hero: raises $3.90 to $4.20 and is all-in
+a4: folds
+a5: folds
+a2: calls $3.90
+*** FLOP *** [3d 8h Jc]
+*** TURN *** [3d 8h Jc] [Ks]
+*** RIVER *** [3d 8h Jc Ks] [4s]
+*** SHOW DOWN ***
+a2: shows [Kh Qh] (a pair of Kings)
+Hero: shows [Ah Ad] (a pair of Aces)
+Hero collected $8.15 from pot
+*** SUMMARY ***
+Total pot $8.55 | Rake $0.40
+Board [3d 8h Jc Ks 4s]
+Seat 2: a2 showed [Kh Qh] and lost with a pair of Kings
+Seat 3: Hero (button) showed [Ah Ad] and won ($8.15) with a pair of Aces
+
+
+
+PokerStars Hand #250000000005:  Omaha Pot Limit ($0.05/$0.10 USD) - 2024/03/02 19:30:00 ET
+Table 'Iris' 6-max Seat #1 is the button
+Seat 1: Hero ($10 in chips)
+Seat 2: o2 ($10 in chips)
+Seat 3: o3 ($10 in chips)
+o2: posts small blind $0.05
+o3: posts big blind $0.10
+*** HOLE CARDS ***
+Dealt to Hero [Ah Ad Kc Qs]
+Hero: folds
+o2: folds
+Uncalled bet ($0.05) returned to o3
+o3 collected $0.10 from pot
+*** SUMMARY ***
+Total pot $0.10 | Rake $0
+
+
+
+PokerStars Hand #250000000006:  Hold'em No Limit ($0.05/$0.10 USD) - 2024/03/02 19:31:00 ET
+Table 'Juno' 6-max Seat #1 is the button
+Seat 1: Hero ($10 in chips)
+Seat 2: q2 ($10 in chips)
+Seat 3: q3 ($10 in chips)
+Hero: posts the ante $0.02
+q2: posts the ante $0.02
+q3: posts the ante $0.02
+q2: posts small blind $0.05
+q3: posts big blind $0.10
+*** HOLE CARDS ***
+Dealt to Hero [9c 9d]
+Hero: raises $0.15 to $0.25
+q2: folds
+q3: folds
+Uncalled bet ($0.15) returned to Hero
+Hero collected $0.31 from pot
+*** SUMMARY ***
+Total pot $0.31 | Rake $0
+
+
+
+PokerStars Hand #250000000007: Tournament #3700000000, $1.00+$0.10 USD Hold'em No Limit - Level I (10/20) - 2024/03/02 19:40:00 ET
+Table '3700000000 1' 9-max Seat #1 is the button
+Seat 1: Hero (1500 in chips)
+Seat 2: t2 (1500 in chips)
+t2: posts small blind 10
+Hero: posts big blind 20
+*** HOLE CARDS ***
+Dealt to Hero [2c 3c]
+t2: folds
+Uncalled bet (10) returned to Hero
+Hero collected 20 from pot
+*** SUMMARY ***
+Total pot 20 | Rake 0

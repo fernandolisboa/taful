@@ -1,0 +1,167 @@
+Poker Hand #RC2000000001: Hold'em No Limit ($0.05/$0.1) - 2024/05/10 23:01:12
+Table 'RushAndCash1234567' 6-max Seat #4 is the button
+Seat 1: 1a2b3c4d ($10 in chips)
+Seat 2: 5e6f7a8b ($10.5 in chips)
+Seat 3: 9c0d1e2f ($9.8 in chips)
+Seat 4: Hero ($10 in chips)
+Seat 5: 3a4b5c6d ($10 in chips)
+Seat 6: 7e8f9a0b ($12.25 in chips)
+3a4b5c6d: posts small blind $0.05
+7e8f9a0b: posts big blind $0.1
+*** HOLE CARDS ***
+Dealt to 1a2b3c4d 
+Dealt to 5e6f7a8b 
+Dealt to 9c0d1e2f 
+Dealt to Hero [Kd Qd]
+Dealt to 3a4b5c6d 
+Dealt to 7e8f9a0b 
+1a2b3c4d: folds
+5e6f7a8b: folds
+9c0d1e2f: folds
+Hero: raises $0.15 to $0.25
+3a4b5c6d: raises $0.7 to $0.95
+7e8f9a0b: folds
+Hero: calls $0.7
+*** FLOP *** [Kh 7h 2h]
+3a4b5c6d: bets $1
+Hero: calls $1
+*** TURN *** [Kh 7h 2h] [5c]
+3a4b5c6d: checks
+Hero: checks
+*** RIVER *** [Kh 7h 2h 5c] [Jd]
+3a4b5c6d: bets $3
+Hero: folds
+Uncalled bet ($3) returned to 3a4b5c6d
+*** SHOWDOWN ***
+3a4b5c6d collected $3.85 from pot
+*** SUMMARY ***
+Total pot $4.1 | Rake $0.2 | Jackpot $0.05 | Bingo $0 | Fortune $0 | Tax $0
+Board [Kh 7h 2h 5c Jd]
+Seat 1: 1a2b3c4d folded before Flop (didn't bet)
+Seat 2: 5e6f7a8b folded before Flop (didn't bet)
+Seat 3: 9c0d1e2f folded before Flop (didn't bet)
+Seat 4: Hero (button) folded on the River
+Seat 5: 3a4b5c6d (small blind) won ($3.85)
+Seat 6: 7e8f9a0b (big blind) folded before Flop
+
+Poker Hand #RC2000000002: Hold'em No Limit ($0.05/$0.1) - 2024/05/10 23:01:59
+Table 'RushAndCash1234567' 6-max Seat #2 is the button
+Seat 1: Hero ($10 in chips)
+Seat 2: b2 ($10 in chips)
+Seat 3: b3 ($10 in chips)
+Seat 4: b4 ($10 in chips)
+Seat 5: b5 ($10 in chips)
+Seat 6: b6 ($10 in chips)
+b3: posts small blind $0.05
+b4: posts big blind $0.1
+b5: straddle $0.2
+*** HOLE CARDS ***
+Dealt to Hero [Ac Kc]
+Dealt to b2 
+Dealt to b3 
+Dealt to b4 
+Dealt to b5 
+Dealt to b6 
+b6: folds
+Hero: raises $0.4 to $0.6
+b2: folds
+b3: folds
+b4: folds
+b5: folds
+Uncalled bet ($0.4) returned to Hero
+*** SHOWDOWN ***
+Hero collected $0.55 from pot
+*** SUMMARY ***
+Total pot $0.55 | Rake $0 | Jackpot $0 | Bingo $0 | Fortune $0 | Tax $0
+
+Poker Hand #RC2000000003: Hold'em No Limit ($0.05/$0.1) - 2024/05/10 23:02:30
+Table 'RushAndCash1234567' 6-max Seat #3 is the button
+Seat 1: c1 ($10 in chips)
+Seat 2: c2 ($10 in chips)
+Seat 3: c3 ($10 in chips)
+Seat 4: Hero ($10 in chips)
+Seat 5: c5 ($10 in chips)
+Seat 6: c6 ($10 in chips)
+Hero: posts small blind $0.05
+c5: posts big blind $0.1
+*** HOLE CARDS ***
+Dealt to c1 
+Dealt to c2 
+Dealt to c3 
+Dealt to Hero [Tc Th]
+Dealt to c5 
+Dealt to c6 
+c6: raises $0.15 to $0.25
+c1: folds
+c2: folds
+c3: folds
+Hero: raises $0.75 to $1
+c5: folds
+c6: raises $1.5 to $2.5
+Hero: raises $7.5 to $10 and is all-in
+c6: calls $7.5 and is all-in
+*** FIRST FLOP *** [2s 3s 4d]
+*** FIRST TURN *** [2s 3s 4d] [Jc]
+*** FIRST RIVER *** [2s 3s 4d Jc] [Qc]
+*** SECOND FLOP *** [5s 6s 7d]
+*** SECOND TURN *** [5s 6s 7d] [8d]
+*** SECOND RIVER *** [5s 6s 7d 8d] [9h]
+*** FIRST SHOWDOWN ***
+c6: shows [Ad Kd]
+Hero: shows [Tc Th]
+Hero collected $9.75 from pot
+*** SECOND SHOWDOWN ***
+c6: shows [Ad Kd]
+Hero: shows [Tc Th]
+c6 collected $9.75 from pot
+*** SUMMARY ***
+Total pot $20.1 | Rake $0.6 | Jackpot $0 | Bingo $0 | Fortune $0 | Tax $0
+Hand was run two times
+
+Poker Hand #RC2000000004: Hold'em No Limit ($0.05/$0.1) - 2024/05/10 23:03:00
+Table 'RushAndCash1234567' 6-max Seat #1 is the button
+Seat 1: d1 ($10 in chips)
+Seat 2: d2 ($10 in chips)
+Seat 3: Hero ($10 in chips)
+Seat 4: d4 ($10 in chips)
+Seat 5: d5 ($10 in chips)
+Seat 6: d6 ($10 in chips)
+d2: posts small blind $0.05
+Hero: posts big blind $0.1
+Cash Drop to Pot : total $0.2
+*** HOLE CARDS ***
+Dealt to d1 
+Dealt to d2 
+Dealt to Hero [5h 5c]
+Dealt to d4 
+Dealt to d5 
+Dealt to d6 
+d4: folds
+d5: folds
+d6: folds
+d1: folds
+d2: folds
+Uncalled bet ($0.05) returned to Hero
+*** SHOWDOWN ***
+Hero collected $0.3 from pot
+*** SUMMARY ***
+Total pot $0.3 | Rake $0 | Jackpot $0 | Bingo $0 | Fortune $0 | Tax $0
+
+Poker Hand #TM3000000001: Tournament #190000000, Bounty Hunters $5.40 Hold'em No Limit - Level3(100/200(30)) - 2024/05/10 23:10:00
+Table '12' 8-max Seat #1 is the button
+Seat 1: Hero (20,000 in chips)
+Seat 2: e2 (20,000 in chips)
+Hero: posts the ante 30
+e2: posts the ante 30
+Hero: posts small blind 100
+e2: posts big blind 200
+*** HOLE CARDS ***
+Dealt to Hero [Ks Kh]
+Dealt to e2 
+Hero: raises 300 to 500
+e2: folds
+Uncalled bet (300) returned to Hero
+*** SHOWDOWN ***
+Hero collected 460 from pot
+*** SUMMARY ***
+Total pot 460 | Rake 0
