@@ -42,9 +42,14 @@ pub struct RangesView {
     /// the last cell it reached (row, column).
     pub drag: Option<(bool, Cell)>,
     pub grade: Option<RangeGrade>,
-    /// Review items created by the last grading.
+    /// Hands the last grading sent to the review queue (its mistakes).
     pub new_reviews: usize,
+    /// No spot could be dealt (the chart did not open).
     pub error: Option<String>,
+    /// The screen visit that last saw `error` (a new visit retries).
+    pub error_visit: usize,
+    /// The last grading could not be stored.
+    pub grade_failed: bool,
 }
 
 impl Default for RangesView {
@@ -56,6 +61,8 @@ impl Default for RangesView {
             grade: None,
             new_reviews: 0,
             error: None,
+            error_visit: 0,
+            grade_failed: false,
         }
     }
 }
@@ -103,6 +110,7 @@ impl Shell {
         self.ranges.grade = None;
         self.ranges.drag = None;
         self.ranges.new_reviews = 0;
+        self.ranges.grade_failed = false;
     }
 
     fn ranges_grade(&mut self) {
@@ -114,7 +122,10 @@ impl Shell {
                 self.ranges.new_reviews = g.verdicts.iter().filter(|v| v.is_mistake()).count();
                 self.ranges.grade = Some(g);
             }
-            Err(e) => eprintln!("taful: grading the range failed: {e}"),
+            Err(e) => {
+                eprintln!("taful: grading the range failed: {e}");
+                self.ranges.grade_failed = true;
+            }
         }
         self.ranges.drag = None;
     }
@@ -157,9 +168,16 @@ impl Shell {
             .on_click(cx.listener(|this, _, window, cx| this.select(Screen::Trainers, window, cx)))
             .child(i18n.tr("ranges-back"));
         let column = div().flex().flex_col().gap(px(t.spacing.lg)).child(back);
-        // The first visit deals a spot (also when the app opens here).
+        // The first visit deals a spot (also when the app opens here); a
+        // failed deal is tried again on the next visit.
         if self.ranges.spot.is_none() && self.ranges.error.is_none() {
             self.ranges_next();
+        }
+        if self.screen_visit != self.ranges.error_visit {
+            self.ranges.error_visit = self.screen_visit;
+            if self.ranges.spot.is_none() && self.ranges.error.take().is_some() {
+                self.ranges_next();
+            }
         }
         let Some(spot) = self.ranges.spot.clone() else {
             return column
@@ -228,7 +246,11 @@ impl Shell {
         let i18n = &ui.i18n;
         let loc = i18n.locale();
         let r = &self.ranges;
-        let pct = |x: f32| format!("{}%", fmt::number(f64::from(x) * 100., 0, loc));
+        // Rounded down: one wrong hand must not read 100%.
+        let pct = |x: f32| {
+            let whole = (f64::from(x) * 100. + 1e-6).floor();
+            format!("{}%", fmt::number(whole, 0, loc))
+        };
         let other = button("ranges_other", i18n.tr("ranges-other"), false, ui, p).on_click(
             cx.listener(|this, _, _, cx| {
                 this.ranges_next();
@@ -247,6 +269,9 @@ impl Shell {
                 .child(figure(pct(painted).into(), ui, p))
                 .child(muted(i18n.tr("ranges-painted"), ui, p))
                 .child(muted(i18n.tr("ranges-hint"), ui, p))
+                .when(r.grade_failed, |d| {
+                    d.child(muted(i18n.tr("ranges-grade-failed"), ui, p))
+                })
                 .child(div().flex_1())
                 .child(
                     actions
@@ -359,9 +384,12 @@ impl Shell {
                                 }),
                             )
                             .on_mouse_move(cx.listener(move |this, e: &MouseMoveEvent, _, cx| {
-                                if e.pressed_button == Some(MouseButton::Left)
-                                    && this.ranges_drag_over((row, col))
-                                {
+                                // A release outside the window never
+                                // reaches the grid: a move without the
+                                // button ends the drag.
+                                if e.pressed_button != Some(MouseButton::Left) {
+                                    this.ranges.drag = None;
+                                } else if this.ranges_drag_over((row, col)) {
                                     cx.notify();
                                 }
                             }))

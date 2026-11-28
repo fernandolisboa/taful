@@ -122,4 +122,5 @@ ranges-reviews = { $count ->
    *[other] { $count } wrong hands became reviews.
 }
 ranges-perfect = All right. No new reviews.
+ranges-grade-failed = The grade could not be saved. Try again.
 ranges-unavailable = The preflop chart could not be opened.

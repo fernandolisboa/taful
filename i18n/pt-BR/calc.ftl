@@ -122,4 +122,5 @@ ranges-reviews = { $count ->
    *[other] { $count } mãos erradas viraram revisão.
 }
 ranges-perfect = Tudo certo. Nenhuma revisão nova.
+ranges-grade-failed = Não deu para salvar a correção. Tente de novo.
 ranges-unavailable = Não deu para abrir o chart de preflop.

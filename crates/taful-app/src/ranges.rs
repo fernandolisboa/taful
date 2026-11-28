@@ -228,8 +228,10 @@ impl App {
     }
 
     /// Grades a painted grid and feeds the review queue: each hand painted
-    /// wrong is reviewed Again (created if new); a hand that already has an
-    /// item and was right this time is reviewed Good.
+    /// wrong is reviewed Again (created if new); a hand whose item is due
+    /// and was right this time is reviewed Good. An item not yet due is
+    /// left alone, so repainting a spot right after seeing the chart does
+    /// not clear the mistakes just made.
     pub fn grade_range(&mut self, spot: &RangeSpot, painted: &Grid<bool>) -> Result<RangeGrade> {
         let t = self.trainers()?;
         let grade = RangeGrade::grade(spot, painted);
@@ -256,7 +258,7 @@ impl App {
                 } else if self
                     .store
                     .review_item(ItemKind::RangeHand.id(), &key)?
-                    .is_some()
+                    .is_some_and(|item| item.due <= self.now())
                 {
                     Rating::Good
                 } else {
@@ -390,7 +392,7 @@ mod tests {
 
     #[test]
     fn mistakes_become_reviews_and_right_answers_review_them() {
-        let (mut a, _) = app_at(1_000_000);
+        let (mut a, clock) = app_at(1_000_000);
         let s = a.next_range_spot(None).unwrap();
         let mut painted: Grid<bool> = std::array::from_fn(|i| s.play[i] >= 0.5);
         let aa = class("AA").index();
@@ -405,15 +407,29 @@ mod tests {
         let (_, hand) = parse_item_key(&items[0].key).unwrap();
         assert_eq!(hand, class("AA"));
         assert_eq!(items[0].reps, 1);
-        // Right this time: the item is reviewed Good, no new item.
+        // Right again at once (the chart was just on screen): not a review.
         painted[aa] = true;
         a.grade_range(&s, &painted).unwrap();
-        let items = a
+        let reps = |a: &App| {
+            a.store
+                .due_items(i64::MAX, &[ItemKind::RangeHand.id()], 100)
+                .unwrap()[0]
+                .reps
+        };
+        assert_eq!(reps(&a), 1);
+        // Right once it is due: reviewed Good, no new item.
+        clock.fetch_add(
+            crate::review::RELEARN_MS,
+            std::sync::atomic::Ordering::SeqCst,
+        );
+        a.grade_range(&s, &painted).unwrap();
+        assert_eq!(reps(&a), 2);
+        let n = a
             .store
             .due_items(i64::MAX, &[ItemKind::RangeHand.id()], 100)
-            .unwrap();
-        assert_eq!(items.len(), 1);
-        assert_eq!(items[0].reps, 2);
+            .unwrap()
+            .len();
+        assert_eq!(n, 1);
     }
 
     #[test]

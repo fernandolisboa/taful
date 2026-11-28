@@ -337,7 +337,7 @@ impl Store {
 #[derive(Debug, Clone, PartialEq)]
 pub struct ReviewItem {
     pub id: String,
-    /// `spot_template`, `calc_exercise` or `lesson_quiz`.
+    /// `spot_template`, `calc_exercise`, `lesson_quiz` or `range_hand`.
     pub kind: String,
     pub key: String,
     pub content_version: Option<u32>,
