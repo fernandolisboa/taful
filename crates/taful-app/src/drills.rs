@@ -39,8 +39,7 @@ impl Drill {
             Drill::Calc => true,
             // #103 (paint the grid), #104 (hand by hand).
             Drill::Ranges => false,
-            // #105.
-            Drill::Textures => false,
+            Drill::Textures => true,
         }
     }
 }
@@ -100,9 +99,9 @@ mod tests {
     use crate::services::tests::app_at;
 
     #[test]
-    fn only_the_calc_trainer_is_ready_so_far() {
+    fn the_calc_and_texture_trainers_are_ready() {
         let ready: Vec<_> = Drill::ALL.into_iter().filter(|d| d.ready()).collect();
-        assert_eq!(ready, [Drill::Calc]);
+        assert_eq!(ready, [Drill::Calc, Drill::Textures]);
     }
 
     #[test]

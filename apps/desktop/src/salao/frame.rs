@@ -262,6 +262,7 @@ pub fn page_title(shell: &Shell) -> Div {
                     | Screen::SkillTree
                     | Screen::Trainers
                     | Screen::Calc
+                    | Screen::Textures
                     | Screen::HandReview
                     | Screen::Review
                     | Screen::Settings

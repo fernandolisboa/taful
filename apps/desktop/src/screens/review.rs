@@ -10,6 +10,7 @@ use crate::felt::{self, Explain};
 use crate::screen::Screen;
 use crate::screens::calc::{outcome_view, round_view};
 use crate::screens::lesson::QuestionState;
+use crate::screens::textures::{Target, TextureRun};
 use crate::shell::{KeyResult, Shell};
 use crate::widgets::{button, card, muted};
 
@@ -35,6 +36,8 @@ pub struct ReviewView {
     pub loaded: bool,
     /// A spot-template deal runs in the background (it can solve rivers).
     pub dealing: bool,
+    /// The texture drill on screen, with its picks (D30).
+    pub texture: Option<TextureRun>,
     /// Bumped by every load; an older background deal is dropped.
     generation: u64,
     _deal: Option<Task<()>>,
@@ -113,6 +116,10 @@ impl Shell {
     }
 
     fn review_show(&mut self, prompt: Option<ReviewPrompt>) {
+        self.review.texture = match &prompt {
+            Some(ReviewPrompt::Texture { drill, .. }) => Some(TextureRun::new((**drill).clone())),
+            _ => None,
+        };
         self.review.prompt = prompt;
         self.review.dealing = false;
         self.review.loaded = true;
@@ -463,6 +470,10 @@ impl Shell {
                 }
                 c.into_any_element()
             }
+            (Some(ReviewPrompt::Texture { .. }), _) => match self.review.texture.clone() {
+                Some(run) => self.texture_card(run, Target::Review, cx),
+                None => card(&ui, &p).into_any_element(),
+            },
             _ => card(&ui, &p).into_any_element(),
         };
         // Calc and quiz cards keep the reading width; a spot needs the table's.

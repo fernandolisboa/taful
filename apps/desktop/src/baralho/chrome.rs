@@ -276,7 +276,12 @@ fn sheet_page(
     let i18n = shell.ui.i18n.clone();
     let subtitle = matches!(
         shell.screen,
-        Screen::Trainers | Screen::Calc | Screen::HandReview | Screen::Review | Screen::Settings
+        Screen::Trainers
+            | Screen::Calc
+            | Screen::Textures
+            | Screen::HandReview
+            | Screen::Review
+            | Screen::Settings
     )
     .then(|| SharedString::from(i18n.tr(shell.screen.body_key())));
     let replay = tour_pill(shell, bx, cx).mb(u(4.));
