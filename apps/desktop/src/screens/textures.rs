@@ -222,14 +222,15 @@ impl Shell {
             return;
         }
         let solver = run.drill.grade_solver(bucket, run.size);
-        run.solver = Some(solver);
         let drill = run.drill.clone();
         match self
             .app
             .texture_record(&drill, &read, &solver, review_item.as_deref())
         {
+            // Graded only once stored, so a failed write can be retried.
             Ok(r) => {
                 if let Some(run) = self.texture_run_mut(target) {
+                    run.solver = Some(solver);
                     run.rating = Some(r);
                 }
                 match target {

@@ -592,7 +592,8 @@ impl App {
     }
 
     /// Records a finished drill in the review queue: a miss creates the
-    /// item (or reviews it), a clean drill reviews an existing item only.
+    /// item (or reviews it); a clean drill reviews an existing item only
+    /// when it is due (free play does not push an item early).
     /// With `review_item`, the drill answers that due item. Returns the
     /// rating.
     pub fn texture_record(
@@ -616,8 +617,13 @@ impl App {
                         item.key
                     )));
                 }
-                self.scheduler
-                    .review_item(&self.store, &item, r, None, None)?;
+                // Free play reviews an item only when it is due, or on a
+                // miss (which restarts it); a clean early answer leaves the
+                // schedule alone.
+                if review_item.is_some() || item.due <= self.store.now() || r != Rating::Good {
+                    self.scheduler
+                        .review_item(&self.store, &item, r, None, None)?;
+                }
             }
             None if r != Rating::Good => {
                 self.scheduler
@@ -881,6 +887,17 @@ mod tests {
             Rating::Good
         );
         assert_eq!(a.due_count().unwrap(), 0, "rescheduled");
+        // A clean free-play drill on the same flop before it is due leaves
+        // the schedule alone.
+        let before = a.store.review_item_by_id(&item_id).unwrap().unwrap();
+        let mut again = d.clone();
+        again.flop = drill.flop;
+        assert_eq!(
+            a.texture_record(&again, &g, &s, None).unwrap(),
+            Rating::Good
+        );
+        let after = a.store.review_item_by_id(&item_id).unwrap().unwrap();
+        assert_eq!((after.due, after.reps), (before.due, before.reps));
         // Answering an item with another drill fails.
         let other = a.texture_deal(None, Some(d.canonical())).unwrap().unwrap();
         assert!(a.texture_record(&other, &g, &s, Some(&item_id)).is_err());
