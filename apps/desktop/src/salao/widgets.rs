@@ -51,7 +51,7 @@ pub fn title(text: SharedString, _ui: &Ui) -> Div {
 }
 
 /// Secondary text.
-pub fn muted(text: SharedString, ui: &Ui, p: &Palette) -> Div {
+pub fn muted(text: impl IntoElement, ui: &Ui, p: &Palette) -> Div {
     kit::sans_text(ui.theme.text_size.md, FontWeight::NORMAL)
         .text_color(p.text_muted)
         .child(text)

@@ -35,6 +35,7 @@ pub(crate) mod edit;
 use crate::Ui;
 use crate::felt::{self, Explain};
 use crate::theme::Palette;
+use crate::widgets::glossed;
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub(crate) enum Mode {
@@ -1142,7 +1143,7 @@ impl TableScreen {
                 div()
                     .text_size(px(th.text_size.md))
                     .line_height(gpui::relative(1.45))
-                    .child(line),
+                    .child(glossed(line, &self.ui, p)),
             );
         }
         if let Some((head, why)) = self.guided_wrong() {
@@ -1162,7 +1163,11 @@ impl TableScreen {
                             .text_color(p.accent)
                             .child(head),
                     )
-                    .child(div().text_size(px(th.text_size.sm)).child(why)),
+                    .child(
+                        div()
+                            .text_size(px(th.text_size.sm))
+                            .child(glossed(why, &self.ui, p)),
+                    ),
             );
         }
         let panel = panel.children(self.story_panel(run.hero(), cx));
@@ -1486,7 +1491,7 @@ impl TableScreen {
         div()
             .text_size(px(self.ui.theme.text_size.md))
             .text_color(self.palette.text_muted)
-            .child(text)
+            .child(glossed(text, &self.ui, &self.palette))
     }
 
     /// The prompt before hero answers; against a profile, who the bot is.
@@ -1735,7 +1740,11 @@ impl TableScreen {
             self.skip_bar(cx)
         } else if let Some(text) = self.end_text(h) {
             panel = panel
-                .child(div().text_size(px(th.text_size.md)).child(text))
+                .child(
+                    div()
+                        .text_size(px(th.text_size.md))
+                        .child(glossed(text, &self.ui, p)),
+                )
                 .child(
                     div()
                         .text_size(px(th.text_size.sm))

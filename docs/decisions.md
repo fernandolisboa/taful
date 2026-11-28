@@ -733,6 +733,10 @@ The author did not understand the app's flow (lessons, drills, table). One butto
 ### Why
 The author picked "all four, in the order you think best". Glossary first is small and helps the beginners D23–D26 brought in; the import is the largest and goes last. The reference list lives in Lições so the four styles' menus stay as their mockups (D19).
 
+### As built (2026-11-28, #100)
+- Outside lessons, terms are found in the text instead of marked by hand: each term has `glossary-<id>-match` in `glossary.ftl` (comma-separated words per locale), and `taful_app::glossary::Glossary::find` links the **first mention of each term** in a block of text, whole words only (a hyphen joins words: "flop" in "pós-flop" is not a mention), ignoring case, longest words first; a repeated longer term is skipped whole, never linked as a shorter one. No markup in other strings, so nothing raw can leak into the UI and runtime text (bot profiles, hand endings) gets links too.
+- Drawn by `widgets::glossed` (same underline and tooltip as lessons) in quiz and level-test prompts and explanations, every line of the table's message area (prompts, vs-profile and fallback notes, mixed table, busy and replay lines, hand endings), the guided hand's coach line and its "wrong move" note, in all four styles. Buttons, chips and labels stay plain.
+
 ---
 
 ## D29 — Trainers: one screen, range trainer in two modes
@@ -778,3 +782,4 @@ Tying texture to strategy teaches reasoning instead of memorized frequencies, an
 
 ### Why
 Real hands are what the user most needs to train on. Logging at the table reuses the rules engine and the grading the app already has.
+

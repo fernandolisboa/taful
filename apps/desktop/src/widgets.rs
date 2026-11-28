@@ -60,6 +60,12 @@ pub fn muted(text: impl Into<SharedString>, ui: &Ui, p: &Palette) -> Div {
     by_style!(ui.style, muted(text, ui, p))
 }
 
+/// Secondary text with glossary links ([`glossed`]).
+pub fn muted_glossed(text: impl Into<SharedString>, ui: &Ui, p: &Palette) -> Div {
+    let text = glossed(text, ui, p);
+    by_style!(ui.style, muted(text, ui, p))
+}
+
 /// The answer box: shows what was typed with a caret. Keys are handled by
 /// the shell (one focus target for the whole window).
 pub fn answer_box(value: &str, hint: impl Into<SharedString>, ui: &Ui, p: &Palette) -> Div {
@@ -219,11 +225,11 @@ pub fn title_classic(text: impl Into<SharedString>, ui: &Ui) -> Div {
 }
 
 /// Secondary text.
-pub fn muted_classic(text: impl Into<SharedString>, ui: &Ui, p: &Palette) -> Div {
+pub fn muted_classic(text: impl IntoElement, ui: &Ui, p: &Palette) -> Div {
     div()
         .text_size(px(ui.theme.text_size.md))
         .text_color(p.text_muted)
-        .child(text.into())
+        .child(text)
 }
 
 /// The answer box: shows what was typed with a caret. Keys are handled by
@@ -386,6 +392,85 @@ fn rich_text(id: ElementId, spans: &[Span], ui: &std::rc::Rc<Ui>, p: &Palette) -
             Some(cx.new(|_| tip).into())
         })
         .into_any_element()
+}
+
+/// Running text with the first mention of each glossary term underlined
+/// in the accent color, its definition on hover (D28). Takes the text style
+/// of the element it is placed in. Its element id comes from the text, so
+/// two equal texts must not sit under the same parent.
+pub fn glossed(text: impl Into<SharedString>, ui: &Ui, p: &Palette) -> AnyElement {
+    let text: SharedString = text.into();
+    let found = ui.glossary.find(&text);
+    if found.is_empty() {
+        return text.into_any_element();
+    }
+    let style = HighlightStyle {
+        color: Some(p.accent.into()),
+        underline: Some(UnderlineStyle {
+            thickness: px(1.),
+            color: Some(p.accent_muted.into()),
+            wavy: false,
+        }),
+        ..Default::default()
+    };
+    let highlights: Vec<(Range<usize>, HighlightStyle)> =
+        found.iter().map(|(r, _)| (r.clone(), style)).collect();
+    let tips: Vec<(Range<usize>, SharedString, SharedString)> = found
+        .iter()
+        .filter_map(|(r, id)| {
+            let t = ui.glossary.term(id)?;
+            Some((
+                r.clone(),
+                t.name.clone().into(),
+                t.definition.clone().into(),
+            ))
+        })
+        .collect();
+    let id = {
+        use std::hash::{Hash, Hasher};
+        let mut h = std::collections::hash_map::DefaultHasher::new();
+        text.hash(&mut h);
+        ElementId::Name(format!("glossed-{:x}", h.finish()).into())
+    };
+    let look = TipLook::new(ui, *p);
+    InteractiveText::new(id, StyledText::new(text).with_highlights(highlights))
+        .tooltip(move |ix, _window, cx: &mut App| {
+            let (_, title, body) = tips.iter().find(|(r, _, _)| r.contains(&ix))?;
+            Some(cx.new(|_| look.tip(title.clone(), body.clone())).into())
+        })
+        .into_any_element()
+}
+
+/// What a [`TermTip`] takes from the theme, captured ahead of hover.
+#[derive(Clone, Copy)]
+struct TipLook {
+    palette: Palette,
+    pad: f32,
+    radius: f32,
+    size: (f32, f32),
+}
+
+impl TipLook {
+    fn new(ui: &Ui, palette: Palette) -> Self {
+        let t = &ui.theme;
+        TipLook {
+            palette,
+            pad: t.spacing.md,
+            radius: t.radii.md,
+            size: (t.text_size.md, t.text_size.lg),
+        }
+    }
+
+    fn tip(self, title: SharedString, body: SharedString) -> TermTip {
+        TermTip {
+            title,
+            body,
+            palette: self.palette,
+            pad: self.pad,
+            radius: self.radius,
+            size: self.size,
+        }
+    }
 }
 
 /// Renders a lesson document.

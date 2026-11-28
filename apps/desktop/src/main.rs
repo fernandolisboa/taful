@@ -44,6 +44,8 @@ pub struct Ui {
     /// Localized strings (shared: the theme editor swaps tokens on every
     /// edit without parsing the strings again).
     pub i18n: Rc<Localizer>,
+    /// The glossary in the same locale, for linking terms in text (D28).
+    pub glossary: Rc<taful_app::glossary::Glossary>,
     /// Theme tokens: the user's theme in the Classic style, the style's own
     /// in every other (D19).
     pub theme: Theme,
@@ -64,8 +66,10 @@ impl Ui {
             Some(t) => (t.theme, theme::Extra::new(&t.extra), true),
             None => (theme, theme::Extra::default(), false),
         };
+        let i18n = Rc::new(Localizer::new(locale).expect("embedded strings are valid (tested)"));
         Self {
-            i18n: Rc::new(Localizer::new(locale).expect("embedded strings are valid (tested)")),
+            glossary: Rc::new(taful_app::glossary::Glossary::new(&i18n)),
+            i18n,
             theme,
             style,
             extra: Rc::new(extra),
@@ -77,6 +81,7 @@ impl Ui {
     pub fn with_theme(&self, theme: Theme) -> Self {
         Self {
             i18n: self.i18n.clone(),
+            glossary: self.glossary.clone(),
             theme,
             style: self.style,
             extra: self.extra.clone(),
