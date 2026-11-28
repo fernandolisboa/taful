@@ -99,23 +99,25 @@ impl Glossary {
 
     /// The first mention of each term in `text`: byte ranges with the term
     /// id, in text order, never overlapping. A mention is a whole word (or
-    /// words), ignoring case; the longest word wins where two start at the
-    /// same place.
+    /// words; a hyphen joins words, so "flop" in "pós-flop" is not one),
+    /// ignoring case. Where words start, the longest mention wins even when
+    /// its term is already linked: a second "pot odds" is skipped whole,
+    /// never linked as "pot".
     pub fn find(&self, text: &str) -> Vec<(Range<usize>, &str)> {
         let chars: Vec<(usize, char)> = text.char_indices().collect();
         let mut seen = vec![false; self.terms.len()];
         let mut out = Vec::new();
         let mut i = 0;
         while i < chars.len() {
-            let starts_word = i == 0 || !is_word(chars[i - 1].1);
-            if starts_word
-                && is_word(chars[i].1)
-                && let Some((len, term)) = self.match_at(&chars, i, &seen)
+            if starts_word(&chars, i)
+                && let Some((len, term)) = self.match_at(&chars, i)
             {
-                let start = chars[i].0;
-                let end = chars.get(i + len).map_or(text.len(), |c| c.0);
-                seen[term] = true;
-                out.push((start..end, self.terms[term].id.as_str()));
+                if !seen[term] {
+                    seen[term] = true;
+                    let start = chars[i].0;
+                    let end = chars.get(i + len).map_or(text.len(), |c| c.0);
+                    out.push((start..end, self.terms[term].id.as_str()));
+                }
                 i += len;
                 continue;
             }
@@ -124,9 +126,9 @@ impl Glossary {
         out
     }
 
-    /// The longest alias of a term not yet linked that matches at `i` and
-    /// ends on a word boundary: its length in chars and the term.
-    fn match_at(&self, chars: &[(usize, char)], i: usize, seen: &[bool]) -> Option<(usize, usize)> {
+    /// The longest alias that matches at `i` and ends a word: its length in
+    /// chars and the term.
+    fn match_at(&self, chars: &[(usize, char)], i: usize) -> Option<(usize, usize)> {
         let lower = |c: char| {
             let mut l = c.to_lowercase();
             match (l.next(), l.next()) {
@@ -136,7 +138,7 @@ impl Glossary {
         };
         self.aliases.iter().find_map(|a| {
             let n = a.chars.len();
-            if seen[a.term] || i + n > chars.len() {
+            if i + n > chars.len() {
                 return None;
             }
             let same = a
@@ -144,13 +146,36 @@ impl Glossary {
                 .iter()
                 .zip(&chars[i..i + n])
                 .all(|(x, (_, c))| *x == lower(*c));
-            let ends = chars.get(i + n).is_none_or(|(_, c)| !is_word(*c));
-            (same && ends).then_some((n, a.term))
+            (same && ends_word(chars, i + n)).then_some((n, a.term))
         })
     }
 }
 
-/// Letters, digits and the joiners inside a term ("3-bet", "c-bet").
+/// A word starts at `i`: a word char not after a word char or a hyphen
+/// joined to one.
+fn starts_word(chars: &[(usize, char)], i: usize) -> bool {
+    let c = |k: usize| chars.get(k).map(|x| x.1);
+    if !c(i).is_some_and(is_word) {
+        return false;
+    }
+    match i.checked_sub(1).and_then(c) {
+        None => true,
+        Some('-') => !i.checked_sub(2).and_then(c).is_some_and(is_word),
+        Some(p) => !is_word(p),
+    }
+}
+
+/// A word ends before `i`: the end, a non-word char, or a hyphen not
+/// followed by a word char.
+fn ends_word(chars: &[(usize, char)], i: usize) -> bool {
+    match chars.get(i).map(|x| x.1) {
+        None => true,
+        Some('-') => !chars.get(i + 1).is_some_and(|x| is_word(x.1)),
+        Some(c) => !is_word(c),
+    }
+}
+
+/// Letters and digits.
 fn is_word(c: char) -> bool {
     c.is_alphanumeric()
 }
@@ -233,6 +258,36 @@ mod tests {
             ],
         );
         assert_eq!(found(&g, "EV"), vec![("EV", "ev")]);
+    }
+
+    #[test]
+    fn a_repeated_or_joined_term_never_links_a_shorter_one() {
+        let en = glossary(Locale::EnUs);
+        assert_eq!(
+            found(&en, "Pot odds matter. Later, pot odds again."),
+            vec![("Pot odds", "pot-odds")]
+        );
+        assert_eq!(
+            found(&en, "A value bet, then a value bet."),
+            vec![("value bet", "value-bet")]
+        );
+        assert_eq!(
+            found(&en, "A 3-bet, and he 3-bets."),
+            vec![("3-bet", "three-bet")]
+        );
+        assert_eq!(
+            found(&en, "check-raise and check-raise"),
+            vec![("check-raise", "check-raise")]
+        );
+        assert!(found(&en, "a 5-bet, a re-raise, pot-limit").is_empty());
+        assert!(found(&en, "Your turn. Pass your turn.").is_empty());
+        let pt = glossary(Locale::PtBr);
+        assert_eq!(
+            found(&pt, "O pré-flop é avaliado, o pós-flop contra o bot."),
+            vec![("pré-flop", "preflop")],
+        );
+        // A trailing hyphen still ends the word.
+        assert_eq!(found(&pt, "range- e"), vec![("range", "range")]);
     }
 
     #[test]

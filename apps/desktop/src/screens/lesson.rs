@@ -7,7 +7,7 @@ use taful_app::model::{Answer, LessonState, OpenLesson, QuizResult, QuizView, Re
 
 use crate::screen::Screen;
 use crate::shell::{KeyResult, Shell};
-use crate::widgets::{answer_box, button, card, document, glossed, muted, title};
+use crate::widgets::{answer_box, button, card, document, glossed, muted, muted_glossed, title};
 
 #[derive(Default)]
 pub struct LessonView {
@@ -347,12 +347,7 @@ impl Shell {
                     }),
             );
             if let Some(e) = &q.explanation {
-                col = col.child(
-                    div()
-                        .text_size(px(t.text_size.md))
-                        .text_color(p.text_muted)
-                        .child(glossed(e.clone(), ui, p)),
-                );
+                col = col.child(muted_glossed(e.clone(), ui, p));
             }
         }
         col.into_any_element()

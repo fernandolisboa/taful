@@ -78,7 +78,7 @@ pub fn title(text: SharedString, _: &Ui) -> Div {
 }
 
 /// Secondary text.
-pub fn muted(text: SharedString, ui: &Ui, _: &Palette) -> Div {
+pub fn muted(text: impl IntoElement, ui: &Ui, _: &Palette) -> Div {
     typo::text(14.5, 500)
         .on(div())
         .text_color(bx(ui).mut_ink)

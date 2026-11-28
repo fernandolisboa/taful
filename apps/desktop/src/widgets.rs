@@ -60,6 +60,12 @@ pub fn muted(text: impl Into<SharedString>, ui: &Ui, p: &Palette) -> Div {
     by_style!(ui.style, muted(text, ui, p))
 }
 
+/// Secondary text with glossary links ([`glossed`]).
+pub fn muted_glossed(text: impl Into<SharedString>, ui: &Ui, p: &Palette) -> Div {
+    let text = glossed(text, ui, p);
+    by_style!(ui.style, muted(text, ui, p))
+}
+
 /// The answer box: shows what was typed with a caret. Keys are handled by
 /// the shell (one focus target for the whole window).
 pub fn answer_box(value: &str, hint: impl Into<SharedString>, ui: &Ui, p: &Palette) -> Div {
@@ -219,11 +225,11 @@ pub fn title_classic(text: impl Into<SharedString>, ui: &Ui) -> Div {
 }
 
 /// Secondary text.
-pub fn muted_classic(text: impl Into<SharedString>, ui: &Ui, p: &Palette) -> Div {
+pub fn muted_classic(text: impl IntoElement, ui: &Ui, p: &Palette) -> Div {
     div()
         .text_size(px(ui.theme.text_size.md))
         .text_color(p.text_muted)
-        .child(text.into())
+        .child(text)
 }
 
 /// The answer box: shows what was typed with a caret. Keys are handled by
