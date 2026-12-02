@@ -124,6 +124,7 @@ cargo run --release -p taful-library-build -- postflop tools/library-build/manif
 cargo run --release -p taful-library-build -- postflop tools/library-build/manifests/postflop-6max-100bb.toml <out>
 ```
 
+- **Windows, without help:** `tools/library-build/night-run.ps1` starts the build detached with a hidden watchdog (kills above `-KillGb`, creates `PAUSE` at `-PauseAt`), so it survives closing the terminal or the Claude app. From the repo: `powershell -ExecutionPolicy Bypass -File tools\library-build\night-run.ps1 -PauseAt 06:45`; also `-Status`, `-Pause`, `-Stop`. Defaults: output `..\taful-library-out-v5`, 32 threads, kill at 58 GB, no `--max-mem-gb` (set `-MaxMemGb`). It uses the existing `target\release` binary and never rebuilds.
 - **Resumable:** finished files are skipped; a file appears only when complete. Stopping the process loses at most the current solve.
 - **Pause:** create `<out>/PAUSE` and the run waits before its next solve; delete it to continue.
 - **Priority:** the run lowers itself to below-normal priority (PowerShell on Windows, `renice` elsewhere).
