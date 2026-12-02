@@ -76,7 +76,7 @@ The `release` job of CI publishes GitHub Releases the app updates from:
 
 Each release has the installer and `<installer>.sha256`. The app (Settings › Updates) checks at startup and every 6 hours, downloads to `%LOCALAPPDATA%\Taful\updates`, verifies the hash, and runs the installer with `/WAITPID=<pid>` (the installer waits for the app to exit) and `/RELAUNCH=1` for *Restart and update*. The tray icon's menu has *Check for updates*.
 
-Dev overrides: `TAFUL_VERSION` (build time) sets the app's version; `TAFUL_UPDATE_URL` points the check at another release list (e.g. a local `python -m http.server` serving a JSON file shaped like the GitHub API); `TAFUL_SETTINGS_TAB=updates` opens that settings tab.
+Dev overrides: `TAFUL_VERSION` (build time) sets the app's version; `TAFUL_UPDATE_URL` points the check at another release list (e.g. a local `python -m http.server` serving a JSON file shaped like the GitHub API); `TAFUL_SETTINGS_TAB=updates` opens that settings tab; `TAFUL_SCREEN=ranges TAFUL_RANGES_SPOT=<n>` opens the range trainer on the n-th spot of the chart's list (a fixed spot for screenshots; `<n>g` paints it with a few mistakes and grades it).
 
 ## Rules enforced by tests
 

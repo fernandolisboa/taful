@@ -93,6 +93,37 @@ drills-textures-flops = { $count ->
 drills-textures-no-library = Precisa da biblioteca do solver
 calc-back = ← Voltar aos treinos
 
+## Range trainer, paint the grid (D29, #103).
+
+ranges-back = ← Voltar aos treinos
+ranges-spot-open = { $position } · abre { $size } bb · { $stack } bb
+ranges-spot-vs = { $position } contra abertura do { $opener } ({ $size } bb) · { $stack } bb
+ranges-prompt-open = Marque as mãos que você abre.
+ranges-prompt-play = Marque as mãos que você joga (paga ou aumenta).
+ranges-yours = Seu range
+ranges-painted = das mãos marcadas
+ranges-hint = Clique numa mão para marcar ou desmarcar, ou arraste para pintar várias. Mistas valem as duas respostas.
+ranges-grade = Corrigir
+ranges-clear = Limpar
+ranges-other = Outro spot
+ranges-retry = Tentar de novo
+ranges-result = Resultado
+ranges-score = dos combos certos (mistas valem as duas)
+ranges-played-open = você abriu
+ranges-played-play = você jogou
+ranges-wrong-open = abriu, mas é fold
+ranges-wrong-play = jogou, mas é fold
+ranges-missed-open = faltou abrir
+ranges-missed-play = faltou jogar
+ranges-mixed-open = mista: o solver às vezes abre
+ranges-mixed-play = mista: o solver às vezes joga
+ranges-reviews = { $count ->
+    [one] 1 mão errada virou revisão.
+   *[other] { $count } mãos erradas viraram revisão.
+}
+ranges-perfect = Tudo certo. Nenhuma revisão nova.
+ranges-grade-failed = Não deu para salvar a correção. Tente de novo.
+ranges-unavailable = Não deu para abrir o chart de preflop.
 ## Texture drills (D30)
 textures-intro = Seco ou molhado: molhado é ter dois ou mais pontos somando naipes (dois naipes 1, monotone 2) e conexão (conectado 1, muito conectado 2), menos 1 se o flop for pareado. Vantagem: quem tem 8 pontos de equity a mais; perto disso, quem tem 5 pontos a mais de mãos muito fortes (as 10% melhores neste flop).
 textures-no-library = Precisa da biblioteca do solver

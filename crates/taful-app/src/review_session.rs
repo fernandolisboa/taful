@@ -13,6 +13,7 @@ use std::sync::Arc;
 
 use taful_content::quiz::{Answer, RenderedQuestion};
 use taful_core::calc::ExerciseKind;
+use taful_core::range::HandClass;
 use taful_core::srs::Rating;
 use taful_store::{Hold, ReviewItem};
 
@@ -70,6 +71,9 @@ pub enum ReviewStep {
 pub struct TemplateDeal {
     pub item_id: String,
     pub template: SpotTemplate,
+    /// The hand to deal (a range trainer item, #103); `None` deals from
+    /// hero's range.
+    class: Option<HandClass>,
     trainers: Arc<Trainers>,
     seeds: [u64; TEMPLATE_TRIES],
 }
@@ -79,7 +83,10 @@ impl TemplateDeal {
     pub fn run(&self) -> std::result::Result<DrillSpot, TemplateError> {
         let mut dealt = Err(TemplateError::Unavailable);
         for &seed in &self.seeds {
-            dealt = self.trainers.spot_for_template(&self.template, seed);
+            dealt = match self.class {
+                Some(c) => self.trainers.spot_for_hand(&self.template, c, seed),
+                None => self.trainers.spot_for_template(&self.template, seed),
+            };
             if !matches!(dealt, Err(TemplateError::Unavailable)) {
                 break;
             }
@@ -89,9 +96,15 @@ impl TemplateDeal {
 }
 
 /// Item kinds the review session presents.
-pub(crate) const PRESENTABLE: &[&str] = &["calc_exercise", "lesson_quiz", SPOT_TEMPLATE, TEXTURE];
+pub(crate) const PRESENTABLE: &[&str] = &[
+    "calc_exercise",
+    "lesson_quiz",
+    SPOT_TEMPLATE,
+    TEXTURE,
+    "range_hand",
+];
 /// [`PRESENTABLE`] without a postflop library: texture drills wait.
-const PRESENTABLE_PREFLOP: &[&str] = &["calc_exercise", "lesson_quiz", SPOT_TEMPLATE];
+const PRESENTABLE_PREFLOP: &[&str] = &["calc_exercise", "lesson_quiz", SPOT_TEMPLATE, "range_hand"];
 const SPOT_TEMPLATE: &str = "spot_template";
 const TEXTURE: &str = "texture_drill";
 /// Deals tried for a spot template before it is skipped for now.
@@ -240,6 +253,22 @@ impl App {
                     return Ok(ReviewStep::Deal(TemplateDeal {
                         item_id: item.id,
                         template,
+                        class: None,
+                        trainers,
+                        seeds,
+                    }));
+                }
+                Some(ItemKind::RangeHand) => {
+                    let Some((template, class)) = crate::ranges::parse_item_key(&item.key) else {
+                        self.store.delete_review_item(&item.id)?;
+                        continue;
+                    };
+                    let trainers = self.trainers()?;
+                    let seeds = std::array::from_fn(|_| self.next_seed());
+                    return Ok(ReviewStep::Deal(TemplateDeal {
+                        item_id: item.id,
+                        template,
+                        class: Some(class),
                         trainers,
                         seeds,
                     }));

@@ -53,6 +53,7 @@ pub mod optimizer;
 pub mod overview;
 pub mod postflop;
 pub mod preflop;
+pub mod ranges;
 pub mod review;
 pub mod review_session;
 pub mod services;

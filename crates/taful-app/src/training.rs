@@ -11,6 +11,7 @@ use serde_json::json;
 use taful_core::action::Street;
 use taful_core::grading::Grade;
 use taful_core::iso::Flop;
+use taful_core::range::HandClass;
 use taful_core::srs::Rating;
 use taful_store::{DecisionContext, DecisionRow, HandRow, NewDecision, NewHand};
 
@@ -98,6 +99,29 @@ impl Trainers {
         t: &SpotTemplate,
         seed: u64,
     ) -> std::result::Result<DrillSpot, TemplateError> {
+        self.spot_of(t, None, seed)
+    }
+
+    /// A spot of the preflop `template` with a hand of `class` (a range
+    /// trainer review, #103).
+    pub fn spot_for_hand(
+        &self,
+        t: &SpotTemplate,
+        class: HandClass,
+        seed: u64,
+    ) -> std::result::Result<DrillSpot, TemplateError> {
+        if !t.is_preflop() {
+            return Err(TemplateError::Gone);
+        }
+        self.spot_of(t, Some(class), seed)
+    }
+
+    fn spot_of(
+        &self,
+        t: &SpotTemplate,
+        class: Option<HandClass>,
+        seed: u64,
+    ) -> std::result::Result<DrillSpot, TemplateError> {
         if t.config != self.config_key() {
             return Err(TemplateError::Gone);
         }
@@ -120,10 +144,11 @@ impl Trainers {
             {
                 return Err(TemplateError::Gone);
             }
-            let spot = self
-                .preflop
-                .spot_at(node, seed)
-                .map_err(|_| TemplateError::Unavailable)?;
+            let spot = match class {
+                Some(c) => self.preflop.spot_with_class(node, c, seed),
+                None => self.preflop.spot_at(node, seed),
+            }
+            .map_err(|_| TemplateError::Unavailable)?;
             // Deals run in the background, answers on the UI thread: a
             // table's best response is computed now.
             if let Some(key) = t.opponent.as_deref().filter(|k| is_table_key(k)) {
@@ -592,7 +617,9 @@ impl App {
                     let item = item?;
                     // A review answered against another opponent would
                     // reschedule the wrong item.
-                    let item_vs = SpotTemplate::parse(&item.key).and_then(|t| t.opponent);
+                    let item_vs = SpotTemplate::parse(&item.key)
+                        .or_else(|| crate::ranges::parse_item_key(&item.key).map(|(t, _)| t))
+                        .and_then(|t| t.opponent);
                     if item_vs != ctx.template.opponent {
                         return Err(Error::Invalid(format!(
                             "review item `{}` answered against `{}`",

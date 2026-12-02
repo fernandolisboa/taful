@@ -753,13 +753,43 @@ impl PreflopTrainer {
         node: NodeId,
         rng: &mut ChaCha8Rng,
     ) -> Result<Spot, PreflopError> {
-        let n = self.chart.node(node);
         let range = self.chart.acting_range(node);
         let classes: Vec<usize> = (0..HandClass::COUNT).collect();
         let class = *classes
             .choose_weighted(rng, |&c| range[c])
             .map_err(|_| PreflopError::NoData)?;
-        let combos = HandClass::from_index(class).expect("< 169").combos();
+        self.deal_class(
+            kind,
+            node,
+            HandClass::from_index(class).expect("< 169"),
+            rng,
+        )
+    }
+
+    /// A spot at `node` with a hand of `class` (a range trainer's review,
+    /// #103): any combo of the class, whether or not hero's range holds it.
+    pub fn spot_with_class(
+        &self,
+        node: NodeId,
+        class: HandClass,
+        seed: u64,
+    ) -> Result<Spot, PreflopError> {
+        if node >= self.chart.len() {
+            return Err(PreflopError::NoData);
+        }
+        let kind = SpotKind::classify(&self.chart.line(node), self.chart.node(node).player);
+        self.deal_class(kind, node, class, &mut ChaCha8Rng::seed_from_u64(seed))
+    }
+
+    fn deal_class(
+        &self,
+        kind: SpotKind,
+        node: NodeId,
+        class: HandClass,
+        rng: &mut ChaCha8Rng,
+    ) -> Result<Spot, PreflopError> {
+        let n = self.chart.node(node);
+        let combos = class.combos();
         let hand = combos[rng.random_range(0..combos.len())];
 
         let seats = usize::from(self.config().table_size);

@@ -137,8 +137,8 @@ fn drill_card(
 fn screen_of(d: Drill) -> Option<Screen> {
     match d {
         Drill::Calc => Some(Screen::Calc),
+        Drill::Ranges => Some(Screen::Ranges),
         Drill::Textures => Some(Screen::Textures),
-        Drill::Ranges => None,
     }
 }
 

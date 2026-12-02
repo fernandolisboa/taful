@@ -248,12 +248,15 @@ pub fn page_title(shell: &Shell) -> Div {
         .flex_col()
         .child(crate::tour::anchor("screen_title"))
         // Treinos opens with its menu group, as mocked (D29).
-        .when(shell.screen == Screen::Trainers, |d| {
-            d.child(kit::eyebrow(
-                shell.ui.i18n.tr("nav-group-practice"),
-                p.accent,
-            ))
-        })
+        .when(
+            matches!(shell.screen, Screen::Trainers | Screen::Ranges),
+            |d| {
+                d.child(kit::eyebrow(
+                    shell.ui.i18n.tr("nav-group-practice"),
+                    p.accent,
+                ))
+            },
+        )
         .child(h1(shell, 38.).mt(px(4.)).mb(px(2.)))
         .when(
             matches!(
@@ -262,6 +265,7 @@ pub fn page_title(shell: &Shell) -> Div {
                     | Screen::SkillTree
                     | Screen::Trainers
                     | Screen::Calc
+                    | Screen::Ranges
                     | Screen::Textures
                     | Screen::HandReview
                     | Screen::Review

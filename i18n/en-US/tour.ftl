@@ -40,6 +40,11 @@ tour-calc-picker-body = Each card trains one calculation. Mixed draws a bit of e
 tour-calc-body-title = Answer against the clock
 tour-calc-body-body = Type a number and press Enter. You see the exact answer next to the shortcut, and slow or wrong answers go to your reviews.
 
+tour-ranges-grid-title = Paint the grid
+tour-ranges-grid-body = Each square is a hand: pairs on the diagonal, suited above, offsuit below. Click to mark one, drag to mark several.
+tour-ranges-side-title = Grade and compare
+tour-ranges-side-body = Once graded, the grid shows the chart: what you played that folds, what you missed and the mixed hands. Each wrong hand becomes a review.
+
 tour-drills-title = Short drills
 tour-drills-body = Each card opens a drill of a few minutes. What you miss comes back in your reviews.
 tour-review-title = Your review queue

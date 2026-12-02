@@ -10,6 +10,7 @@ pub enum Screen {
     HandReview,
     Trainers,
     Calc,
+    Ranges,
     Textures,
     Review,
     Settings,
@@ -34,7 +35,7 @@ pub const NAV_BOTTOM: Screen = Screen::Settings;
 impl Screen {
     /// Every screen (`from_id` looks ids up here). The nav rail's order is
     /// [`NAV_GROUPS`] + [`NAV_BOTTOM`].
-    pub const ALL: [Screen; 10] = [
+    pub const ALL: [Screen; 11] = [
         Screen::Home,
         Screen::SkillTree,
         Screen::Lesson,
@@ -42,6 +43,7 @@ impl Screen {
         Screen::HandReview,
         Screen::Trainers,
         Screen::Calc,
+        Screen::Ranges,
         Screen::Textures,
         Screen::Review,
         Screen::Settings,
@@ -63,7 +65,7 @@ impl Screen {
     pub fn nav_item(self) -> Screen {
         match self {
             Screen::Lesson => Screen::SkillTree,
-            Screen::Calc | Screen::Textures => Screen::Trainers,
+            Screen::Calc | Screen::Ranges | Screen::Textures => Screen::Trainers,
             s => s,
         }
     }
@@ -78,6 +80,7 @@ impl Screen {
             Screen::HandReview => "nav-hand-review",
             Screen::Trainers => "nav-trainers",
             Screen::Calc => "nav-calc",
+            Screen::Ranges => "nav-ranges",
             Screen::Textures => "nav-textures",
             Screen::Review => "nav-review",
             Screen::Settings => "nav-settings",
@@ -94,6 +97,7 @@ impl Screen {
             Screen::HandReview => "screen-hand-review-body",
             Screen::Trainers => "screen-trainers-body",
             Screen::Calc => "screen-calc-body",
+            Screen::Ranges => "screen-ranges-body",
             Screen::Textures => "screen-textures-body",
             Screen::Review => "screen-review-body",
             Screen::Settings => "screen-settings-body",
@@ -119,6 +123,6 @@ mod tests {
             assert_eq!(n, usize::from(s.nav_item() == s), "{s:?}");
             assert!(nav.contains(&s.nav_item()), "{s:?}");
         }
-        assert_eq!(nav.len(), Screen::ALL.len() - 3);
+        assert_eq!(nav.len(), Screen::ALL.len() - 4);
     }
 }

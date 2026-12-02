@@ -278,6 +278,7 @@ fn sheet_page(
         shell.screen,
         Screen::Trainers
             | Screen::Calc
+            | Screen::Ranges
             | Screen::Textures
             | Screen::HandReview
             | Screen::Review
