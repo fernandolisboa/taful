@@ -526,7 +526,7 @@ impl Walk {
 
     /// Deal the pending street's card. `pins` are real hands (hole cards)
     /// that must keep data on a river solve even if their reach is zero.
-    pub fn deal(&mut self, card: Card, pins: &[Hand]) -> Result<Progress, PostflopError> {
+    pub fn deal(&mut self, card: Card, pins: &[Option<Hand>]) -> Result<Progress, PostflopError> {
         if self.board.contains(&card) {
             return Err(PostflopError::Library(format!("{card} is on the board")));
         }
@@ -561,7 +561,7 @@ impl Walk {
     }
 
     /// The river subgame at this point (spec §7.7).
-    pub fn river_spot(&self, pins: &[Hand]) -> Result<RiverSpot, PostflopError> {
+    pub fn river_spot(&self, pins: &[Option<Hand>]) -> Result<RiverSpot, PostflopError> {
         let spec = self
             .tree_spec
             .as_ref()
@@ -582,8 +582,10 @@ impl Walk {
             }
         }
         // Pins: give each pinned hand a tiny weight in the range of the side
-        // that holds it (`pins` is `[oop hand, ip hand]`, or empty).
+        // that holds it (`pins` is `[oop hand, ip hand]`, or empty; `None`
+        // = not known, an imported hand's opponent).
         for (side, p) in pins.iter().enumerate().take(2) {
+            let Some(p) = p else { continue };
             let w = &mut ranges[side][p.combo()];
             if !p.mask().intersects(dead) && *w < PIN_WEIGHT {
                 *w = PIN_WEIGHT;
@@ -603,7 +605,7 @@ impl Walk {
     /// other side's best responses (spec §7.8: rivers on demand).
     fn solve_river(
         &self,
-        pins: &[Hand],
+        pins: &[Option<Hand>],
     ) -> Result<(RiverSolution, Option<RiverVs>), PostflopError> {
         let spot = self.river_spot(pins)?;
         let sol = DcfrRiverSolver

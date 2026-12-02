@@ -32,6 +32,8 @@ pub enum ItemKind {
     /// One hand in one spot of the range trainer (#103): reviewed by
     /// playing that hand there.
     RangeHand,
+    /// A texture drill's flop in one configuration (D30).
+    TextureDrill,
 }
 
 impl ItemKind {
@@ -41,6 +43,7 @@ impl ItemKind {
             ItemKind::CalcExercise => "calc_exercise",
             ItemKind::LessonQuiz => "lesson_quiz",
             ItemKind::RangeHand => "range_hand",
+            ItemKind::TextureDrill => "texture_drill",
         }
     }
 
@@ -50,6 +53,7 @@ impl ItemKind {
             ItemKind::CalcExercise,
             ItemKind::LessonQuiz,
             ItemKind::RangeHand,
+            ItemKind::TextureDrill,
         ]
         .into_iter()
         .find(|k| k.id() == s)

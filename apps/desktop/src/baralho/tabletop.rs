@@ -544,7 +544,7 @@ pub fn table(
     said: Option<String>,
     turn: bool,
 ) -> Div {
-    let SeatExtras { tags, wins } = extra;
+    let SeatExtras { tags, wins, .. } = extra;
     let i18n = &ui.i18n;
     let n = state.players().len();
     let slot = |seat: Seat| (seat + n - hero) % n;
@@ -696,7 +696,7 @@ pub fn table(
         }
         let k = slot(seat);
         let mine = seat == hero;
-        let shown = mine || reveal;
+        let shown = mine || (reveal && !extra.is_hidden(seat));
         let size = if mine { CardSize::XL } else { CardSize::SM };
         let spot = seat_at(k, n);
         let hole = pl.hole.cards();

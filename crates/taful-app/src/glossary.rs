@@ -6,10 +6,16 @@
 //! (comma-separated words that link the term in text outside lessons).
 //! Lessons link terms by hand (`term:` links); everywhere else
 //! [`Glossary::find`] links the first mention of each term.
+//!
+//! The Glossário tab in Lições lists every term with the lessons that
+//! teach it ([`App::glossary_entries`]) and filters it as the user types
+//! ([`Entry::matches`]).
 
 use std::ops::Range;
 
 use crate::i18n::{self, Locale, Localizer};
+use crate::model::LessonState;
+use crate::{App, Result};
 
 /// One glossary term in the UI locale.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -151,6 +157,112 @@ impl Glossary {
     }
 }
 
+/// A lesson that teaches a term: one of the lessons whose `glossary`
+/// lists it.
+#[derive(Debug, Clone, PartialEq)]
+pub struct TaughtIn {
+    pub id: String,
+    pub title: String,
+    /// Locked lessons still open, read-only, as anywhere else.
+    pub state: LessonState,
+}
+
+/// A term as the Glossário tab lists it.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Entry {
+    pub term: Term,
+    /// The lessons that teach it, in Jornada order.
+    pub lessons: Vec<TaughtIn>,
+    /// Name and definition folded for search ([`fold`]).
+    haystack: String,
+}
+
+impl Entry {
+    /// Whether the entry matches a search: every word of `query` is in
+    /// the term's name or definition, ignoring case and accents. An empty
+    /// query matches everything.
+    pub fn matches(&self, query: &str) -> bool {
+        fold(query)
+            .split_whitespace()
+            .all(|w| self.haystack.contains(w))
+    }
+
+    /// The heading the term is listed under: its first letter without an
+    /// accent, uppercase; `#` for a name that starts with a digit or sign.
+    pub fn letter(&self) -> String {
+        match fold(&self.term.name).chars().next() {
+            Some(c) if c.is_alphabetic() => c.to_uppercase().collect(),
+            _ => "#".to_owned(),
+        }
+    }
+}
+
+/// Lowercase, without accents: how search and the alphabetical order
+/// compare text ("Pré-flop" → "pre-flop", "Ação" → "acao").
+pub fn fold(s: &str) -> String {
+    s.chars()
+        .flat_map(char::to_lowercase)
+        .map(|c| match c {
+            'á' | 'à' | 'â' | 'ã' | 'ä' | 'å' => 'a',
+            'é' | 'è' | 'ê' | 'ë' => 'e',
+            'í' | 'ì' | 'î' | 'ï' => 'i',
+            'ó' | 'ò' | 'ô' | 'õ' | 'ö' => 'o',
+            'ú' | 'ù' | 'û' | 'ü' => 'u',
+            'ç' => 'c',
+            'ñ' => 'n',
+            c => c,
+        })
+        // Accents typed or pasted as separate combining marks.
+        .filter(|c| !('\u{300}'..='\u{36f}').contains(c))
+        .collect()
+}
+
+impl App {
+    /// Every glossary term with the lessons that teach it, alphabetical in
+    /// the UI locale (ignoring case and accents).
+    pub fn glossary_entries(&self, glossary: &Glossary, locale: Locale) -> Result<Vec<Entry>> {
+        // Lessons in Jornada order with the terms they list.
+        let lessons: Vec<(&str, String, &[String])> = self
+            .library
+            .catalog
+            .lessons
+            .iter()
+            .filter_map(|e| {
+                let l = self.library.lesson(&e.id, locale.tag())?;
+                Some((
+                    e.id.as_str(),
+                    l.meta.title.clone(),
+                    l.meta.glossary.as_slice(),
+                ))
+            })
+            .collect();
+        let states = self.lesson_states(lessons.iter().map(|(id, ..)| *id))?;
+        let mut entries: Vec<Entry> = glossary
+            .terms()
+            .iter()
+            .map(|term| Entry {
+                haystack: fold(&format!("{}\n{}", term.name, term.definition)),
+                lessons: lessons
+                    .iter()
+                    .zip(&states)
+                    .filter(|((_, _, terms), _)| terms.contains(&term.id))
+                    .map(|((id, title, _), state)| TaughtIn {
+                        id: (*id).to_owned(),
+                        title: title.clone(),
+                        state: *state,
+                    })
+                    .collect(),
+                term: term.clone(),
+            })
+            .collect();
+        // Names that do not start with a letter ("3-bet") come first, under
+        // one "#" heading.
+        entries
+            .sort_by_cached_key(|e| (e.letter() != "#", fold(&e.term.name), e.term.name.clone()));
+        Ok(entries)
+    }
+}
+
 /// A word starts at `i`: a word char not after a word char or a hyphen
 /// joined to one.
 fn starts_word(chars: &[(usize, char)], i: usize) -> bool {
@@ -288,6 +400,95 @@ mod tests {
         );
         // A trailing hyphen still ends the word.
         assert_eq!(found(&pt, "range- e"), vec![("range", "range")]);
+    }
+
+    #[test]
+    fn fold_drops_case_and_accents() {
+        assert_eq!(fold("Pré-Flop Ação VARIÂNCIA"), "pre-flop acao variancia");
+        // A decomposed accent (e + U+0301), as some systems paste it.
+        assert_eq!(fold("Pre\u{301}-flop"), "pre-flop");
+    }
+
+    #[test]
+    fn entries_are_alphabetical_with_the_lessons_that_teach_them() {
+        let (app, _) = crate::services::tests::app_at(1_000);
+        for locale in [Locale::EnUs, Locale::PtBr] {
+            let g = glossary(locale);
+            let entries = app.glossary_entries(&g, locale).unwrap();
+            assert_eq!(entries.len(), term_ids().len());
+            let keys: Vec<(bool, String)> = entries
+                .iter()
+                .map(|e| (e.letter() != "#", fold(&e.term.name)))
+                .collect();
+            let mut sorted = keys.clone();
+            sorted.sort();
+            assert_eq!(keys, sorted, "{}", locale.tag());
+            // Every term a lesson lists links back to that lesson.
+            for e in &app.library.catalog.lessons {
+                let Some(l) = app.library.lesson(&e.id, locale.tag()) else {
+                    continue;
+                };
+                for t in &l.meta.glossary {
+                    let entry = entries.iter().find(|x| &x.term.id == t).unwrap();
+                    assert!(entry.lessons.iter().any(|x| x.id == e.id), "{t} → {}", e.id);
+                }
+            }
+        }
+        // Accented names sort with their plain letter ("Pré-flop" among
+        // the P's), and the Jornada order holds within a term.
+        let pt = app
+            .glossary_entries(&glossary(Locale::PtBr), Locale::PtBr)
+            .unwrap();
+        let at = |id: &str| pt.iter().position(|e| e.term.id == id).unwrap();
+        assert!(at("pot") < at("preflop") && at("preflop") < at("range"));
+        assert_eq!(pt[at("preflop")].letter(), "P");
+        assert_eq!(pt[at("three-bet")].letter(), "#");
+        let order: Vec<usize> = pt[at("flop")]
+            .lessons
+            .iter()
+            .map(|l| {
+                app.library
+                    .catalog
+                    .lessons
+                    .iter()
+                    .position(|e| e.id == l.id)
+                    .unwrap()
+            })
+            .collect();
+        assert!(!order.is_empty() && order.windows(2).all(|w| w[0] < w[1]));
+    }
+
+    #[test]
+    fn search_ignores_accents_and_case_in_name_and_definition() {
+        let (app, _) = crate::services::tests::app_at(1_000);
+        let pt = app
+            .glossary_entries(&glossary(Locale::PtBr), Locale::PtBr)
+            .unwrap();
+        let hits = |q: &str| -> Vec<&str> {
+            pt.iter()
+                .filter(|e| e.matches(q))
+                .map(|e| e.term.id.as_str())
+                .collect()
+        };
+        assert_eq!(hits("").len(), pt.len());
+        assert!(hits("  ").len() == pt.len());
+        assert!(hits("variancia").contains(&"variance"));
+        assert!(hits("VARIÂNCIA").contains(&"variance"));
+        assert!(hits("pre flop").contains(&"preflop"));
+        // A word only in the definition finds the term.
+        let def_word = fold(
+            &pt.iter()
+                .find(|e| e.term.id == "mdf")
+                .unwrap()
+                .term
+                .definition,
+        )
+        .split_whitespace()
+        .max_by_key(|w| w.len())
+        .unwrap()
+        .to_owned();
+        assert!(hits(&def_word).contains(&"mdf"), "{def_word}");
+        assert!(hits("zzqx").is_empty());
     }
 
     #[test]

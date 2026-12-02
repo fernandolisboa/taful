@@ -20,6 +20,7 @@ nav-hand-review = Revisão de mãos
 nav-trainers = Treinos
 nav-calc = Cálculo mental
 nav-ranges = Ranges de preflop
+nav-textures = Texturas de flop
 nav-review = Revisões
 nav-settings = Configurações
 
@@ -33,6 +34,7 @@ screen-hand-review-body = Cada decisão da mão com a nota, e um replay passo a 
 screen-trainers-body = Exercícios curtos, de 2 a 5 minutos. Cada um vira revisão quando você erra.
 screen-calc-body = Exercícios cronometrados de pot odds, equity e combos, com a conta exata ao lado do atalho.
 screen-ranges-body = Pinte as mãos que você joga neste spot. Clique e arraste.
+screen-textures-body = Leia o flop e diga quem ele favorece, depois chute com que frequência e com que tamanho o solver aposta.
 screen-review-body = Sua fila de repetição espaçada: spots que você errou, perguntas de quiz erradas e cálculos lentos ou errados, numa sessão só.
 screen-settings-body = Idioma, aparência, estudo, seus dados e atualizações, cada um na sua aba.
 screen-coming-in = Chega no { $milestone }.

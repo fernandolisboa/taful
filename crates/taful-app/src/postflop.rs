@@ -115,6 +115,10 @@ impl SpotConfig {
     pub fn flop_count(&self) -> usize {
         self.flops.len()
     }
+    /// The solved canonical flops.
+    pub fn flops(&self) -> impl Iterator<Item = Flop> + '_ {
+        self.flops.iter().map(|(f, _)| *f)
+    }
 }
 
 /// A flop dealt in a configuration's cycle (#51), to store.
@@ -301,6 +305,52 @@ impl PostflopTrainer {
         self.deal(cfg, texture, dead, rng, true)
     }
 
+    /// A solved flop of `cfg` by real frequency with a random suit
+    /// relabeling, outside the no-repeat cycles (texture drills, D30).
+    /// `avoid` (a canonical flop) is skipped when another flop exists.
+    pub(crate) fn deal_any(
+        &self,
+        cfg: &SpotConfig,
+        avoid: Option<Flop>,
+        rng: &mut ChaCha8Rng,
+    ) -> Result<Option<(Arc<PostflopFile>, Flop)>, PostflopError> {
+        if cfg.flops.len() > 1
+            && let Some(f) = avoid
+            && let Some(d) = self.deal_flop_from(cfg, None, CardSet::EMPTY, rng, false, Some(f))?
+        {
+            return Ok(Some(d));
+        }
+        self.deal(cfg, None, CardSet::EMPTY, rng, false)
+    }
+
+    /// The solved canonical `flop` of `cfg` with a random suit relabeling;
+    /// `None` when `cfg` has no such flop.
+    pub(crate) fn deal_canonical(
+        &self,
+        cfg: &SpotConfig,
+        flop: Flop,
+        rng: &mut ChaCha8Rng,
+    ) -> Result<Option<(Arc<PostflopFile>, Flop)>, PostflopError> {
+        let Some((_, entry)) = cfg.flops.iter().find(|(f, _)| *f == flop) else {
+            return Ok(None);
+        };
+        let perms: Vec<SuitPerm> = SuitPerm::all().collect();
+        let relabel = *perms.choose(rng).expect("24");
+        let file = self.load(entry)?;
+        if file.file().header.line != cfg.line.to_string() {
+            return Err(PostflopError::Library(format!(
+                "{}: line differs from the spot",
+                entry.path
+            )));
+        }
+        Ok(Some((file, flop.permuted(&relabel))))
+    }
+
+    /// The configuration with id `id`.
+    pub fn spot_config(&self, id: &str) -> Option<&SpotConfig> {
+        self.spots.iter().find(|s| s.id == id)
+    }
+
     /// [`Self::deal_flop`], with `cycle` false dealing from every solved flop.
     fn deal(
         &self,
@@ -312,10 +362,10 @@ impl PostflopTrainer {
     ) -> Result<Option<(Arc<PostflopFile>, Flop)>, PostflopError> {
         // Flops not dealt in this cycle first (#51); every solved flop when
         // none of those fits.
-        if cycle && let Some(d) = self.deal_flop_from(cfg, texture, dead, rng, true)? {
+        if cycle && let Some(d) = self.deal_flop_from(cfg, texture, dead, rng, true, None)? {
             return Ok(Some(d));
         }
-        self.deal_flop_from(cfg, texture, dead, rng, false)
+        self.deal_flop_from(cfg, texture, dead, rng, false, None)
     }
 
     fn deal_flop_from(
@@ -325,6 +375,7 @@ impl PostflopTrainer {
         dead: CardSet,
         rng: &mut ChaCha8Rng,
         fresh: bool,
+        exclude: Option<Flop>,
     ) -> Result<Option<(Arc<PostflopFile>, Flop)>, PostflopError> {
         let dealt = if fresh {
             let c = self.cycles.lock().expect("not poisoned");
@@ -341,6 +392,7 @@ impl PostflopTrainer {
         let idx: Vec<usize> = (0..cfg.flops.len())
             .filter(|&i| texture.is_none_or(|t| cfg.flops[i].0.texture().class().id() == t))
             .filter(|&i| !dealt.contains(&cfg.flops[i].0))
+            .filter(|&i| exclude != Some(cfg.flops[i].0))
             .collect();
         let perms: Vec<SuitPerm> = SuitPerm::all().collect();
         for _ in 0..200 {
@@ -419,6 +471,27 @@ impl PostflopTrainer {
     /// The flops dealt since the last call, for the store.
     pub fn take_dealt(&self) -> Vec<DealtFlop> {
         std::mem::take(&mut self.cycles.lock().expect("not poisoned").pending)
+    }
+
+    /// The file of `cfg` that solved `real` (any suit relabeling of it),
+    /// if that flop is solved (an imported hand, #106).
+    pub(crate) fn file_for_flop(
+        &self,
+        cfg: &SpotConfig,
+        real: Flop,
+    ) -> Result<Option<Arc<PostflopFile>>, PostflopError> {
+        let canonical = real.canonical().0;
+        let Some((_, e)) = cfg.flops.iter().find(|(f, _)| *f == canonical) else {
+            return Ok(None);
+        };
+        let file = self.load(e)?;
+        if file.file().header.line != cfg.line.to_string() {
+            return Err(PostflopError::Library(format!(
+                "{}: line differs from the spot",
+                e.path
+            )));
+        }
+        Ok(Some(file))
     }
 
     /// A walk from the root of `cfg` on `real`.

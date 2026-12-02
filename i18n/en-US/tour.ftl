@@ -53,3 +53,8 @@ tour-hand-review-title = Your hands
 tour-hand-review-body = Every full hand you play lands here, with a grade for each decision and a step-by-step replay.
 tour-settings-title = Make it yours
 tour-settings-body = Settings are grouped in tabs: General, Appearance, Study, Data and Updates.
+
+tour-textures-spots-title = Pick a spot
+tour-textures-spots-body = Drill one spot, or all of them mixed. Flops come up as often as they do in the game.
+tour-textures-card-title = Two steps
+tour-textures-card-body = First read the flop, then guess what the solver does. What you miss comes back in your reviews, on the same flop.

@@ -22,6 +22,7 @@ use crate::i18n::Locale;
 use crate::preflop::{Action, GradedDecision};
 use crate::review::ItemKind;
 use crate::template::{KEY_GLOB, PREFLOP_KEY_GLOB, SpotTemplate};
+use crate::textures::TextureDrill;
 use crate::training::{DrillSpot, TemplateError, Trainers};
 use crate::{App, Error, Result};
 
@@ -44,6 +45,12 @@ pub enum ReviewPrompt {
         item_id: String,
         template: SpotTemplate,
         spot: Box<DrillSpot>,
+    },
+    /// A texture drill missed before, on the same flop with fresh suits
+    /// (D30). Answer with [`App::texture_record`].
+    Texture {
+        item_id: String,
+        drill: Box<TextureDrill>,
     },
 }
 
@@ -89,9 +96,17 @@ impl TemplateDeal {
 }
 
 /// Item kinds the review session presents.
-pub(crate) const PRESENTABLE: &[&str] =
-    &["calc_exercise", "lesson_quiz", SPOT_TEMPLATE, "range_hand"];
+pub(crate) const PRESENTABLE: &[&str] = &[
+    "calc_exercise",
+    "lesson_quiz",
+    SPOT_TEMPLATE,
+    TEXTURE,
+    "range_hand",
+];
+/// [`PRESENTABLE`] without a postflop library: texture drills wait.
+const PRESENTABLE_PREFLOP: &[&str] = &["calc_exercise", "lesson_quiz", SPOT_TEMPLATE, "range_hand"];
 const SPOT_TEMPLATE: &str = "spot_template";
+const TEXTURE: &str = "texture_drill";
 /// Deals tried for a spot template before it is skipped for now.
 const TEMPLATE_TRIES: usize = 3;
 
@@ -103,7 +118,18 @@ impl App {
     pub fn due_count(&mut self) -> Result<u32> {
         let now = self.now();
         let hold = self.postflop_hold();
-        Ok(self.store.count_due_held(now, PRESENTABLE, hold.as_ref())?)
+        let kinds = self.presentable();
+        Ok(self.store.count_due_held(now, kinds, hold.as_ref())?)
+    }
+
+    /// The item kinds this build can present now (texture drills need the
+    /// postflop library).
+    pub(crate) fn presentable(&mut self) -> &'static [&'static str] {
+        if self.has_postflop() {
+            PRESENTABLE
+        } else {
+            PRESENTABLE_PREFLOP
+        }
     }
 
     fn has_postflop(&mut self) -> bool {
@@ -120,9 +146,14 @@ impl App {
             key_glob: KEY_GLOB,
             unless_glob: PREFLOP_KEY_GLOB,
         });
+        let kinds = if has_postflop {
+            PRESENTABLE
+        } else {
+            PRESENTABLE_PREFLOP
+        };
         Ok(self
             .store
-            .count_due_held(self.now(), PRESENTABLE, hold.as_ref())?)
+            .count_due_held(self.now(), kinds, hold.as_ref())?)
     }
 
     /// Postflop spot items wait while no library is installed.
@@ -138,9 +169,10 @@ impl App {
     fn presentable_due(&mut self, limit: u32) -> Result<Vec<ReviewItem>> {
         let now = self.now();
         let hold = self.postflop_hold();
+        let kinds = self.presentable();
         Ok(self
             .store
-            .due_items_held(now, PRESENTABLE, hold.as_ref(), limit)?)
+            .due_items_held(now, kinds, hold.as_ref(), limit)?)
     }
 
     /// The earliest due item this build can present, or `None` when the
@@ -240,6 +272,28 @@ impl App {
                         trainers,
                         seeds,
                     }));
+                }
+                Some(ItemKind::TextureDrill) => {
+                    let trainers = self.trainers()?;
+                    let seed = self.next_seed();
+                    match trainers.texture_drill_for_key(&item.key, seed) {
+                        Ok(Some(drill)) => {
+                            return Ok(ReviewStep::Ready(ReviewPrompt::Texture {
+                                item_id: item.id,
+                                drill: Box::new(drill),
+                            }));
+                        }
+                        // Another game, or a flop the library dropped.
+                        Ok(None) => {
+                            self.store.delete_review_item(&item.id)?;
+                            continue;
+                        }
+                        // A file that fails to load: keep the item.
+                        Err(e) => {
+                            eprintln!("taful: texture review `{}` failed: {e}", item.key);
+                            continue;
+                        }
+                    }
                 }
                 None => continue,
             }
@@ -391,7 +445,9 @@ mod tests {
                     assert!(app.answer_quiz_review(&item_id, right).unwrap());
                     seen.push("quiz");
                 }
-                ReviewPrompt::Spot { .. } => unreachable!("no spot items"),
+                ReviewPrompt::Spot { .. } | ReviewPrompt::Texture { .. } => {
+                    unreachable!("no spot items")
+                }
             }
             assert!(seen.len() <= 2, "answered items leave the session");
         }

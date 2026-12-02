@@ -737,6 +737,11 @@ The author picked "all four, in the order you think best". Glossary first is sma
 - Outside lessons, terms are found in the text instead of marked by hand: each term has `glossary-<id>-match` in `glossary.ftl` (comma-separated words per locale), and `taful_app::glossary::Glossary::find` links the **first mention of each term** in a block of text, whole words only (a hyphen joins words: "flop" in "pós-flop" is not a mention), ignoring case, longest words first; a repeated longer term is skipped whole, never linked as a shorter one. No markup in other strings, so nothing raw can leak into the UI and runtime text (bot profiles, hand endings) gets links too.
 - Drawn by `widgets::glossed` (same underline and tooltip as lessons) in quiz and level-test prompts and explanations, every line of the table's message area (prompts, vs-profile and fallback notes, mixed table, busy and replay lines, hand endings), the guided hand's coach line and its "wrong move" note, in all four styles. Buttons, chips and labels stay plain.
 
+### As built (2026-11-28, #101)
+- The **Glossário** tab is a third choice of "Ver por" (Jornada · Temas · Glossário), remembered like the others. In Cockpit it sits in the status bar with the other two.
+- Terms are listed alphabetically ignoring case and accents ("Pré-flop" among the P's), one panel per first letter, in two columns from 900 px of width. Each term shows its definition and links to every lesson whose `glossary` lists it, in Jornada order; a done lesson has a check, a locked one a lock and opens read-only, as anywhere else.
+- The search filters as the user types: every word must be in the term's name or definition, ignoring case and accents ("variancia" finds "Variância"). Esc or "Limpar" empties it.
+
 ---
 
 ## D29 — Trainers: one screen, range trainer in two modes
@@ -780,6 +785,11 @@ Painting teaches the shape of a range; the fast mode drills it. One "Treinos" sc
 ### Why
 Tying texture to strategy teaches reasoning instead of memorized frequencies, and it uses only the 245 flops already solved, so nothing waits on the library growth.
 
+### As built (#105)
+- Rules (`taful_app::textures`, unit-tested): **wet** = suits (two-tone 1, monotone 2) + connectedness class (0–2) − 1 if paired, ≥ 2. **Range advantage** = the side 8 equity points ahead (exact range-vs-range equity at the root); when closer, the side with 5 points more of the strongest 10% of live combos on the flop; else even.
+- Step 2 asks for the aggressor's first decision (after the defender's check when the aggressor is in position): bet frequency in four buckets (under 25%, 25–50, 50–75, 75+; 3 points of slack at an edge) and the most used size (a size used at least 75% as often also counts; not graded below 15% betting).
+- Misses feed reviews (Fernando's choice): a new `texture_drill` item kind (migration 0007 rebuilds `review_items`/`review_log` for the CHECK), keyed by configuration and canonical flop; no miss = Good, one = Hard, more = Again. A review deals the same flop with fresh suits; items wait while no library is installed.
+
 ---
 
 ## D31 — Hand-history import and live logger
@@ -794,3 +804,18 @@ Tying texture to strategy teaches reasoning instead of memorized frequencies, an
 ### Why
 Real hands are what the user most needs to train on. Logging at the table reuses the rules engine and the grading the app already has.
 
+
+### Import details (#106)
+Choices made while building the importer (`crates/taful-app/src/hand_history.rs`, `import.rs`), not asked in the grill:
+- **What is read:** cash No Limit Hold'em, 2 to 9 players. Tournaments, other games, antes, straddles, dead or missing blinds and GG's Cash Drop are listed as not imported, with the reason; they never stop the rest of the file. A run-it-twice hand keeps its first board.
+- **Duplicates:** a hand is keyed by site + the site's hand id (`hands.source`, `hands.external_id`, unique). An import skips hands already stored, even deleted ones.
+- **Replay:** the hand is stored with its real stacks and sizes (1 bb = 100 chips). Opponents' cards are unknown unless shown; the replay keeps them face down.
+- **Coverage:** grading needs 6 players dealt in and hero 80–125 bb deep (the postflop opponent too). A real bet or raise maps to the tree's nearest size (chips added over the pot) within a factor of 1.6, so a 3 bb open counts as the chart's 2.5 bb and a 5 bb open, a limp or a missing raise size ends grading. The rest of the hand is stored ungraded with the reason (`hands.ended_reason = left-<reason>`), shown in hand review.
+- **Time:** the hand list shows when the hand was played (`hands.played_at`): PokerStars' Eastern Time, GG's times read as UTC.
+
+### Live logger details (#107)
+Choices made while building the logger (`crates/taful-app/src/live.rs`, `apps/desktop/src/screens/hand_log.rs`), not asked in the grill:
+- **Where:** "Registrar mão ao vivo" in hand review, next to the import. Setup: players dealt in (2–9), hero's position, blinds, every stack, hero's cards. Then each action in turn order and the board as streets come; "Desfazer" takes back the last entry (from the first action, back to the setup).
+- **Money, not bb:** blinds, stacks and bets are typed in the table's money, as counted at the table (`300`, `7,50`, `1.000`); a bet is its street total. The felt still shows bb. A typed raise a chip or two under the minimum counts as the minimum; at or above the stack it is all-in.
+- **Unknown cards:** opponents' cards are optional, asked for at showdown. Without them hero's result is left blank (`hands.hero_net` null); the grades do not depend on it.
+- **Stored like an import:** mode `logged`, `hands.source = live`, an id of start time + random, `played_at` = when the setup was confirmed. Same coverage rules and grading walk as the import (`import::Session`); mistakes become review items and leaks.

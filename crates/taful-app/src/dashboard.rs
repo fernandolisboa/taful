@@ -454,8 +454,8 @@ impl App {
 
     fn review_forecast(&mut self, now: Millis, today: Date, tz: &TimeZone) -> Result<Reviews> {
         let due_now = self.due_count()?;
-        let kinds = crate::review_session::PRESENTABLE;
         // The items the due count leaves out never come due either.
+        let kinds = self.presentable();
         let hold = self.postflop_hold();
         let mut forecast = [0u32; FORECAST_DAYS];
         let mut days = [Day::of(today); FORECAST_DAYS];
@@ -644,7 +644,9 @@ impl App {
             done: lessons().filter(|l| l.state == LessonState::Done).count(),
             total: lessons().count(),
             list: match view {
-                crate::lessons::ViewBy::Journey => journey.clone(),
+                crate::lessons::ViewBy::Journey | crate::lessons::ViewBy::Glossary => {
+                    journey.clone()
+                }
                 _ => self.lesson_list(view, locale)?,
             },
             levels: tree.iter().filter(|g| !g.is_soon()).cloned().collect(),

@@ -6,16 +6,23 @@ use taful_app::fmt;
 use taful_app::lessons::{LessonGroup, LessonList, TestState, ViewBy};
 use taful_app::model::LessonState;
 
+use crate::glossary_tab::{ChipLook, Look};
 use crate::screen::Screen;
 use crate::shell::Shell;
 use crate::study::{GearLook, on_test_click};
+use crate::text_input::InputLook;
+use crate::theme::alpha;
 use crate::widgets::{button, card, muted, progress, segment, segmented, title};
 
 impl Shell {
     /// How the lessons screen groups the catalog, as last picked.
     pub(crate) fn view_by(&mut self) -> ViewBy {
         if self.lesson.view_by.is_none() {
-            self.lesson.view_by = Some(self.app.lesson_view());
+            // Dev override (screenshots): TAFUL_LESSONS_VIEW=glossary.
+            let env = std::env::var("TAFUL_LESSONS_VIEW")
+                .ok()
+                .and_then(|id| ViewBy::from_id(&id));
+            self.lesson.view_by = Some(env.unwrap_or_else(|| self.app.lesson_view()));
         }
         self.lesson.view_by.unwrap_or_default()
     }
@@ -98,6 +105,13 @@ impl Shell {
             .child(div().flex_1())
             .child(gear);
         let mut col = div().flex().flex_col().gap(px(t.spacing.lg)).child(switch);
+        if list.view == ViewBy::Glossary {
+            let look = glossary_look(self);
+            let width = self.room_w;
+            return col
+                .child(self.glossary_tab(&look, width, cx))
+                .into_any_element();
+        }
         // Prova with nothing left to read: the test that opens what follows.
         if let (None, Some(level)) = (&next, &list.next_test) {
             col = col.child(
@@ -381,5 +395,74 @@ impl Shell {
             col = col.child(c);
         }
         col.into_any_element()
+    }
+}
+
+/// Classic's Glossário tab: the theme's cards, type and accent.
+fn glossary_look(shell: &Shell) -> Look {
+    let (t, p) = (&shell.ui.theme, shell.palette);
+    Look {
+        search: InputLook {
+            height: 38.,
+            radius: t.radii.md,
+            fill: p.surface,
+            ring: p.border,
+            ring_focus: p.accent,
+            icon: Some(("", p.text_muted)),
+            text: p.text,
+            placeholder: p.text_muted,
+            caret: p.accent,
+            selection: alpha(p.accent, 0.3),
+            text_size: t.text_size.md,
+            line_height: t.text_size.md * 1.4,
+            clear: Some((Default::default(), p.text_muted, p.text)),
+        },
+        count: |shell, text| muted(text, &shell.ui, &shell.palette),
+        letter: |shell, text| {
+            div()
+                .text_size(px(shell.ui.theme.text_size.lg))
+                .font_weight(FontWeight::BOLD)
+                .text_color(shell.palette.accent)
+                .child(text)
+        },
+        panel: |shell, content| {
+            let t = &shell.ui.theme;
+            card(&shell.ui, &shell.palette)
+                .py(px(t.spacing.sm))
+                .px(px(t.spacing.xl))
+                .child(content)
+        },
+        divider: p.border,
+        name: |shell, text| {
+            div()
+                .text_size(px(shell.ui.theme.text_size.md))
+                .font_weight(FontWeight::SEMIBOLD)
+                .child(text)
+        },
+        definition: |shell, text| {
+            div()
+                .text_size(px(shell.ui.theme.text_size.md))
+                .text_color(shell.palette.text_muted)
+                .child(text)
+        },
+        taught: |shell, text| {
+            div()
+                .text_size(px(shell.ui.theme.text_size.sm))
+                .text_color(shell.palette.text_muted)
+                .child(text)
+        },
+        chip: ChipLook {
+            radius: t.radii.pill,
+            ring: p.border,
+            fill: p.surface_raised,
+            fill_hot: p.background,
+            text: p.text,
+            locked: p.text_muted,
+            done: p.accent,
+            text_size: t.text_size.sm,
+            height: 26.,
+        },
+        gap: t.spacing.lg,
+        row_pad: t.spacing.md,
     }
 }

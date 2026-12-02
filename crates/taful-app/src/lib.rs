@@ -24,6 +24,8 @@
 //! - [`next_step`]: the one thing every style's Home suggests doing now
 //!   (D27).
 //! - [`logo`]: the Taful mark as geometry, for icons painted in code (D20).
+//! - [`hand_history`] and [`import`]: hands imported from PokerStars and GG
+//!   hand histories, replayed and graded like full hands (D31).
 
 pub mod appearance;
 pub mod bots;
@@ -35,11 +37,14 @@ pub mod fmt;
 pub mod glossary;
 pub mod guided;
 pub mod hand;
+pub mod hand_history;
 pub mod i18n;
+pub mod import;
 pub mod insight;
 pub mod layout;
 pub mod layout_edit;
 pub mod lessons;
+pub mod live;
 pub mod logo;
 pub mod mixed;
 pub mod model;
@@ -55,6 +60,7 @@ pub mod services;
 pub mod story;
 pub mod style;
 pub mod template;
+pub mod textures;
 pub mod theme;
 pub mod today;
 pub mod training;

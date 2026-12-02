@@ -139,6 +139,22 @@ pub fn steps(screen: Screen) -> &'static [Step] {
                 ]
             }
         }
+        Screen::Textures => {
+            const {
+                &[
+                    step(
+                        "textures_spots",
+                        "tour-textures-spots-title",
+                        "tour-textures-spots-body",
+                    ),
+                    step(
+                        "textures_card",
+                        "tour-textures-card-title",
+                        "tour-textures-card-body",
+                    ),
+                ]
+            }
+        }
         Screen::Review => {
             const {
                 &[step(

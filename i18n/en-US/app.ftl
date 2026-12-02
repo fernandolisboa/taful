@@ -20,6 +20,7 @@ nav-hand-review = Hand review
 nav-trainers = Drills
 nav-calc = Mental math
 nav-ranges = Preflop ranges
+nav-textures = Flop textures
 nav-review = Review session
 nav-settings = Settings
 
@@ -33,6 +34,7 @@ screen-hand-review-body = Every decision of a hand with its grade, and a step-by
 screen-trainers-body = Short drills, 2 to 5 minutes each. Every mistake comes back as a review.
 screen-calc-body = Timed pot-odds, equity and combo exercises, with the exact calculation next to the shortcut.
 screen-ranges-body = Paint the hands you play in this spot. Click and drag.
+screen-textures-body = Read the flop and say whom it favors, then guess how often and how big the solver bets.
 screen-review-body = Your spaced-repetition queue: spots you misplayed, missed quiz questions and slow or wrong calc answers, in one session.
 screen-settings-body = Language, appearance, study, your data and updates, each in its own tab.
 screen-coming-in = Coming in { $milestone }.

@@ -29,6 +29,7 @@ use gpui::{Context, KeyDownEvent, Window};
 use crate::screen::Screen;
 use crate::screens::table::Mode;
 use crate::shell::Shell;
+use taful_app::lessons::ViewBy;
 
 /// Offered in settings.
 pub const READY: bool = true;
@@ -152,7 +153,8 @@ pub fn key(
     }
     let to = match (shell.screen, ks.key.as_str()) {
         (Screen::Home, "enter") => Go::NextStep,
-        (Screen::SkillTree, "enter") => Go::NextLesson,
+        // The Glossário tab shows no next lesson to open.
+        (Screen::SkillTree, "enter") if shell.view_by() != ViewBy::Glossary => Go::NextLesson,
         (Screen::Home, "r") => Go::Screen(Screen::Review),
         (Screen::Home, k) => match HOME_KEYS.iter().find(|(key, _)| *key == k) {
             Some((_, to)) => *to,

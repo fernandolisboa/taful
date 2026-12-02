@@ -9,6 +9,7 @@ use super::pal::Pal;
 use crate::Ui;
 use crate::screen::Screen;
 use crate::shell::{CONTENT_MAX_WIDTH, Shell};
+use taful_app::lessons::ViewBy;
 
 /// The rail's width and the status bar's height.
 pub const RAIL: f32 = 76.;
@@ -215,6 +216,11 @@ fn bar(
     let today = shell.cockpit.today();
     let crumb = match shell.screen {
         Screen::Home => today.as_ref().map(|t| date(ui, t.day)),
+        // The Glossário tab counts terms, not levels and lessons.
+        Screen::SkillTree if shell.lesson.view_by == Some(ViewBy::Glossary) => Some(i18n.tr_args(
+            "tree-glossary-count",
+            &[("count", ui.glossary.terms().len().into())],
+        )),
         Screen::SkillTree => shell.cockpit.lessons().map(|l| {
             i18n.tr_args(
                 "cockpit-lessons-crumb",

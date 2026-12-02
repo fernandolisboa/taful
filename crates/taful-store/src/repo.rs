@@ -337,7 +337,8 @@ impl Store {
 #[derive(Debug, Clone, PartialEq)]
 pub struct ReviewItem {
     pub id: String,
-    /// `spot_template`, `calc_exercise`, `lesson_quiz` or `range_hand`.
+    /// `spot_template`, `calc_exercise`, `lesson_quiz`, `texture_drill` or
+    /// `range_hand`.
     pub kind: String,
     pub key: String,
     pub content_version: Option<u32>,
@@ -609,7 +610,7 @@ impl Store {
 /// A played or simulated hand (spot mode or full hand).
 #[derive(Debug, Clone, PartialEq)]
 pub struct NewHand<'a> {
-    /// `spot` or `full_hand`.
+    /// `spot`, `full_hand` or `imported`.
     pub mode: &'a str,
     pub config_key: &'a str,
     pub config_toml: &'a str,
@@ -671,6 +672,11 @@ pub struct HandRow {
     pub replay: Option<Value>,
     /// Who sat at the table (JSON array, see [`NewHand::bot_ids`]).
     pub bot_ids: Value,
+    /// Where an imported hand came from (`pokerstars`, `gg`); `None` for
+    /// a hand played in the app.
+    pub source: Option<String>,
+    /// When the site says an imported hand was played.
+    pub played_at: Option<Millis>,
 }
 
 /// A stored decision.
@@ -713,7 +719,7 @@ pub struct BucketStats {
 }
 
 const HAND_COLS: &str = "id, created_at, mode, config_key, config_toml, seed, hero_seat, \
-    ended_reason, total_ev_loss, hero_net, replay, bot_ids";
+    ended_reason, total_ev_loss, hero_net, replay, bot_ids, source, played_at";
 
 fn hand_row(r: &Row<'_>) -> rusqlite::Result<HandRow> {
     let replay: Option<String> = r.get(10)?;
@@ -730,6 +736,8 @@ fn hand_row(r: &Row<'_>) -> rusqlite::Result<HandRow> {
         hero_net: r.get(9)?,
         replay: replay.and_then(|s| serde_json::from_str(&s).ok()),
         bot_ids: serde_json::from_str(&r.get::<_, String>(11)?).unwrap_or(Value::Null),
+        source: r.get(12)?,
+        played_at: r.get(13)?,
     })
 }
 
@@ -844,14 +852,57 @@ impl Store {
         Ok(id)
     }
 
-    /// The latest hands of `mode`, newest first.
-    pub fn recent_hands(&self, mode: &str, limit: u32) -> Result<Vec<HandRow>> {
+    /// The latest finished hands of any of `modes`, newest first (an
+    /// imported hand by when it was played).
+    pub fn recent_hands(&self, modes: &[&str], limit: u32) -> Result<Vec<HandRow>> {
+        let marks = vec!["?"; modes.len()].join(", ");
         let mut stmt = self.conn().prepare(&format!(
             "SELECT {HAND_COLS} FROM hands
-             WHERE deleted_at IS NULL AND mode = ?1 AND ended_reason IS NOT NULL
-             ORDER BY created_at DESC, id DESC LIMIT ?2"
+             WHERE deleted_at IS NULL AND mode IN ({marks}) AND ended_reason IS NOT NULL
+             ORDER BY coalesce(played_at, created_at) DESC, id DESC LIMIT {limit}"
         ))?;
-        let rows = stmt.query_map(params![mode, limit], hand_row)?;
+        let rows = stmt.query_map(rusqlite::params_from_iter(modes), hand_row)?;
+        Ok(rows.collect::<rusqlite::Result<_>>()?)
+    }
+
+    /// Marks a hand as imported from `source` (D31): its id there and when
+    /// it was played.
+    pub fn set_hand_source(
+        &self,
+        id: &str,
+        source: &str,
+        external_id: &str,
+        played_at: Option<Millis>,
+    ) -> Result<()> {
+        let now = self.now();
+        self.conn().execute(
+            "UPDATE hands SET source = ?1, external_id = ?2, played_at = ?3, updated_at = ?4
+             WHERE id = ?5",
+            params![source, external_id, played_at, now, id],
+        )?;
+        Ok(())
+    }
+
+    /// The stored hand imported from `source` with that id, if any (also a
+    /// deleted one: an import does not bring back a hand the user deleted).
+    pub fn hand_by_source(&self, source: &str, external_id: &str) -> Result<Option<String>> {
+        Ok(self
+            .conn()
+            .query_row(
+                "SELECT id FROM hands WHERE source = ?1 AND external_id = ?2",
+                params![source, external_id],
+                |r| r.get(0),
+            )
+            .optional()?)
+    }
+
+    /// `(source, external id)` of every imported hand.
+    pub fn imported_ids(&self) -> Result<Vec<(String, String)>> {
+        let mut stmt = self.conn().prepare(
+            "SELECT source, external_id FROM hands
+             WHERE source IS NOT NULL AND external_id IS NOT NULL",
+        )?;
+        let rows = stmt.query_map([], |r| Ok((r.get(0)?, r.get(1)?)))?;
         Ok(rows.collect::<rusqlite::Result<_>>()?)
     }
 
@@ -1315,11 +1366,11 @@ mod tests {
         s.insert_decision(&decision(Some(hid), "mistake", 1.25))
             .unwrap();
         assert!(
-            s.recent_hands("full_hand", 10).unwrap().is_empty(),
+            s.recent_hands(&["full_hand"], 10).unwrap().is_empty(),
             "unfinished"
         );
         s.finish_hand(&h, "settled", 1.25, Some(-3.0)).unwrap();
-        let hands = s.recent_hands("full_hand", 10).unwrap();
+        let hands = s.recent_hands(&["full_hand"], 10).unwrap();
         assert_eq!(hands.len(), 1);
         assert_eq!(hands[0].seed, u64::MAX);
         assert_eq!(hands[0].hero_net, Some(-3.0));

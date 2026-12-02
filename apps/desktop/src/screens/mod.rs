@@ -4,6 +4,7 @@
 
 pub mod calc;
 pub mod drills;
+pub mod hand_log;
 pub mod hand_review;
 pub mod home;
 pub mod lesson;
@@ -11,5 +12,6 @@ pub mod ranges;
 pub mod review;
 pub mod settings;
 pub mod table;
+pub mod textures;
 pub mod theme_editor;
 pub mod tree;

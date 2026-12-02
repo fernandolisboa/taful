@@ -1184,6 +1184,7 @@ impl TableScreen {
                 felt::SeatExtras {
                     tags: &[],
                     wins: wins.as_deref().unwrap_or(&[]),
+                    hidden: &[],
                 },
             ),
             actions,
@@ -1812,6 +1813,7 @@ impl TableScreen {
                 felt::SeatExtras {
                     tags: &felt::seat_tags(&self.ui, &h.seat_profiles),
                     wins: &wins,
+                    hidden: &[],
                 },
             ),
             actions,

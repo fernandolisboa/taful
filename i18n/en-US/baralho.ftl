@@ -74,6 +74,7 @@ baralho-track-locked = Opens as you finish what comes before
 
 baralho-lessons-body = Each level is a suit. A finished lesson turns face up; the closed ones open as you go.
 baralho-lessons-body-themes = Each theme is a suit. A finished lesson turns face up; the closed ones open as you go.
+baralho-lessons-body-glossary = Every poker term, with its definition and the lessons that teach it.
 baralho-lessons-total = of { $total } lessons
 baralho-lessons-count = { $done } of { $total }
 baralho-lessons-track-done = completed

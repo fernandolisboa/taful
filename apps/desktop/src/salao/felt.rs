@@ -503,7 +503,7 @@ fn draw_with(
     k: f32,
     extra: SeatExtras<'_>,
 ) -> Div {
-    let SeatExtras { tags, wins } = extra;
+    let SeatExtras { tags, wins, .. } = extra;
     let Show {
         reveal,
         hero_folded,
@@ -628,7 +628,7 @@ fn draw_with(
                     .children(cards.iter().enumerate().map(|(i, &card)| {
                         dealt(i, kit::playing_card(p, Some(card), CardSize::Lg, k))
                     }))
-            } else if reveal {
+            } else if reveal && !extra.is_hidden(seat) {
                 row.gap(px(2. * k)).children(
                     cards.iter().enumerate().map(|(i, &card)| {
                         dealt(i, kit::playing_card(p, Some(card), CardSize::Sm, k))

@@ -164,11 +164,17 @@ cargo run --release -p taful-profile-stats -- tune --library <out>        # sear
 - **A new theme:** add `content/themes/<id>.json` (schema 2, every token), list it in `taful_app::theme::BUILTIN_THEMES`, and add `theme-<id>` to both `settings.ftl`. Tests check AA contrast for every text pair (including the grade colors), no red, and distinct grade colors. A new token bumps `theme::SCHEMA_VERSION` and adds a step to `Theme::from_json` that fills it for older files.
 - **A new layout preset:** add `content/layouts/<id>.json` (48 × 27 grid, all four panels), list it in `taful_app::layout::BUILTIN_LAYOUTS`, and add `layout-<id>` to both `settings.ftl`. A new panel id goes in `layout::PanelId` and gets a place in every preset; older saved layouts pick it up from the default preset.
 - **Slow work in the UI:** anything that can solve a river or read a library file runs on `cx.background_executor()`; see `TableScreen::run` and `Shell::review_step`. A type that crosses that boundary is added to the `thread_safety` test in `taful-app`.
+- **Text fields:** GPUI has none; `apps/desktop/src/text_input.rs` is a one-line field (from GPUI's `input` example) that takes text through the platform input handler, so dead keys and IME work. Its editing keys are bound in `text_input::bind_keys`. While it has the keyboard, the shell's `on_key` steps aside (see `Shell::glossary_typing`) so screen shortcuts do not fire.
+- **Glossário tab (D28):** a third "Ver por" view (`ViewBy::Glossary`). `App::glossary_entries` lists every term with the lessons whose `glossary` names it; `glossary::Entry::matches` is the search (every word, in name or definition, ignoring case and accents). The layout is shared (`apps/desktop/src/glossary_tab.rs`) and each style dresses it with a `glossary_look`. `TAFUL_LESSONS_VIEW=glossary` opens the lessons screen on the tab (screenshots).
 - **A new placeholder function:** add it to `FUNCTIONS` and `eval` in `crates/taful-content/src/expr.rs`; it must be a pure call into `taful-core`.
 
 ## Running the desktop on Linux (unsupported, for screenshots)
 
 gpui 0.2.2 fails on Linux because `xattr` 0.2.3 uses `ENOATTR`. A local copy of the crate with `ENOATTR` → `ENODATA` in `src/sys/mod.rs`, wired in through `--config 'patch.crates-io.xattr.path="…"'`, builds it. Never commit that patch or the `Cargo.lock` it produces. Running under Xvfb needs `libxkbcommon-x11-dev`, `mesa-vulkan-drivers` and `libvulkan1`, and the first frame needs a mouse move (`xdotool mousemove`).
+
+## Hand import and live logger (D31)
+
+`TAFUL_HAND_LOG=<stage>` opens hand review's live logger on a sample hand at 1/2 (hero opens the button with QdJd, the small blind 3-bets, hero calls, the test library's flop): `setup`, `preflop`, `flop`, `turn`, `end`, `saved` (graded and opened in hand review), or `nine` (a 9-handed table). Pair it with `TAFUL_SCREEN=hand-review` and `TAFUL_LIBRARY_DIR=crates/taful-app/tests/fixtures/postflop`.
 
 ## Guided hands (D26)
 

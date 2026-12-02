@@ -16,7 +16,9 @@ pub const MIGRATIONS: &[&str] = &[
     include_str!("migrations/0003_opponent_profiles.sql"),
     include_str!("migrations/0004_dealt_flops.sql"),
     include_str!("migrations/0005_guided_hands.sql"),
-    include_str!("migrations/0006_range_hands.sql"),
+    include_str!("migrations/0006_imported_hands.sql"),
+    include_str!("migrations/0007_texture_drills.sql"),
+    include_str!("migrations/0008_range_hands.sql"),
 ];
 
 /// The schema version this binary writes.
@@ -31,47 +33,20 @@ pub(crate) fn migrate(conn: &mut Connection) -> Result<()> {
     migrate_to(conn, SCHEMA_VERSION)
 }
 
-/// Foreign keys are off while the migrations run, so a migration can
-/// rebuild a table other tables point at (SQLite cannot change a column or
-/// CHECK in place); each migration must still leave every reference intact,
-/// which is checked before it commits.
 pub(crate) fn migrate_to(conn: &mut Connection, target: u32) -> Result<()> {
     let from = version(conn)?;
-    if from >= target {
-        return Ok(());
+    for (i, sql) in MIGRATIONS
+        .iter()
+        .enumerate()
+        .take(target as usize)
+        .skip(from as usize)
+    {
+        let tx = conn.transaction()?;
+        tx.execute_batch(sql)?;
+        tx.pragma_update(None, "user_version", i as u32 + 1)?;
+        tx.commit()?;
     }
-    let fk: bool = conn.pragma_query_value(None, "foreign_keys", |r| r.get(0))?;
-    conn.pragma_update(None, "foreign_keys", "OFF")?;
-    let run = |conn: &mut Connection| -> Result<()> {
-        for (i, sql) in MIGRATIONS
-            .iter()
-            .enumerate()
-            .take(target as usize)
-            .skip(from as usize)
-        {
-            let tx = conn.transaction()?;
-            tx.execute_batch(sql)?;
-            let broken: u32 =
-                tx.query_row("SELECT count(*) FROM pragma_foreign_key_check", [], |r| {
-                    r.get(0)
-                })?;
-            if broken > 0 {
-                return Err(rusqlite::Error::SqliteFailure(
-                    rusqlite::ffi::Error::new(rusqlite::ffi::SQLITE_CONSTRAINT_FOREIGNKEY),
-                    Some(format!("migration {} broke {broken} references", i + 1)),
-                )
-                .into());
-            }
-            tx.pragma_update(None, "user_version", i as u32 + 1)?;
-            tx.commit()?;
-        }
-        Ok(())
-    };
-    let result = run(conn);
-    if fk {
-        conn.pragma_update(None, "foreign_keys", "ON")?;
-    }
-    result
+    Ok(())
 }
 
 /// Whether a database has the tables of the first migration (guards imports
@@ -180,48 +155,6 @@ mod tests {
         assert_eq!(version(&fresh).unwrap(), SCHEMA_VERSION);
     }
 
-    /// 0006 (#103): the rebuilt review items keep their rows and their log,
-    /// and take the new kind; foreign keys are back on afterwards.
-    #[test]
-    fn range_hand_migration_keeps_items_and_log() {
-        let mut conn = Connection::open_in_memory().unwrap();
-        conn.pragma_update(None, "foreign_keys", "ON").unwrap();
-        migrate_to(&mut conn, 5).unwrap();
-        conn.execute_batch(
-            "INSERT INTO review_items (id, created_at, updated_at, kind, item_key, due, reps,
-                 lapses, stability)
-             VALUES ('a', 1, 2, 'calc_exercise', 'mdf/bet_50', 9, 3, 1, 4.5);
-             INSERT INTO review_log (id, created_at, updated_at, item_id, reviewed_at, rating,
-                 elapsed_days)
-             VALUES ('l', 1, 1, 'a', 5, 'good', 1.0);",
-        )
-        .unwrap();
-        migrate(&mut conn).unwrap();
-        let fk: bool = conn
-            .pragma_query_value(None, "foreign_keys", |r| r.get(0))
-            .unwrap();
-        assert!(fk);
-        let row: (String, i64, u32, f64) = conn
-            .query_row(
-                "SELECT item_key, due, reps, stability FROM review_items WHERE id = 'a'",
-                [],
-                |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?)),
-            )
-            .unwrap();
-        assert_eq!(row, ("mdf/bet_50".into(), 9, 3, 4.5));
-        conn.execute(
-            "INSERT INTO review_items (id, created_at, updated_at, kind, item_key, due)
-             VALUES ('b', 1, 1, 'range_hand', 'k|AA', 0)",
-            [],
-        )
-        .unwrap();
-        // The log still points at its item: deleting the item is refused.
-        assert!(
-            conn.execute("DELETE FROM review_items WHERE id = 'a'", [])
-                .is_err()
-        );
-    }
-
     /// 0003 (#26): v1 spot-template keys become v2 reference keys, in review
     /// items and in decisions (template and node keys), and old decisions
     /// are against the reference. Other rows are left alone.
@@ -277,5 +210,141 @@ mod tests {
             )
         );
         assert_eq!(decision("y"), ("n".into(), None, None));
+    }
+
+    /// 0008 (#103): the rebuilt review items keep their rows and their log,
+    /// take the new kind, and the log still points at its items.
+    #[test]
+    fn range_hand_migration_keeps_items_and_log() {
+        let mut conn = Connection::open_in_memory().unwrap();
+        conn.pragma_update(None, "foreign_keys", "ON").unwrap();
+        migrate_to(&mut conn, 7).unwrap();
+        conn.execute_batch(
+            "INSERT INTO review_items (id, created_at, updated_at, kind, item_key, due, reps,
+                 lapses, stability)
+             VALUES ('a', 1, 2, 'texture_drill', 'k', 9, 3, 1, 4.5);
+             INSERT INTO review_log (id, created_at, updated_at, item_id, reviewed_at, rating,
+                 elapsed_days)
+             VALUES ('l', 1, 1, 'a', 5, 'good', 1.0);",
+        )
+        .unwrap();
+        migrate(&mut conn).unwrap();
+        let row: (String, i64, u32, f64) = conn
+            .query_row(
+                "SELECT item_key, due, reps, stability FROM review_items WHERE id = 'a'",
+                [],
+                |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?)),
+            )
+            .unwrap();
+        assert_eq!(row, ("k".into(), 9, 3, 4.5));
+        conn.execute(
+            "INSERT INTO review_items (id, created_at, updated_at, kind, item_key, due)
+             VALUES ('b', 1, 1, 'range_hand', 'k|AA', 0)",
+            [],
+        )
+        .unwrap();
+        // The log still points at its item: deleting the item is refused.
+        assert!(
+            conn.execute("DELETE FROM review_items WHERE id = 'a'", [])
+                .is_err()
+        );
+    }
+
+    /// 0007 (D30): the rebuild keeps every item and log row, keeps the log's
+    /// reference to the items (foreign keys on, as the store runs), and
+    /// accepts `texture_drill` items.
+    #[test]
+    fn texture_migration_keeps_reviews() {
+        let mut conn = Connection::open_in_memory().unwrap();
+        conn.pragma_update(None, "foreign_keys", "ON").unwrap();
+        migrate_to(&mut conn, 6).unwrap();
+        assert!(
+            conn.execute(
+                "INSERT INTO review_items (id, created_at, updated_at, kind, item_key, due)
+                 VALUES ('t', 1, 1, 'texture_drill', 'k', 0)",
+                [],
+            )
+            .is_err(),
+            "the old CHECK refuses the kind"
+        );
+        conn.execute_batch(
+            "INSERT INTO review_items (id, created_at, updated_at, deleted_at, kind, item_key,
+                 content_version, stability, difficulty, due, last_review, reps, lapses)
+             VALUES ('a', 1, 2, NULL, 'lesson_quiz', 'q/1', 3, 1.5, 4.5, 99, 50, 2, 1),
+                    ('b', 1, 1, 7, 'calc_exercise', 'mdf/bet_50', NULL, NULL, NULL, 0, NULL,
+                     0, 0);
+             INSERT INTO review_log (id, created_at, updated_at, item_id, reviewed_at, rating,
+                 elapsed_days, source_kind, source_id)
+             VALUES ('l', 1, 1, 'a', 50, 'good', 1.25, 'quiz_attempt', 'qa');",
+        )
+        .unwrap();
+        migrate(&mut conn).unwrap();
+        let item: (String, Option<u32>, f64, i64, u32, Option<i64>) = conn
+            .query_row(
+                "SELECT item_key, content_version, stability, due, lapses, deleted_at
+                 FROM review_items WHERE id = 'a'",
+                [],
+                |r| {
+                    Ok((
+                        r.get(0)?,
+                        r.get(1)?,
+                        r.get(2)?,
+                        r.get(3)?,
+                        r.get(4)?,
+                        r.get(5)?,
+                    ))
+                },
+            )
+            .unwrap();
+        assert_eq!(item, ("q/1".into(), Some(3), 1.5, 99, 1, None));
+        let deleted: Option<i64> = conn
+            .query_row(
+                "SELECT deleted_at FROM review_items WHERE id = 'b'",
+                [],
+                |r| r.get(0),
+            )
+            .unwrap();
+        assert_eq!(deleted, Some(7));
+        let log: (String, f64, String) = conn
+            .query_row(
+                "SELECT item_id, elapsed_days, source_id FROM review_log WHERE id = 'l'",
+                [],
+                |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)),
+            )
+            .unwrap();
+        assert_eq!(log, ("a".into(), 1.25, "qa".into()));
+        conn.execute(
+            "INSERT INTO review_items (id, created_at, updated_at, kind, item_key, due)
+             VALUES ('t', 1, 1, 'texture_drill', 'k', 0)",
+            [],
+        )
+        .unwrap();
+        // The log still points at the items table.
+        assert!(
+            conn.execute(
+                "INSERT INTO review_log (id, created_at, updated_at, item_id, reviewed_at,
+                     rating, elapsed_days)
+                 VALUES ('m', 1, 1, 'nope', 1, 'good', 0)",
+                [],
+            )
+            .is_err()
+        );
+        let fk: Vec<String> = conn
+            .prepare("SELECT \"table\" FROM pragma_foreign_key_list('review_log')")
+            .unwrap()
+            .query_map([], |r| r.get(0))
+            .unwrap()
+            .collect::<Result<_, _>>()
+            .unwrap();
+        assert_eq!(fk, ["review_items"]);
+        let indexes: u32 = conn
+            .query_row(
+                "SELECT count(*) FROM sqlite_master WHERE type = 'index'
+                 AND name IN ('review_items_due', 'review_log_item')",
+                [],
+                |r| r.get(0),
+            )
+            .unwrap();
+        assert_eq!(indexes, 2);
     }
 }
