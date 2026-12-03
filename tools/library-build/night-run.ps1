@@ -8,12 +8,13 @@
   starts the build in the background and a hidden watchdog that
     - kills the build if it uses more than -KillGb of memory, and
     - creates <Out>\PAUSE at -PauseAt (the build finishes the flop it is on,
-      then waits; nothing is lost).
+      then the watchdog ends it; nothing is lost).
   Both run detached, so closing this window or the Claude app does not stop
   them. Finished flops are never redone: the build skips existing files.
 
   -Status  shows whether it is running or paused and how many flops are done.
-  -Pause   creates PAUSE now (finishes the current flop, then waits).
+  -Pause   creates PAUSE now (finishes the current flop, then the watchdog
+           ends the build).
   -Stop    kills the build and the watchdog now (loses only the current flop).
 
 .EXAMPLE
@@ -92,11 +93,19 @@ if ($Watch) {
         }
         if (-not $paused -and (Get-Date) -ge $at) {
             New-Item -ItemType File -Path $pauseFile -Force | Out-Null
-            Log "PAUSE created (the build finishes the current flop, then waits)"
+            Log "PAUSE created (the build finishes the current flop, then stops)"
             $paused = $true
         }
-        # Once paused and idle (finished its flop), the job is done.
-        if ($paused -and $gb -lt 2) { Log "watchdog: build paused and idle, exiting (peak $([math]::Round($peak, 2)) GB)"; break }
+        # A manual -Pause counts too.
+        if (-not $paused -and (Test-Path $pauseFile)) { Log "PAUSE found (manual pause)"; $paused = $true }
+        # Once paused and idle (finished its flop), end the build: it would
+        # otherwise sit waiting for PAUSE to go away, possibly for days.
+        # Nothing is lost; the next start resumes from the files on disk.
+        if ($paused -and $gb -lt 2) {
+            Stop-Process -Id $p.Id -Force
+            Log "watchdog: build paused and idle, stopped it (peak $([math]::Round($peak, 2)) GB)"
+            break
+        }
         Start-Sleep -Seconds 30
     }
     exit 0
@@ -131,7 +140,7 @@ if ($Status) {
 
 if ($Pause) {
     New-Item -ItemType File -Path $pauseFile -Force | Out-Null
-    "PAUSE created: the build finishes the current flop, then waits."
+    "PAUSE created: the build finishes the current flop, then the watchdog ends it."
     exit 0
 }
 
