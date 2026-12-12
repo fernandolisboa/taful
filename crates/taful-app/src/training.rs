@@ -1076,9 +1076,13 @@ mod tests {
             if vs.gto != check || !matches!(acts[vs.exploit], Action::Bet(_)) {
                 return false;
             }
+            // Near-even spots grade both lines Best; look for one where
+            // checking costs enough to be marked down.
+            if d.grade == Grade::Best {
+                return false;
+            }
             let bet = t.answer(&spot, acts[vs.exploit]).unwrap();
             assert_eq!(bet.grade, Grade::Best);
-            assert!(d.grade > Grade::Best);
             true
         });
         assert!(

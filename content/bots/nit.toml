@@ -14,7 +14,7 @@ threebet_mult = 0.439
 # tools/profile-stats/targets.toml (fold_to_cbet and aggression; the
 # others are set by hand).
 [postflop]
-fold_to_cbet = 0.65
+fold_to_cbet = 0.489
 fold_to_raise = 0.3
 bluff_value_shift = 0.4
 aggression = -0.468
