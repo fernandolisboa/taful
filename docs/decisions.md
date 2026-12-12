@@ -461,6 +461,11 @@ The only user today is the author, on his own PC. Signing certificates, hosting 
 - Flop numbers are estimates. The reference stores no rows for the seeded combos a loose bot adds (D15), so those combos keep the strategy the old build stored: about a third of station and maniac flop decisions. Estimates: fold to c-bet / AF nit 60.0/2.00, tag 44.6/3.00, station 22.1/0.80, maniac 26.9/5.00.
 - Before: station PFR was 20.4 (pfr_mult 1.3 made it a loose opener) and maniac flop AF was 8.8.
 
+### Check on the re-solve (2026-12-11, `taful-library-out-v5`, 245 files)
+- Preflop and flop AF are in band for all four. Fold to c-bet missed for three: nit 72.6, station 6.7, maniac 18.7 (tag 44.5 in band). The estimate missed because the seeded combos' strategy also moves when the library is re-solved; `tune` keeps it fixed (39% of station and 51% of maniac decisions) and overshoots the free ones.
+- New `fold_to_cbet` (only knob changed): nit 0.65 → 0.489, station −0.853 → −0.517, maniac −0.622 → −0.434, from v5's stored strategies (the knob scales the whole range's fold, or the nit's defence, per decision; on the tag, whose combos are almost all free, the same scaling predicted 60.8 vs a measured 60.4). Predicted fold to c-bet ≈ 60 / 22 / 28; AF ≈ 1.9 / 0.9 / 5.0 (estimated).
+- Next: re-solve the 245 into `taful-library-out-v6` and measure again.
+
 ### Implications
 - The 245 are re-solved with the new profiles into a fresh folder. Afterwards `profile-stats postflop --stored` measures the flop numbers exactly. A stat outside its band means one more tune and re-solve before the library grows.
 - The profiles are frozen once that check passes (#31 acceptance).
