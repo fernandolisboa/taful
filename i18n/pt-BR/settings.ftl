@@ -56,6 +56,7 @@ settings-layout-body = Onde a tela da mesa coloca os painéis. A mesa cresce par
 layout-default = Painel à direita
 layout-panel-left = Painel à esquerda
 layout-wide-panel = Painel largo
+layout-cockpit = Padrão
 settings-layout-save = Salvar uma cópia
 settings-layout-reset = Voltar ao padrão
 settings-layout-delete = Excluir esta cópia

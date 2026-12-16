@@ -427,7 +427,7 @@ fn view(shell: &mut Shell, pal: &Pal, window: &mut Window, cx: &mut Context<Shel
                 .top_0()
                 .left_0()
                 .size_full()
-                .child(kit::dots(pal)),
+                .child(kit::dots(pal.dot)),
         )
         .child(content)
 }

@@ -216,3 +216,4 @@ cockpit-hand-offsuit-ace = ás offsuit
 cockpit-hand-offsuit-broadways = broadways offsuit
 cockpit-hand-offsuit-connectors = conectores offsuit
 cockpit-hand-offsuit = offsuit
+cockpit-layout-hint = Arraste um painel pelo cabeçalho · arraste o canto para redimensionar

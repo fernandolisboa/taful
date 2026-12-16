@@ -96,6 +96,8 @@ pub struct TableScreen {
     pub(crate) editing: Option<edit::Editing>,
     /// Grid cell size of the last frame, in pixels (edit-mode drags).
     pub(crate) cell: f32,
+    /// A cell's height where the grid's cells are not square (Cockpit).
+    pub(crate) cell_y: Option<f32>,
     /// The room the next frame's grid has, in pixels, when a style other
     /// than Classic draws the grid inside its own chrome (taken by
     /// [`Self::render_classic`]).
@@ -246,6 +248,7 @@ impl TableScreen {
     pub fn set_layout(&mut self, layout: Layout) {
         self.layout = layout;
         self.editing = None;
+        self.cell_y = None;
     }
 
     pub fn new(
@@ -279,6 +282,7 @@ impl TableScreen {
             layout,
             editing: None,
             cell: MIN_CELL,
+            cell_y: None,
             grid_room: None,
             controls_h: Rc::default(),
             busy: None,
@@ -2232,6 +2236,8 @@ impl TableScreen {
                             .children(panel),
                     )
                 }
+                // Cockpit's panels: not in the layouts this screen draws.
+                PanelId::Line | PanelId::Evaluation | PanelId::Range => continue,
             };
             // The controls anchor sits on their content (it can outgrow
             // its panel); the other panels anchor the whole panel.
@@ -2240,6 +2246,7 @@ impl TableScreen {
                 PanelId::Table => el.child(crate::tour::anchor("table_felt")),
                 PanelId::Actions => el.child(crate::tour::anchor("table_actions")),
                 PanelId::Explanation => el.child(crate::tour::anchor("table_explanation")),
+                PanelId::Line | PanelId::Evaluation | PanelId::Range => el,
             };
             let el: AnyElement = self.edit_chrome(id, el, cx);
             if self.dragged_panel() == Some(id) {

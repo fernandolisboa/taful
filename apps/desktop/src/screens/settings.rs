@@ -165,7 +165,9 @@ impl Shell {
         if let Err(e) = r {
             eprintln!("taful: saving the layout failed: {e}");
         }
-        let (_, layout) = self.app.active_layout();
+        let (_, layout) = self
+            .app
+            .active_layout(crate::style::layout_set(self.ui.style));
         self.table.update(cx, |t, cx| {
             t.set_layout(layout);
             cx.notify();
@@ -402,8 +404,10 @@ impl Shell {
                 );
             }
         }
-        let (active, layout) = self.app.active_layout();
-        let choices = self.app.layout_choices().unwrap_or_default();
+        // The layouts of the panels this style draws (D32).
+        let set = crate::style::layout_set(ui.style);
+        let (active, layout) = self.app.active_layout(set);
+        let choices = self.app.layout_choices(set).unwrap_or_default();
         let layout_chips: Vec<_> = choices
             .into_iter()
             .enumerate()
@@ -416,7 +420,7 @@ impl Shell {
                 let key = c.key.clone();
                 chip(("layout", i), label, c.key == active, &ui, &p).on_click(cx.listener(
                     move |this, _, _, cx| {
-                        let r = this.app.set_layout(&key).map(|_| ());
+                        let r = this.app.set_layout(set, &key).map(|_| ());
                         this.apply_layout(r, cx);
                         cx.notify();
                     },
@@ -441,7 +445,7 @@ impl Shell {
                     &p,
                 )
                 .on_click(cx.listener(move |this, _, _, cx| {
-                    let r = this.app.save_layout_copy(&copy_name).map(|_| ());
+                    let r = this.app.save_layout_copy(set, &copy_name).map(|_| ());
                     this.apply_layout(r, cx);
                     cx.notify();
                 })),
@@ -454,8 +458,8 @@ impl Shell {
                     &ui,
                     &p,
                 )
-                .on_click(cx.listener(|this, _, _, cx| {
-                    let r = this.app.reset_layout();
+                .on_click(cx.listener(move |this, _, _, cx| {
+                    let r = this.app.reset_layout(set);
                     this.apply_layout(r, cx);
                     cx.notify();
                 })),

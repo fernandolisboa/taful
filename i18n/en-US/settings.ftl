@@ -56,6 +56,7 @@ settings-layout-body = Where the table screen puts its panels. The table grows t
 layout-default = Panel on the right
 layout-panel-left = Panel on the left
 layout-wide-panel = Wide panel
+layout-cockpit = Default
 settings-layout-save = Save a copy
 settings-layout-reset = Back to default
 settings-layout-delete = Delete this copy

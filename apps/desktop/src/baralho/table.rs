@@ -82,6 +82,8 @@ fn mock_rect(id: PanelId) -> Rect {
         PanelId::Table => TABLE,
         PanelId::Actions => ACTIONS,
         PanelId::Explanation => RESULT,
+        // Cockpit's panels: not in this style's layouts.
+        PanelId::Line | PanelId::Evaluation | PanelId::Range => [0.; 4],
     };
     let s = scale();
     Rect {

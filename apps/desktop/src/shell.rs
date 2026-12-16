@@ -102,10 +102,11 @@ impl Shell {
         let focus = cx.focus_handle();
         let trainers = app.trainers().map_err(|e| e.to_string());
         // TAFUL_LAYOUT=<preset> (screenshots) beats the saved layout.
+        let set = crate::style::layout_set(ui.style);
         let layout = std::env::var("TAFUL_LAYOUT")
             .ok()
-            .and_then(|id| taful_app::layout::Layout::builtin(&id))
-            .unwrap_or_else(|| app.active_layout().1);
+            .and_then(|id| taful_app::layout::Layout::builtin_of(set, &id))
+            .unwrap_or_else(|| app.active_layout(set).1);
         crate::motion::set(crate::motion::Motion::from_setting(
             app.string_setting(taful_app::keys::UI_ANIMATIONS)
                 .as_deref(),
@@ -538,6 +539,9 @@ impl Shell {
         let locale = self.ui.i18n.locale();
         let ui = Ui::new(locale, self.app.theme(), style);
         self.set_ui(Rc::new(ui), window, cx);
+        // The table's panels follow the style's own layout (D32).
+        let (_, layout) = self.app.active_layout(crate::style::layout_set(style));
+        self.table.update(cx, |t, _| t.set_layout(layout));
         self.scroll_to_top();
     }
 

@@ -7,6 +7,7 @@
 
 pub use crate::classic::*;
 
+mod arrange;
 mod eval;
 mod felt;
 mod frame;
@@ -74,6 +75,9 @@ pub const FONTS: &[&[u8]] = &[
 
 /// The window's base font.
 pub const FONT_FAMILY: Option<&str> = Some(kit::SANS);
+
+/// Cockpit arranges its own panels (D32).
+pub const LAYOUT_SET: taful_app::layout::PanelSet = taful_app::layout::PanelSet::Cockpit;
 
 /// The size the screens were designed at.
 pub const WINDOW: Option<(f32, f32)> = Some((1600., 900.));

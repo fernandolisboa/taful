@@ -17,7 +17,8 @@
 //!   (preferred size of a new window), `FELT_SCALE` (the size of a table
 //!   that stands alone, against Classic's), `FELT_WIDTH` and `PANEL_WIDTH`
 //!   (the widths of that table and of the side panel beside it, so a narrow
-//!   window can draw the table smaller).
+//!   window can draw the table smaller), `LAYOUT_SET` (the panels the
+//!   table screen's layout places, D32).
 //! - State: `ShellState` and `TableState`, one slot each on the shell and
 //!   on the table screen, owned by the style.
 //! - Views: `frame` (chrome and content, under the tour and update
@@ -66,6 +67,12 @@ pub fn startup(saved: Style) -> Style {
         None if ready(saved) => saved,
         None => Style::default(),
     }
+}
+
+/// The panels the table screen's layout places in this style (D32): each
+/// set has its own presets, saved copies and active choice.
+pub fn layout_set(style: Style) -> taful_app::layout::PanelSet {
+    by_style!(style, LAYOUT_SET)
 }
 
 /// The window's base font family in this style (`None`: the system font).

@@ -76,12 +76,16 @@ layout-edit-cancel = Cancelar
 layout-edit-refused-overlap = Não cabe aí: cobriria o painel { $panel }.
 layout-edit-refused-grid = Não cabe aí: os painéis ficam dentro da grade.
 layout-edit-refused-empty = Um painel não pode ficar vazio.
+layout-edit-refused-small = Não dá para encolher mais: o painel { $panel } não fica menor que isto.
 layout-edit-refused-invalid = Essa mudança quebraria o layout.
 layout-edit-save-failed = Não foi possível salvar o layout. Suas alterações continuam aqui.
 layout-panel-controls = Controles
 layout-panel-table = Mesa
 layout-panel-actions = Ações
 layout-panel-explanation = Explicação
+layout-panel-line = Linha da mão
+layout-panel-evaluation = Avaliação
+layout-panel-range = Range
 
 ## Opponent profiles (spec §9). Names and one-line descriptions.
 table-opponent = Oponente

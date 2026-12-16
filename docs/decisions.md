@@ -831,3 +831,31 @@ Choices made while building the logger (`crates/taful-app/src/live.rs`, `apps/de
 - **Money, not bb:** blinds, stacks and bets are typed in the table's money, as counted at the table (`300`, `7,50`, `1.000`); a bet is its street total. The felt still shows bb. A typed raise a chip or two under the minimum counts as the minimum; at or above the stack it is all-in.
 - **Unknown cards:** opponents' cards are optional, asked for at showdown. Without them hero's result is left blank (`hands.hero_net` null); the grades do not depend on it.
 - **Stored like an import:** mode `logged`, `hands.source = live`, an id of start time + random, `played_at` = when the setup was confirmed. Same coverage rules and grading walk as the import (`import::Session`); mistakes become review items and leaks.
+
+---
+
+## D32 — Cockpit arranges its own panels
+
+**Date:** 2026-12-16 · **Ref:** D7, D19, issue #73, spec §15.3
+
+### Decision
+- **Its own layout.** Cockpit's table screen has a layout of its own: its presets, its saved copies and its active choice are separate from the layout Classic, Salão and Baralho share. Arranging one never moves the other.
+- **Four panels:** table (the felt with hero's actions under it), hand line, evaluation (the grade and every action's numbers) and range (the matrix with the numbers beside it). The design already heads the evaluation and the range separately; the grade and the actions stay together because one reads as the summary of the other.
+- **Content follows its panel.** The evaluation and the range scale with their panel, as the felt already does, from 75% of the design's size up; the editor does not let a panel shrink below what it can show. The hand line keeps its text size and gets wider or taller.
+- **The default is the mockup.** A layout that places the panels like the built-in one is drawn by the design's own numbers, evaluation and range in one box as approved (D19). Only another arrangement, and the edit mode, put four panels on the grid.
+
+### Why
+Cockpit draws different panels from the other styles (it has a hand line, and its evaluation holds what Classic's explanation and more show), so one layout for every style would need a forced mapping and a move in one style would scramble another. A resizable panel with fixed content only gives empty space or scrolling; scaling uses a large monitor for a larger range and costs nothing at the default size.
+
+### Implications
+- `taful-app::layout`: a layout names its `set` (`classic` when absent, or `cockpit`); schema 3. Rules, presets (`content/layouts/cockpit.json`), saved copies and the active setting (`layout`, `layout.cockpit`) are per set. `LayoutEditor` takes a smallest size per panel from the screen and refuses a resize under it.
+- A style declares its set (`LAYOUT_SET`); Settings › Appearance lists the layouts of the active style's set.
+- Cockpit's grid (`apps/desktop/src/cockpit/arrange.rs`) is the same 48 × 27 cells stretched over the pane under the strip, with the design's gaps, so the cells are not square and the panels always fill the pane.
+- Below a 1280 px window Cockpit stacks its panels as before and the layout is not used; "Editar layout" is offered from that width up. A saved arrangement whose panels would be narrower than their smallest size in the current window also stacks; one that is too short scrolls down.
+- Hiding a panel is not offered (the layout rules already allow `visible: false` only for Classic's explanation).
+
+### As built (#73)
+- The edit mode is Cockpit's own drawing of the shared edit session (`screens/table_edit.rs`): the strip of pickers gives way to a bar (what to do or why a drop is refused, Cancel, Save as a copy), each panel becomes a dashed block with its name on the header (the drag handle) and an amber corner (resize), its content dimmed, and the backdrop's dots brighten. Esc cancels. Saving stores a copy named like Classic's ("Meu layout N") and makes it Cockpit's active layout.
+- Smallest sizes: table and hand line 560 px wide, the table as tall as its stage at the smallest scale plus header and action bar, the hand line 124 px; evaluation and range 75% of the design (the evaluation with room for three actions; more rows scroll inside the panel).
+- The mockups the three questions were asked with are in the project files under `cockpit-layout/`.
+
