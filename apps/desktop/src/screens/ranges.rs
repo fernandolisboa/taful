@@ -3,6 +3,8 @@
 //! drag), then grades it. The graded grid shows the chart over the user's
 //! paint: wrong plays outlined, misses dashed, mixed hands split on the
 //! diagonal (mockup `wave2/opcao-b-itens-no-menu.png`, its grid only).
+//! The hand-by-hand mode (#104) shares the screen and the spot: see
+//! [`super::range_hands`].
 
 use gpui::{
     AnyElement, Context, Div, FontWeight, MouseButton, MouseMoveEvent, Rgba, SharedString,
@@ -16,12 +18,12 @@ use crate::Ui;
 use crate::screen::Screen;
 use crate::shell::Shell;
 use crate::theme::{Palette, alpha};
-use crate::widgets::{button, card, eyebrow, figure, muted};
+use crate::widgets::{button, card, eyebrow, figure, muted, segment, segmented};
 
 /// The mocked layout: a 1080 px column, the grid card 592 px with 40 px
 /// cells and 2 px gaps, the result card the rest.
-const GRID_CARD_W: f32 = 592.;
-const GAP: f32 = 20.;
+pub(crate) const GRID_CARD_W: f32 = 592.;
+pub(crate) const GAP: f32 = 20.;
 const CELL_MAX: f32 = 40.;
 const CELL_MIN: f32 = 18.;
 const CELL_GAP: f32 = 2.;
@@ -29,13 +31,22 @@ const CELL_GAP: f32 = 2.;
 const CARD_PAD: f32 = 54.;
 /// The narrowest result card beside the grid, and the narrowest room
 /// that keeps the two cards side by side.
-const SIDE_MIN: f32 = 300.;
-const ROW_MIN: f32 = 760.;
+pub(crate) const SIDE_MIN: f32 = 300.;
+pub(crate) const ROW_MIN: f32 = 760.;
 /// Hands named after each legend line, at most.
 const LEGEND_HANDS: usize = 3;
 
+/// The range trainer's two modes (D29).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum RangesMode {
+    #[default]
+    Paint,
+    Hands,
+}
+
 /// The range trainer's state, kept while the user visits other screens.
 pub struct RangesView {
+    pub mode: RangesMode,
     pub spot: Option<RangeSpot>,
     pub painted: Grid<bool>,
     /// While the button is held: whether the drag paints or erases, and
@@ -50,11 +61,19 @@ pub struct RangesView {
     pub error_visit: usize,
     /// The last grading could not be stored.
     pub grade_failed: bool,
+    /// The hand-by-hand session on [`Self::spot`].
+    pub hands: super::range_hands::HandsView,
 }
 
 impl Default for RangesView {
     fn default() -> Self {
         RangesView {
+            // Dev override (screenshots): TAFUL_RANGES_MODE=hands.
+            mode: if std::env::var("TAFUL_RANGES_MODE").is_ok_and(|m| m == "hands") {
+                RangesMode::Hands
+            } else {
+                RangesMode::Paint
+            },
             spot: None,
             painted: [false; HandClass::COUNT],
             drag: None,
@@ -63,13 +82,14 @@ impl Default for RangesView {
             error: None,
             error_visit: 0,
             grade_failed: false,
+            hands: Default::default(),
         }
     }
 }
 
 impl Shell {
     /// A new spot, other than the current one.
-    fn ranges_next(&mut self) {
+    pub(crate) fn ranges_next(&mut self) {
         let avoid = self.ranges.spot.as_ref().map(|s| s.node);
         // Dev override (screenshots): TAFUL_RANGES_SPOT=<n> opens the n-th
         // spot of the chart's list the first time; `<n>g` also paints it
@@ -95,6 +115,16 @@ impl Shell {
             }
         }
         self.ranges_clear();
+        self.hands_restart();
+        // Dev override (screenshots): TAFUL_RANGES_HANDS=<n> answers the
+        // first n hands of the first session, every third one wrong.
+        if avoid.is_none()
+            && let Some(n) = std::env::var("TAFUL_RANGES_HANDS")
+                .ok()
+                .and_then(|n| n.parse::<usize>().ok())
+        {
+            self.hands_demo(n);
+        }
         if let Some(s) = self.ranges.spot.as_ref().filter(|_| demo) {
             self.ranges.painted = std::array::from_fn(|i| s.play[i] >= 0.5);
             for (r, c) in [(5, 2), (4, 1), (6, 0), (12, 12), (1, 9)] {
@@ -167,7 +197,42 @@ impl Shell {
             .hover(|s| s.opacity(0.8))
             .on_click(cx.listener(|this, _, window, cx| this.select(Screen::Trainers, window, cx)))
             .child(i18n.tr("ranges-back"));
-        let column = div().flex().flex_col().gap(px(t.spacing.lg)).child(back);
+        let mode = self.ranges.mode;
+        let tabs = segmented(&ui, &p).children(
+            [
+                (RangesMode::Paint, "ranges-mode-paint"),
+                (RangesMode::Hands, "ranges-mode-hands"),
+            ]
+            .map(|(m, key)| {
+                segment(
+                    ("ranges_mode", m as usize),
+                    i18n.tr(key),
+                    m == mode,
+                    &ui,
+                    &p,
+                )
+                .on_click(cx.listener(move |this, _, window, cx| {
+                    this.ranges_set_mode(m);
+                    window.focus(&this.focus);
+                    cx.notify();
+                }))
+            }),
+        );
+        let column = div().flex().flex_col().gap(px(t.spacing.lg)).child(
+            div()
+                .flex()
+                .flex_wrap()
+                .items_center()
+                .justify_between()
+                .gap(px(t.spacing.md))
+                .child(back)
+                .child(
+                    div()
+                        .relative()
+                        .child(crate::tour::anchor("ranges_modes"))
+                        .child(tabs),
+                ),
+        );
         // The first visit deals a spot (also when the app opens here); a
         // failed deal is tried again on the next visit.
         if self.ranges.spot.is_none() && self.ranges.error.is_none() {
@@ -185,14 +250,12 @@ impl Shell {
                 .into_any_element();
         };
 
-        let room = self.room_w;
-        let row = room >= ROW_MIN;
-        let grid_w = if row {
-            GRID_CARD_W.min(room - GAP - SIDE_MIN)
-        } else {
-            room.min(GRID_CARD_W)
-        };
-        let side_w = if row { room - GAP - grid_w } else { room };
+        let (row, grid_w, side_w) = columns(self.room_w);
+        if mode == RangesMode::Hands {
+            return column
+                .child(self.hands_body(&spot, row, grid_w, side_w, cx))
+                .into_any_element();
+        }
         let cell = cell_size(grid_w);
 
         let mode = spot.mode();
@@ -434,6 +497,19 @@ impl Shell {
     }
 }
 
+/// Whether the two cards sit side by side, and their widths, in a room
+/// `room` pixels wide.
+pub(crate) fn columns(room: f32) -> (bool, f32, f32) {
+    let row = room >= ROW_MIN;
+    let grid_w = if row {
+        GRID_CARD_W.min(room - GAP - SIDE_MIN)
+    } else {
+        room.min(GRID_CARD_W)
+    };
+    let side_w = if row { room - GAP - grid_w } else { room };
+    (row, grid_w, side_w)
+}
+
 /// A grid cell: row, column (see [`HandClass::from_grid_pos`]).
 pub type Cell = (usize, usize);
 
@@ -462,14 +538,14 @@ fn stroke(painted: &mut Grid<bool>, from: Cell, to: Cell, paint: bool) -> bool {
 }
 
 /// The grid's cell size for a card `w` pixels wide.
-fn cell_size(w: f32) -> f32 {
+pub(crate) fn cell_size(w: f32) -> f32 {
     ((w - CARD_PAD - 12. * CELL_GAP) / 13.)
         .clamp(CELL_MIN, CELL_MAX)
         .floor()
 }
 
 /// "CO · abre 2,5 bb · 100 bb", or the open hero faces.
-fn spot_label(s: &RangeSpot, ui: &Ui) -> SharedString {
+pub(crate) fn spot_label(s: &RangeSpot, ui: &Ui) -> SharedString {
     let loc = ui.i18n.locale();
     let bb = |x: f64| fmt::number_trim(x, 1, loc);
     let stack = bb(s.stack_bb);
@@ -496,7 +572,7 @@ fn spot_label(s: &RangeSpot, ui: &Ui) -> SharedString {
 }
 
 /// A cell (or a legend swatch) drawn for `look`, `size` pixels square.
-fn cell_box(look: Verdict, swatch: bool, size: f32, p: &Palette) -> Div {
+pub(crate) fn cell_box(look: Verdict, swatch: bool, size: f32, p: &Palette) -> Div {
     let blank = alpha(p.text, 0.05);
     let d = div()
         .relative()
@@ -545,7 +621,7 @@ fn transparent(p: &Palette) -> Rgba {
     alpha(p.text, 0.)
 }
 
-fn label_color(look: Verdict, p: &Palette) -> Rgba {
+pub(crate) fn label_color(look: Verdict, p: &Palette) -> Rgba {
     match look {
         Verdict::Played | Verdict::WrongPlay => p.on_accent,
         Verdict::Mixed => p.text,

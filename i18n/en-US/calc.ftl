@@ -124,6 +124,32 @@ ranges-reviews = { $count ->
 ranges-perfect = All right. No new reviews.
 ranges-grade-failed = The grade could not be saved. Try again.
 ranges-unavailable = The preflop chart could not be opened.
+## Range trainer, hand by hand (D29, #104).
+
+ranges-mode-paint = Paint the grid
+ranges-mode-hands = Hand by hand
+ranges-hand-prompt = What do you do with this hand?
+ranges-hand-failed = The next hand could not be dealt. Try restarting.
+ranges-session = Session
+ranges-session-right = { $right } of { $count } right so far
+ranges-timer = Time per hand
+ranges-timer-off = No clock
+ranges-timer-secs = { $secs } s
+ranges-hands-hint = Answer with the buttons or the key next to each one. If time runs out, the hand counts as a miss.
+ranges-restart = Restart
+ranges-again = New session
+ranges-hands-grid = The spot's chart. Outlined: the hands you missed.
+ranges-hands-score = { $right } of { $count } hands right
+ranges-hands-ev = Mean EV loss: { $amount } bb per hand
+ranges-hands-timeouts = { $count ->
+    [one] 1 hand not answered in time.
+   *[other] { $count } hands not answered in time.
+}
+ranges-hands-more = and { $count } more
+ranges-line-right = { $hand }: { $action } · { $grade }
+ranges-line-miss = { $hand }: { $action } · { $grade } · best { $best } (−{ $loss } bb)
+ranges-line-timeout = { $hand }: out of time · best { $best }
+
 ## Texture drills (D30)
 textures-intro = Dry or wet: wet is two points or more, adding suits (two-tone 1, monotone 2) and connection (connected 1, very connected 2), minus 1 on a paired flop. Advantage: whoever is 8 equity points ahead; when closer, whoever has 5 points more very strong hands (the best 10% on this flop).
 textures-no-library = Needs the solver library

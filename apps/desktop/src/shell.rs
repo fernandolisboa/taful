@@ -131,7 +131,7 @@ impl Shell {
                     if add_use && let Err(e) = shell.app.note_use(USE_STEP.as_millis() as i64) {
                         eprintln!("taful: backup failed: {e}");
                     }
-                    if shell.timer_running() {
+                    if shell.ranges_tick() || shell.timer_running() {
                         cx.notify();
                     }
                     shell.update_tick(cx);
@@ -363,6 +363,7 @@ impl Shell {
         match self.screen {
             Screen::Calc => self.calc.running(),
             Screen::Review => self.review.calc_running(),
+            Screen::Ranges => self.hands_timer_running(),
             _ => false,
         }
     }
@@ -377,6 +378,9 @@ impl Shell {
             if self.screen == Screen::Calc {
                 self.calc_leave();
             }
+            if self.screen == Screen::Ranges {
+                self.ranges_leave();
+            }
             self.screen = screen;
             crate::tour::clear_anchors();
             self.input.clear();
@@ -389,6 +393,9 @@ impl Shell {
             }
             if screen == Screen::Calc {
                 self.calc_enter();
+            }
+            if screen == Screen::Ranges && self.tour.is_none() {
+                self.ranges_enter();
             }
             if screen == Screen::Textures {
                 self.textures_enter();
@@ -479,6 +486,15 @@ impl Shell {
         if self.screen == Screen::Settings {
             // The theme editor's hex and name fields.
             self.theme_editor_key(ev, cx);
+            cx.notify();
+            return;
+        }
+        if self.screen == Screen::Ranges {
+            let ks = &ev.keystroke;
+            // A held key repeats: it would answer hand after hand.
+            if !ev.is_held && !(ks.modifiers.control || ks.modifiers.alt || ks.modifiers.platform) {
+                self.ranges_key(ks.key.as_str());
+            }
             cx.notify();
             return;
         }
@@ -672,6 +688,9 @@ impl Shell {
         if self.screen == Screen::Calc {
             self.calc_leave();
         }
+        if self.screen == Screen::Ranges {
+            self.ranges_leave();
+        }
     }
 
     pub(crate) fn tour_next(&mut self, cx: &mut Context<Self>) {
@@ -692,6 +711,9 @@ impl Shell {
         };
         if screen == Screen::Calc && self.screen == Screen::Calc {
             self.calc_enter();
+        }
+        if screen == Screen::Ranges && self.screen == Screen::Ranges {
+            self.ranges_enter();
         }
         self.tour_seen = crate::tour::with_seen(&self.tour_seen, screen);
         if let Err(e) = self

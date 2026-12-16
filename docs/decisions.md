@@ -774,6 +774,13 @@ Painting teaches the shape of a range; the fast mode drills it. One "Treinos" sc
 - Graded grid as mocked: the user's paint stays, a wrong play gets an orange outline (`grade_mistake`), a miss a dashed teal one (`grade_best`), a mixed hand is split on the diagonal; the side card lists the wrong hands.
 - Each wrong hand becomes a review item of the new kind `range_hand` (key `<spot template key>|<hand>`, migration 0006 rebuilds `review_items` for the new kind). The review deals that hand in that spot at the table and is graded like a spot review; a hand that already has an item and is painted right again is reviewed Good.
 
+### As built (#104: hand by hand)
+- A **Pintar a grade | Mão a mão** switch on the range trainer screen; both modes use the same spot ("Outro spot" changes it for both).
+- A session is 20 hands at the spot, dealt from hero's range there (by combos: a pair comes 6 times in 1,326, an offsuit hand 12), one at a time. The user answers with a button or its key (the Cockpit table's keys: F fold, C call, R the raise, A all-in, 1–6 for several sizes). A clock per hand: off, 3, 5 (default) or 10 s, saved (`ranges.hand_timer`); it pauses while the user is on another screen, in the other mode or in a tour.
+- Graded by EV loss like spot mode (`PreflopTrainer::grade`): **Best** or **Correct** is right; Inaccuracy or worse, or running out of time, is a miss. The last hand's grade, the best action and the EV lost show under the buttons.
+- The summary: the share of hands right, the mean EV lost per answered hand, the timeouts, the misses, and the spot's chart with each missed hand outlined.
+- Misses feed the paint mode's `range_hand` items (same key, so the two modes share one queue): a miss is reviewed with the grade's rating (a timeout = Again), created if new; a right answer reviews an item only when it is due. Decisions are not stored as spot decisions, so the drill does not move the Home's leaks (like the paint mode).
+
 ---
 
 ## D30 — Texture drills: read the flop, then guess the solver

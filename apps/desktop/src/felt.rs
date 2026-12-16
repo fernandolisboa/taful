@@ -58,6 +58,31 @@ pub fn action_label(ui: &Ui, state: &GameState, a: Action) -> String {
     }
 }
 
+/// The key shown on each action's button (Cockpit's table, the range
+/// trainer's hand by hand): F fold, C check or call, A all-in, R the one
+/// raise or 1–6 for several sizes.
+pub fn action_keys(actions: &[Action]) -> Vec<&'static str> {
+    const SIZES: [&str; 6] = ["1", "2", "3", "4", "5", "6"];
+    let sizes = actions
+        .iter()
+        .filter(|a| matches!(a, Action::Bet(_) | Action::Raise(_)))
+        .count();
+    let mut next = 0;
+    actions
+        .iter()
+        .map(|a| match a {
+            Action::Fold => "F",
+            Action::Check | Action::Call => "C",
+            Action::AllIn => "A",
+            Action::Bet(_) | Action::Raise(_) if sizes == 1 => "R",
+            Action::Bet(_) | Action::Raise(_) => {
+                next += 1;
+                SIZES.get(next - 1).copied().unwrap_or("")
+            }
+        })
+        .collect()
+}
+
 /// Short label for logs and the decision table (no table state needed).
 pub fn action_short(ui: &Ui, a: Action) -> String {
     let i18n = &ui.i18n;

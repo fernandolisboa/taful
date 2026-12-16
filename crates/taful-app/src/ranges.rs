@@ -16,7 +16,7 @@ use taful_solver::preflop::NodeId;
 
 use crate::preflop::{PreflopTrainer, SpotKind};
 use crate::review::{ItemKind, Source};
-use crate::template::{PREFLOP, SpotTemplate, short_config_key};
+use crate::template::SpotTemplate;
 use crate::{App, Error, Result};
 
 /// A hand played this often or less is a fold, this often or more a play;
@@ -235,15 +235,7 @@ impl App {
     pub fn grade_range(&mut self, spot: &RangeSpot, painted: &Grid<bool>) -> Result<RangeGrade> {
         let t = self.trainers()?;
         let grade = RangeGrade::grade(spot, painted);
-        let template = SpotTemplate {
-            config: short_config_key(t.preflop.config()),
-            spot: PREFLOP.into(),
-            line: t.preflop.chart().line(spot.node),
-            postflop: Vec::new(),
-            texture: None,
-            hero: spot.position,
-            opponent: None,
-        };
+        let template = crate::range_hands::range_template(&t.preflop, spot);
         let source_id = template.key();
         let source = Source {
             kind: "range_paint",
@@ -494,4 +486,6 @@ mod tests {
     }
 
     use taful_core::action::Line;
+
+    use crate::template::PREFLOP;
 }
