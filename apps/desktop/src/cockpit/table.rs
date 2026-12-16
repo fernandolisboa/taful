@@ -757,9 +757,14 @@ fn strip(
 
 /// In the strip's place while the layout is edited: what to do (or why a
 /// panel may not land where it is), cancel and save.
-fn edit_bar(screen: &TableScreen, pal: &Pal, cx: &mut Context<TableScreen>) -> Div {
+fn edit_bar(screen: &TableScreen, arranged: bool, pal: &Pal, cx: &mut Context<TableScreen>) -> Div {
     let i18n = &screen.ui.i18n;
     let warning = screen.edit_warning();
+    let hint = if arranged {
+        "cockpit-layout-hint"
+    } else {
+        "cockpit-layout-narrow"
+    };
     let color = if warning.is_some() {
         pal.grade(Grade::Mistake)
     } else {
@@ -800,7 +805,7 @@ fn edit_bar(screen: &TableScreen, pal: &Pal, cx: &mut Context<TableScreen>) -> D
                 .truncate()
                 .text_size(px(12.5))
                 .text_color(color)
-                .child(warning.unwrap_or_else(|| i18n.tr("cockpit-layout-hint"))),
+                .child(warning.unwrap_or_else(|| i18n.tr(hint))),
         )
         .child(
             btn(
@@ -1358,10 +1363,9 @@ pub fn table(
     let vp = crate::caption::viewport(window);
     let (pane_w, pane_h) = (f32::from(vp.width) - RAIL, f32::from(vp.height) - BAR);
     // From this width up the panels sit side by side and can be arranged.
+    // An edit session waits through a narrower window (the panels stack
+    // and the bar says to widen it); the draft is kept.
     let roomy = pane_w >= WIDE_PANE;
-    if !roomy && screen.is_editing() {
-        screen.cancel_edit(cx);
-    }
     let editing = screen.is_editing();
     let layout = screen.shown_layout();
     // An arrangement of the user's (or the one being edited) goes on the
@@ -1377,14 +1381,18 @@ pub fn table(
     };
     let around = panels_top + EDGE;
     let area_w = pane_w - 2. * EDGE;
-    let (need_w, need_h) = if custom {
+    // While editing, the room is what the layout needed before: a panel
+    // parked small does not stretch the grid under the cursor.
+    let (need_w, need_h) = if editing && custom {
+        arrange::needs(&screen.layout)
+    } else if custom {
         arrange::needs(&layout)
     } else {
         (0., 0.)
     };
     // An arrangement whose panels would be too narrow in this window
     // stacks them, as a small window does. While editing the panels stay
-    // on the grid: a resize keeps them at their smallest size or larger.
+    // on the grid, where they can be made larger.
     let arranged = custom && (editing || need_w <= area_w);
     let wide = roomy && (arranged || !custom);
     let (w, h) = if arranged {
@@ -1400,7 +1408,7 @@ pub fn table(
     };
     let grid = arranged.then(|| arrange::Grid::new(&layout, EDGE, panels_top, area_w, h - around));
     if let Some(grid) = &grid {
-        // Drags turn pixels into cells, and a resize stops at what the
+        // Drags turn pixels into cells, and the draft is saved at what the
         // panel can be drawn at in this window.
         screen.cell = grid.cell.0;
         screen.cell_y = Some(grid.cell.1);
@@ -1755,7 +1763,13 @@ pub fn table(
         }
     };
     if editing {
-        return pane.child(edit_bar(screen, &pal, cx)).into_any_element();
+        // Stacked in a narrow window, nothing under the bar takes a click.
+        return pane
+            .when(!arranged, |d| {
+                d.child(div().absolute().top_0().left_0().size_full().occlude())
+            })
+            .child(edit_bar(screen, arranged, &pal, cx))
+            .into_any_element();
     }
     pane.child(strip(screen, &trainers, roomy, &pal, &tp, cx))
         .children(scrim)
@@ -1769,6 +1783,19 @@ const _: () = assert!(TABLE_MIN_H < TABLE_NATURAL_H && MIN_PANE_W < WIDE_PANE);
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Only the built-in placement is drawn by the design's constants.
+    #[test]
+    fn a_copy_of_the_default_layout_is_drawn_as_designed() {
+        let layout = Layout::default_of(PanelSet::Cockpit);
+        assert!(placed_as_designed(&layout));
+        let mut copy = Layout::from_json(&layout.to_json()).unwrap();
+        copy.name = "Mine".into();
+        assert!(placed_as_designed(&copy));
+        let range = copy.panels.iter_mut().find(|p| p.id == "range").unwrap();
+        range.h -= 1;
+        assert!(!placed_as_designed(&copy));
+    }
 
     #[test]
     fn keys_follow_the_actions() {

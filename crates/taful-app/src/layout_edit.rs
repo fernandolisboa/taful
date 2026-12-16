@@ -9,8 +9,11 @@
 //! - A move snaps the panel's corner to the nearest whole cell, or, with
 //!   `snap: false` (Alt held), keeps it where it was let go, rounded to
 //!   [`crate::layout::FREE_STEP`].
-//! - A resize always snaps to whole cells, and is refused under a panel's
-//!   smallest size when the screen gave one ([`LayoutEditor::set_minimum`]).
+//! - A resize always snaps to whole cells. When the screen gave a panel a
+//!   smallest size ([`LayoutEditor::set_minimum`]) a resize may still go
+//!   under it, so a panel can be parked small while the others are moved
+//!   around; the draft is not saved until it is back at that size or
+//!   larger ([`LayoutEditor::too_small`]).
 //! - Nothing is stored while editing. [`App::save_edited_layout`] stores the
 //!   draft as a user copy (built-in presets stay read-only) after the same
 //!   parse-and-migrate step a saved copy goes through on load;
@@ -23,7 +26,8 @@ use crate::layout::{Layout, PanelId, Problem, quantize};
 pub enum Refusal {
     /// Zero width or height.
     Empty,
-    /// Smaller than what the panel shows can be drawn at.
+    /// Smaller than what the panel shows can be drawn at (the draft is not
+    /// saved like this).
     TooSmall(PanelId),
     /// Part of the panel would be outside the grid.
     LeavesGrid,
@@ -74,10 +78,9 @@ impl LayoutEditor {
         }
     }
 
-    /// Sets the smallest size `id` may be resized to, in cells. The screen
+    /// Sets the smallest size `id` may be saved at, in cells. The screen
     /// knows it (what a panel shows has a smallest size in pixels, and a
-    /// cell's size follows the window); a panel that is already smaller
-    /// stays as it is until it is resized.
+    /// cell's size follows the window). See [`Self::too_small`].
     pub fn set_minimum(&mut self, id: PanelId, w: u16, h: u16) {
         self.minimums.retain(|(p, _, _)| *p != id);
         self.minimums.push((id, w, h));
@@ -99,6 +102,18 @@ impl LayoutEditor {
     /// The layout from before editing.
     pub fn before(&self) -> &Layout {
         &self.before
+    }
+
+    /// The first panel the edit left under its smallest size, if any. Only
+    /// a side made smaller than it was before editing counts, so a layout
+    /// saved in a larger window can still be edited in a smaller one.
+    pub fn too_small(&self) -> Option<PanelId> {
+        self.minimums.iter().find_map(|&(id, min_w, min_h)| {
+            let (now, was) = (self.draft.panel(id)?, self.before.panel(id)?);
+            let small = |now: u16, was: u16, min: u16| now < min && now < was;
+            (now.visible && (small(now.w, was.w, min_w) || small(now.h, was.h, min_h)))
+                .then_some(id)
+        })
     }
 
     /// Whether any move or resize was accepted.
@@ -146,15 +161,7 @@ impl LayoutEditor {
         match self.draft.panel(id) {
             Some(p) => {
                 let (w, h) = (cells(w, p.x, grid.cols), cells(h, p.y, grid.rows));
-                let mut landing = self.check(id, p.x, p.y, w, h);
-                // Only a side that shrinks is held to the minimum, so a
-                // panel saved smaller can still be made larger.
-                let (min_w, min_h) = self.minimum(id);
-                let small = |now: u16, was: u16, min: u16| now < min && now < was;
-                if landing.refused.is_none() && (small(w, p.w, min_w) || small(h, p.h, min_h)) {
-                    landing.refused = Some(Refusal::TooSmall(id));
-                }
-                landing
+                self.check(id, p.x, p.y, w, h)
             }
             None => self.missing(id),
         }
@@ -356,36 +363,51 @@ mod tests {
     /// Cockpit's default: table 0,0 29×21; line 0,21 29×6; evaluation
     /// 29,0 19×10; range 29,10 19×17.
     #[test]
-    fn a_panel_is_not_resized_under_its_minimum() {
+    fn a_panel_under_its_minimum_is_not_saved() {
         let mut e = LayoutEditor::new(Layout::default_of(PanelSet::Cockpit));
         assert_eq!(e.minimum(PanelId::Range), (1, 1));
         e.set_minimum(PanelId::Range, 15, 12);
         e.set_minimum(PanelId::Range, 15, 11);
         assert_eq!(e.minimum(PanelId::Range), (15, 11));
-        let l = e.landing_for_resize(PanelId::Range, 14., 17.);
-        assert_eq!(l.refused, Some(Refusal::TooSmall(PanelId::Range)));
-        assert_eq!(e.apply(&l), Err(Refusal::TooSmall(PanelId::Range)));
-        assert_eq!(
-            e.resize_panel(PanelId::Range, 19., 10.),
-            Err(Refusal::TooSmall(PanelId::Range))
-        );
-        assert!(!e.changed());
+        assert_eq!(e.too_small(), None);
+        // A resize may go under the minimum (the panel is parked), and the
+        // draft says so until it is back.
+        e.resize_panel(PanelId::Range, 14., 17.).unwrap();
+        assert_eq!(e.too_small(), Some(PanelId::Range));
         e.resize_panel(PanelId::Range, 15., 11.).unwrap();
-        // Moving does not ask, and the other panels have no minimum.
+        assert_eq!(e.too_small(), None);
+        // Moving does not change that.
         e.move_panel(PanelId::Range, 33., 16., true).unwrap();
-        e.resize_panel(PanelId::Evaluation, 3., 2.).unwrap();
-        // A panel that is already smaller may grow, a side at a time.
-        e.set_minimum(PanelId::Evaluation, 10, 8);
-        e.resize_panel(PanelId::Evaluation, 6., 2.).unwrap();
-        assert_eq!(
-            e.resize_panel(PanelId::Evaluation, 5., 2.),
-            Err(Refusal::TooSmall(PanelId::Evaluation))
-        );
-        e.resize_panel(PanelId::Evaluation, 12., 9.).unwrap();
-        assert_eq!(
-            e.resize_panel(PanelId::Evaluation, 12., 7.),
-            Err(Refusal::TooSmall(PanelId::Evaluation))
-        );
+        assert_eq!(e.too_small(), None);
+        // A panel that was already smaller than the window's minimum (a
+        // layout made in a larger window) only counts where it shrank.
+        e.set_minimum(PanelId::Evaluation, 25, 8);
+        assert_eq!(e.too_small(), None);
+        e.resize_panel(PanelId::Evaluation, 19., 7.).unwrap();
+        assert_eq!(e.too_small(), Some(PanelId::Evaluation));
+        e.resize_panel(PanelId::Evaluation, 18., 10.).unwrap();
+        assert_eq!(e.too_small(), Some(PanelId::Evaluation));
+        e.resize_panel(PanelId::Evaluation, 19., 9.).unwrap();
+        assert_eq!(e.too_small(), None);
+    }
+
+    /// What the minimums used to block in a short window: evaluation and
+    /// range trade places by parking one of them small.
+    #[test]
+    fn panels_trade_places_by_parking_one_small() {
+        let mut e = LayoutEditor::new(Layout::default_of(PanelSet::Cockpit));
+        e.set_minimum(PanelId::Evaluation, 19, 10);
+        e.set_minimum(PanelId::Range, 19, 16);
+        e.resize_panel(PanelId::Evaluation, 19., 1.).unwrap();
+        e.move_panel(PanelId::Range, 29., 1., true).unwrap();
+        e.move_panel(PanelId::Evaluation, 29., 18., true).unwrap();
+        e.move_panel(PanelId::Range, 29., 0., true).unwrap();
+        e.move_panel(PanelId::Evaluation, 29., 17., true).unwrap();
+        assert_eq!(e.too_small(), Some(PanelId::Evaluation));
+        e.resize_panel(PanelId::Evaluation, 19., 10.).unwrap();
+        assert_eq!(e.too_small(), None);
+        let p = e.draft().panel(PanelId::Range).unwrap();
+        assert_eq!((p.x, p.y, p.w, p.h), (29., 0., 19, 17));
     }
 
     #[test]

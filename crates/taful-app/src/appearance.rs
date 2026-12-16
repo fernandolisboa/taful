@@ -709,6 +709,27 @@ mod tests {
         assert_eq!(app.active_layout(classic).0, "builtin:default");
     }
 
+    /// A copy stored before layouts named their set (schema 2) is Classic's.
+    #[test]
+    fn a_copy_from_before_panel_sets_is_classics() {
+        let (app, _) = app_at(1);
+        let json = crate::layout::BUILTIN_LAYOUTS[0].1;
+        assert!(json.contains("\"schema\": 2") && !json.contains("\"set\""));
+        let id = app.store.insert_layout("Old", 2, json).unwrap();
+        let key = format!("user:{id}");
+        let keys = |set| -> Vec<String> {
+            let choices = app.layout_choices(set).unwrap();
+            choices.into_iter().map(|c| c.key).collect()
+        };
+        assert!(keys(PanelSet::Classic).contains(&key));
+        assert!(!keys(PanelSet::Cockpit).contains(&key));
+        assert!(app.set_layout(PanelSet::Cockpit, &key).is_err());
+        app.set_layout(PanelSet::Classic, &key).unwrap();
+        let (active, layout) = app.active_layout(PanelSet::Classic);
+        assert_eq!((active, layout.set), (key, PanelSet::Classic));
+        assert_eq!(app.active_layout(PanelSet::Cockpit).0, "builtin:cockpit");
+    }
+
     #[test]
     fn copy_names_are_not_reused() {
         let (app, _) = app_at(1);

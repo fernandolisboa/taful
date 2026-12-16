@@ -111,6 +111,23 @@ mod tests {
         Grid::new(layout, DESIGN.0, DESIGN.1, DESIGN.2, DESIGN.3)
     }
 
+    /// In the narrowest window that arranges panels (1280 wide; a short one
+    /// scrolls down to what the layout needs) the default layout's panels
+    /// are at their smallest size or larger.
+    #[test]
+    fn the_default_layout_fits_the_narrowest_window() {
+        let layout = Layout::default_of(PanelSet::Cockpit);
+        let (need_w, need_h) = needs(&layout);
+        let w = 1280. - 76. - 2. * 14.;
+        assert!(need_w <= w, "{need_w}");
+        let grid = Grid::new(&layout, 14., 54., w, need_h.max(500.));
+        for &id in PanelSet::Cockpit.panels() {
+            let p = layout.panel(id).unwrap();
+            let (min_w, min_h) = grid.least_cells(id);
+            assert!(min_w <= p.w && min_h <= p.h, "{id:?} {min_w}x{min_h}");
+        }
+    }
+
     /// Opening the editor on the default layout keeps every panel within
     /// a few pixels of where the design has it (the range moves down by
     /// the gap it gets as a panel of its own).

@@ -77,6 +77,14 @@ impl TableScreen {
     /// Saves a copy; with nothing changed there is nothing to copy, so it
     /// just leaves edit mode.
     pub(crate) fn save_edit(&mut self, cx: &mut Context<Self>) {
+        // A panel parked under its smallest size is made larger first.
+        if let Some(e) = &mut self.editing
+            && let Some(id) = e.editor.too_small()
+        {
+            e.refused = Some(Refusal::TooSmall(id));
+            cx.notify();
+            return;
+        }
         match &self.editing {
             Some(e) if e.editor.changed() => {
                 cx.emit(TableEvent::SaveLayout(Box::new(e.editor.draft().clone())));
@@ -136,8 +144,7 @@ impl TableScreen {
         }
     }
 
-    /// The dragged panel's rectangle in cells, kept inside the grid and,
-    /// resized, no smaller than the panel's minimum.
+    /// The dragged panel's rectangle in cells, kept inside the grid.
     pub(crate) fn drag_cells(&self, d: &Drag, layout: &Layout) -> (f32, f32, f32, f32) {
         let cell = self.cell.max(1.);
         let cell_y = self.cell_y.unwrap_or(cell).max(1.);
@@ -146,13 +153,8 @@ impl TableScreen {
         let (cols, rows) = (f32::from(layout.grid.cols), f32::from(layout.grid.rows));
         let (x, y, w, h) = d.from;
         if d.resize {
-            let (min_w, min_h) = self
-                .editing
-                .as_ref()
-                .map_or((1, 1), |e| e.editor.minimum(d.id));
-            let least = |min: u16, now: f32| MIN_CELLS.max(f32::from(min)).min(now);
-            let w = (w + dx).clamp(least(min_w, w), (cols - x).max(1.));
-            let h = (h + dy).clamp(least(min_h, h), (rows - y).max(1.));
+            let w = (w + dx).clamp(MIN_CELLS.min(w), (cols - x).max(1.));
+            let h = (h + dy).clamp(MIN_CELLS.min(h), (rows - y).max(1.));
             (x, y, w, h)
         } else {
             let x = (x + dx).clamp(0., (cols - w).max(0.));
@@ -230,12 +232,17 @@ impl TableScreen {
     }
 
     /// What the edit bar has to say, if anything is wrong: a save that
-    /// failed, or why the panel being dragged (or the last one dropped) may
-    /// not land.
+    /// failed, why the panel being dragged (or the last one dropped) may
+    /// not land, or a panel left too small to save.
     pub(crate) fn edit_warning(&self) -> Option<String> {
         let e = self.editing.as_ref()?;
         let live = e.drag.map(|d| self.landing(e, &d)).and_then(|l| l.refused);
-        match (&e.error, live.as_ref().or(e.refused.as_ref())) {
+        let small = match e.drag {
+            Some(_) => None,
+            None => e.editor.too_small().map(Refusal::TooSmall),
+        };
+        let said = live.as_ref().or(e.refused.as_ref()).or(small.as_ref());
+        match (&e.error, said) {
             (Some(err), _) => Some(err.clone()),
             (None, Some(r)) => Some(refusal_text(&self.ui, r)),
             (None, None) => None,
@@ -248,8 +255,8 @@ impl TableScreen {
         e.drag.map(|d| self.landing(e, &d))
     }
 
-    /// The smallest size the edit session lets `id` be resized to, in
-    /// cells (a style sets it each frame: a cell follows the window).
+    /// The smallest size the edit session saves `id` at, in cells (a style
+    /// sets it each frame: a cell follows the window).
     pub(crate) fn set_edit_minimum(&mut self, id: PanelId, w: u16, h: u16) {
         if let Some(e) = &mut self.editing {
             e.editor.set_minimum(id, w, h);

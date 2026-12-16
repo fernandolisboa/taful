@@ -531,6 +531,7 @@ impl Shell {
     /// Makes a visual style active (D19) and stores the choice. Each style
     /// but Classic brings its own colors; the user's theme stays saved.
     pub(crate) fn set_style(&mut self, style: Style, window: &mut Window, cx: &mut Context<Self>) {
+        let set = crate::style::layout_set(self.ui.style);
         if let Err(e) = self.app.set_style(style) {
             eprintln!("taful: saving the visual style failed: {e}");
         }
@@ -540,8 +541,11 @@ impl Shell {
         let ui = Ui::new(locale, self.app.theme(), style);
         self.set_ui(Rc::new(ui), window, cx);
         // The table's panels follow the style's own layout (D32).
-        let (_, layout) = self.app.active_layout(crate::style::layout_set(style));
-        self.table.update(cx, |t, _| t.set_layout(layout));
+        // Styles that share a panel set keep the layout on screen.
+        if crate::style::layout_set(style) != set {
+            let (_, layout) = self.app.active_layout(crate::style::layout_set(style));
+            self.table.update(cx, |t, _| t.set_layout(layout));
+        }
         self.scroll_to_top();
     }
 

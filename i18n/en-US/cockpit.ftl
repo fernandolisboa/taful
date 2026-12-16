@@ -216,4 +216,5 @@ cockpit-hand-offsuit-ace = offsuit ace
 cockpit-hand-offsuit-broadways = offsuit broadways
 cockpit-hand-offsuit-connectors = offsuit connectors
 cockpit-hand-offsuit = offsuit
-cockpit-layout-hint = Drag a panel by its header · drag the corner to resize
+cockpit-layout-hint = Drag a panel by its header (hold Alt to place it freely) · drag the corner to resize
+cockpit-layout-narrow = Widen the window to arrange the panels
