@@ -124,6 +124,32 @@ ranges-reviews = { $count ->
 ranges-perfect = Tudo certo. Nenhuma revisão nova.
 ranges-grade-failed = Não deu para salvar a correção. Tente de novo.
 ranges-unavailable = Não deu para abrir o chart de preflop.
+## Range trainer, hand by hand (D29, #104).
+
+ranges-mode-paint = Pintar a grade
+ranges-mode-hands = Mão a mão
+ranges-hand-prompt = Qual a sua jogada com esta mão?
+ranges-hand-failed = Não deu para dar a próxima mão. Tente recomeçar.
+ranges-session = Sessão
+ranges-session-right = { $right } de { $count } certas até agora
+ranges-timer = Tempo por mão
+ranges-timer-off = Sem relógio
+ranges-timer-secs = { $secs } s
+ranges-hands-hint = Responda pelos botões ou pelas teclas ao lado de cada um. Se o tempo acabar, a mão conta como erro.
+ranges-restart = Recomeçar
+ranges-again = Nova sessão
+ranges-hands-grid = O chart do spot. Contornadas: as mãos que você errou.
+ranges-hands-score = { $right } de { $count } mãos certas
+ranges-hands-ev = Perda média de EV: { $amount } bb por mão
+ranges-hands-timeouts = { $count ->
+    [one] 1 mão sem resposta a tempo.
+   *[other] { $count } mãos sem resposta a tempo.
+}
+ranges-hands-more = e mais { $count }
+ranges-line-right = { $hand }: { $action } · { $grade }
+ranges-line-miss = { $hand }: { $action } · { $grade } · melhor { $best } (−{ $loss } bb)
+ranges-line-timeout = { $hand }: tempo esgotado · melhor { $best }
+
 ## Texture drills (D30)
 textures-intro = Seco ou molhado: molhado é ter dois ou mais pontos somando naipes (dois naipes 1, monotone 2) e conexão (conectado 1, muito conectado 2), menos 1 se o flop for pareado. Vantagem: quem tem 8 pontos de equity a mais; perto disso, quem tem 5 pontos a mais de mãos muito fortes (as 10% melhores neste flop).
 textures-no-library = Precisa da biblioteca do solver

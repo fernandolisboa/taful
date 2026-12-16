@@ -40,6 +40,8 @@ tour-calc-picker-body = Each card trains one calculation. Mixed draws a bit of e
 tour-calc-body-title = Answer against the clock
 tour-calc-body-body = Type a number and press Enter. You see the exact answer next to the shortcut, and slow or wrong answers go to your reviews.
 
+tour-ranges-modes-title = Two modes
+tour-ranges-modes-body = Paint a spot's whole grid, or answer hand by hand against the clock on the same spot.
 tour-ranges-grid-title = Paint the grid
 tour-ranges-grid-body = Each square is a hand: pairs on the diagonal, suited above, offsuit below. Click to mark one, drag to mark several.
 tour-ranges-side-title = Grade and compare

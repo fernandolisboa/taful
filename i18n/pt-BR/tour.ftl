@@ -40,6 +40,8 @@ tour-calc-picker-body = Cada cartão treina uma conta. O Misto sorteia um pouco 
 tour-calc-body-title = Responda contra o relógio
 tour-calc-body-body = Digite um número e aperte Enter. Você vê a conta exata ao lado do atalho, e respostas lentas ou erradas vão para as suas revisões.
 
+tour-ranges-modes-title = Dois modos
+tour-ranges-modes-body = Pinte a grade inteira de um spot ou responda mão a mão, contra o relógio, no mesmo spot.
 tour-ranges-grid-title = Pinte a grade
 tour-ranges-grid-body = Cada casa é uma mão: pares na diagonal, suited acima, offsuit abaixo. Clique para marcar e arraste para marcar várias.
 tour-ranges-side-title = Corrija e compare

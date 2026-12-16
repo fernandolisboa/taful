@@ -25,7 +25,7 @@ use super::kit::{self, Btn, EDGE, HEAD, MONO, STRONG, btn, kbd, label};
 use super::pal::{Pal, TablePal, Tint};
 use super::{eval, felt, line};
 use crate::Ui;
-use crate::felt::{action_label, bb, num, spot_label};
+use crate::felt::{action_keys, action_label, bb, num, spot_label};
 use crate::screens::table::{Busy, Mode, TableEvent, TableScreen};
 use crate::theme::alpha;
 use crate::widgets::glossed;
@@ -305,29 +305,6 @@ pub(super) fn crumb(screen: &TableScreen) -> Option<String> {
         &[("n", n.into())],
     ));
     Some(parts.join(" · "))
-}
-
-/// The key shown on each action's button.
-fn action_keys(actions: &[Action]) -> Vec<&'static str> {
-    const SIZES: [&str; 6] = ["1", "2", "3", "4", "5", "6"];
-    let sizes = actions
-        .iter()
-        .filter(|a| matches!(a, Action::Bet(_) | Action::Raise(_)))
-        .count();
-    let mut next = 0;
-    actions
-        .iter()
-        .map(|a| match a {
-            Action::Fold => "F",
-            Action::Check | Action::Call => "C",
-            Action::AllIn => "A",
-            Action::Bet(_) | Action::Raise(_) if sizes == 1 => "R",
-            Action::Bet(_) | Action::Raise(_) => {
-                next += 1;
-                SIZES.get(next - 1).copied().unwrap_or("")
-            }
-        })
-        .collect()
 }
 
 /// Hero's options now: empty unless hero can act.

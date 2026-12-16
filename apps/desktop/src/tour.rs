@@ -115,6 +115,11 @@ pub fn steps(screen: Screen) -> &'static [Step] {
             const {
                 &[
                     step(
+                        "ranges_modes",
+                        "tour-ranges-modes-title",
+                        "tour-ranges-modes-body",
+                    ),
+                    step(
                         "ranges_grid",
                         "tour-ranges-grid-title",
                         "tour-ranges-grid-body",
