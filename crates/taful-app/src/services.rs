@@ -23,6 +23,8 @@ pub mod keys {
     pub const BACKUP_LAST_AT: &str = "backup.last_at";
     pub const BACKUP_USE_MS: &str = "backup.use_ms";
     pub const LAYOUT: &str = "layout";
+    /// The active layout of Cockpit's panels (D32).
+    pub const LAYOUT_COCKPIT: &str = "layout.cockpit";
     pub const THEME: &str = "theme";
     pub const LIBRARY_BASE_URL: &str = "library.base_url";
     /// The postflop library folder picked in settings (M6).

@@ -9,7 +9,11 @@
 //! - A move snaps the panel's corner to the nearest whole cell, or, with
 //!   `snap: false` (Alt held), keeps it where it was let go, rounded to
 //!   [`crate::layout::FREE_STEP`].
-//! - A resize always snaps to whole cells.
+//! - A resize always snaps to whole cells. When the screen gave a panel a
+//!   smallest size ([`LayoutEditor::set_minimum`]) a resize may still go
+//!   under it, so a panel can be parked small while the others are moved
+//!   around; the draft is not saved until it is back at that size or
+//!   larger ([`LayoutEditor::too_small`]).
 //! - Nothing is stored while editing. [`App::save_edited_layout`] stores the
 //!   draft as a user copy (built-in presets stay read-only) after the same
 //!   parse-and-migrate step a saved copy goes through on load;
@@ -22,6 +26,9 @@ use crate::layout::{Layout, PanelId, Problem, quantize};
 pub enum Refusal {
     /// Zero width or height.
     Empty,
+    /// Smaller than what the panel shows can be drawn at (the draft is not
+    /// saved like this).
+    TooSmall(PanelId),
     /// Part of the panel would be outside the grid.
     LeavesGrid,
     /// The panel would cover this visible panel.
@@ -56,6 +63,8 @@ impl Landing {
 pub struct LayoutEditor {
     before: Layout,
     draft: Layout,
+    /// The smallest size of a panel, in cells.
+    minimums: Vec<(PanelId, u16, u16)>,
 }
 
 impl LayoutEditor {
@@ -65,7 +74,24 @@ impl LayoutEditor {
         LayoutEditor {
             before: layout.clone(),
             draft: layout,
+            minimums: Vec::new(),
         }
+    }
+
+    /// Sets the smallest size `id` may be saved at, in cells. The screen
+    /// knows it (what a panel shows has a smallest size in pixels, and a
+    /// cell's size follows the window). See [`Self::too_small`].
+    pub fn set_minimum(&mut self, id: PanelId, w: u16, h: u16) {
+        self.minimums.retain(|(p, _, _)| *p != id);
+        self.minimums.push((id, w, h));
+    }
+
+    /// The smallest size of `id` in cells (1 × 1 when none was set).
+    pub fn minimum(&self, id: PanelId) -> (u16, u16) {
+        self.minimums
+            .iter()
+            .find(|(p, _, _)| *p == id)
+            .map_or((1, 1), |(_, w, h)| (*w, *h))
     }
 
     /// The layout as edited so far (always valid).
@@ -76,6 +102,18 @@ impl LayoutEditor {
     /// The layout from before editing.
     pub fn before(&self) -> &Layout {
         &self.before
+    }
+
+    /// The first panel the edit left under its smallest size, if any. Only
+    /// a side made smaller than it was before editing counts, so a layout
+    /// saved in a larger window can still be edited in a smaller one.
+    pub fn too_small(&self) -> Option<PanelId> {
+        self.minimums.iter().find_map(|&(id, min_w, min_h)| {
+            let (now, was) = (self.draft.panel(id)?, self.before.panel(id)?);
+            let small = |now: u16, was: u16, min: u16| now < min && now < was;
+            (now.visible && (small(now.w, was.w, min_w) || small(now.h, was.h, min_h)))
+                .then_some(id)
+        })
     }
 
     /// Whether any move or resize was accepted.
@@ -121,13 +159,10 @@ impl LayoutEditor {
         };
         let grid = self.draft.grid;
         match self.draft.panel(id) {
-            Some(p) => self.check(
-                id,
-                p.x,
-                p.y,
-                cells(w, p.x, grid.cols),
-                cells(h, p.y, grid.rows),
-            ),
+            Some(p) => {
+                let (w, h) = (cells(w, p.x, grid.cols), cells(h, p.y, grid.rows));
+                self.check(id, p.x, p.y, w, h)
+            }
             None => self.missing(id),
         }
     }
@@ -135,6 +170,9 @@ impl LayoutEditor {
     /// Accepts a landing from [`Self::landing_for_move`] or
     /// [`Self::landing_for_resize`] if it is allowed.
     pub fn apply(&mut self, landing: &Landing) -> Result<(), Refusal> {
+        if let Some(r) = &landing.refused {
+            return Err(r.clone());
+        }
         // Checked again: the draft may have changed since the landing.
         let again = self.check(landing.id, landing.x, landing.y, landing.w, landing.h);
         if let Some(r) = again.refused {
@@ -226,7 +264,7 @@ fn refusal(id: PanelId, problems: Vec<Problem>) -> Option<Refusal> {
 mod tests {
     use crate::App;
     use crate::appearance::builtin_layout_key;
-    use crate::layout::{BUILTIN_LAYOUTS, Layout, PanelId};
+    use crate::layout::{BUILTIN_LAYOUTS, Layout, PanelId, PanelSet};
     use crate::services::tests::app_at;
 
     use super::*;
@@ -235,7 +273,7 @@ mod tests {
     /// 31×5; explanation 31,5 17×22.
     fn editor() -> (App, LayoutEditor) {
         let (app, _) = app_at(1);
-        let e = app.edit_layout();
+        let e = app.edit_layout(PanelSet::Classic);
         (app, e)
     }
 
@@ -322,6 +360,56 @@ mod tests {
         assert_eq!(e.draft().panel(PanelId::Explanation).unwrap().x, 31.5);
     }
 
+    /// Cockpit's default: table 0,0 29×21; line 0,21 29×6; evaluation
+    /// 29,0 19×10; range 29,10 19×17.
+    #[test]
+    fn a_panel_under_its_minimum_is_not_saved() {
+        let mut e = LayoutEditor::new(Layout::default_of(PanelSet::Cockpit));
+        assert_eq!(e.minimum(PanelId::Range), (1, 1));
+        e.set_minimum(PanelId::Range, 15, 12);
+        e.set_minimum(PanelId::Range, 15, 11);
+        assert_eq!(e.minimum(PanelId::Range), (15, 11));
+        assert_eq!(e.too_small(), None);
+        // A resize may go under the minimum (the panel is parked), and the
+        // draft says so until it is back.
+        e.resize_panel(PanelId::Range, 14., 17.).unwrap();
+        assert_eq!(e.too_small(), Some(PanelId::Range));
+        e.resize_panel(PanelId::Range, 15., 11.).unwrap();
+        assert_eq!(e.too_small(), None);
+        // Moving does not change that.
+        e.move_panel(PanelId::Range, 33., 16., true).unwrap();
+        assert_eq!(e.too_small(), None);
+        // A panel that was already smaller than the window's minimum (a
+        // layout made in a larger window) only counts where it shrank.
+        e.set_minimum(PanelId::Evaluation, 25, 8);
+        assert_eq!(e.too_small(), None);
+        e.resize_panel(PanelId::Evaluation, 19., 7.).unwrap();
+        assert_eq!(e.too_small(), Some(PanelId::Evaluation));
+        e.resize_panel(PanelId::Evaluation, 18., 10.).unwrap();
+        assert_eq!(e.too_small(), Some(PanelId::Evaluation));
+        e.resize_panel(PanelId::Evaluation, 19., 9.).unwrap();
+        assert_eq!(e.too_small(), None);
+    }
+
+    /// What the minimums used to block in a short window: evaluation and
+    /// range trade places by parking one of them small.
+    #[test]
+    fn panels_trade_places_by_parking_one_small() {
+        let mut e = LayoutEditor::new(Layout::default_of(PanelSet::Cockpit));
+        e.set_minimum(PanelId::Evaluation, 19, 10);
+        e.set_minimum(PanelId::Range, 19, 16);
+        e.resize_panel(PanelId::Evaluation, 19., 1.).unwrap();
+        e.move_panel(PanelId::Range, 29., 1., true).unwrap();
+        e.move_panel(PanelId::Evaluation, 29., 18., true).unwrap();
+        e.move_panel(PanelId::Range, 29., 0., true).unwrap();
+        e.move_panel(PanelId::Evaluation, 29., 17., true).unwrap();
+        assert_eq!(e.too_small(), Some(PanelId::Evaluation));
+        e.resize_panel(PanelId::Evaluation, 19., 10.).unwrap();
+        assert_eq!(e.too_small(), None);
+        let p = e.draft().panel(PanelId::Range).unwrap();
+        assert_eq!((p.x, p.y, p.w, p.h), (29., 0., 19, 17));
+    }
+
     #[test]
     fn hidden_panels_are_not_edited() {
         let mut l = Layout::builtin_default();
@@ -341,7 +429,7 @@ mod tests {
     fn demo_save_as_copy_survives_a_restart() {
         let dir = tempfile::tempdir().unwrap();
         let app = App::open(dir.path()).unwrap();
-        let mut e = app.edit_layout();
+        let mut e = app.edit_layout(PanelSet::Classic);
         // The table fills the left, so the explanation can't go there yet.
         assert_eq!(
             e.move_panel(PanelId::Explanation, 0., 5., true),
@@ -363,28 +451,34 @@ mod tests {
         let (saved, stored) = app.save_edited_layout(&draft, "Mine").unwrap();
         assert_eq!(stored.panels, draft.panels);
         assert!(!saved.builtin);
-        assert_eq!(app.active_layout().0, saved.key);
+        assert_eq!(app.active_layout(PanelSet::Classic).0, saved.key);
         drop(app);
 
         let app = App::open(dir.path()).unwrap();
-        let (key, l) = app.active_layout();
+        let (key, l) = app.active_layout(PanelSet::Classic);
         assert_eq!(key, saved.key, "still active after a restart");
         assert_eq!(l.name, "Mine");
         assert_eq!(l.panels, draft.panels, "reloads identically");
         let p = l.panel(PanelId::Explanation).unwrap();
         assert_eq!((p.x, p.y, p.w, p.h), (0., 5., 16, 22));
         // Selectable like any saved copy.
-        let choices = app.layout_choices().unwrap();
+        let choices = app.layout_choices(PanelSet::Classic).unwrap();
         assert!(
             choices
                 .iter()
                 .any(|c| c.key == saved.key && c.name == "Mine")
         );
-        app.set_layout(&builtin_layout_key("wide-panel")).unwrap();
-        assert_eq!(app.set_layout(&saved.key).unwrap().panels, draft.panels);
+        app.set_layout(PanelSet::Classic, &builtin_layout_key("wide-panel"))
+            .unwrap();
+        assert_eq!(
+            app.set_layout(PanelSet::Classic, &saved.key)
+                .unwrap()
+                .panels,
+            draft.panels
+        );
         // The built-in preset it started from is untouched.
         assert_eq!(
-            app.layout_choices().unwrap().len(),
+            app.layout_choices(PanelSet::Classic).unwrap().len(),
             BUILTIN_LAYOUTS.len() + 1
         );
         assert_eq!(
@@ -396,12 +490,12 @@ mod tests {
     #[test]
     fn free_positions_round_trip() {
         let (app, _) = app_at(1);
-        let mut e = app.edit_layout();
+        let mut e = app.edit_layout(PanelSet::Classic);
         e.resize_panel(PanelId::Explanation, 16., 21.).unwrap();
         e.move_panel(PanelId::Explanation, 31.625, 5.125, false)
             .unwrap();
         let (saved, _) = app.save_edited_layout(e.draft(), "Free").unwrap();
-        let l = app.set_layout(&saved.key).unwrap();
+        let l = app.set_layout(PanelSet::Classic, &saved.key).unwrap();
         let p = l.panel(PanelId::Explanation).unwrap();
         assert_eq!((p.x, p.y), (31.625, 5.125));
     }
@@ -409,28 +503,37 @@ mod tests {
     #[test]
     fn cancel_restores_the_layout_from_before() {
         let (app, _) = app_at(1);
-        app.set_layout(&builtin_layout_key("panel-left")).unwrap();
-        let (key, before) = app.active_layout();
-        let mut e = app.edit_layout();
+        app.set_layout(PanelSet::Classic, &builtin_layout_key("panel-left"))
+            .unwrap();
+        let (key, before) = app.active_layout(PanelSet::Classic);
+        let mut e = app.edit_layout(PanelSet::Classic);
         e.resize_panel(PanelId::Controls, 10., 5.).unwrap();
         assert!(e.changed());
         assert_eq!(e.cancel(), before);
-        assert_eq!(app.active_layout(), (key, before), "nothing stored");
-        assert_eq!(app.layout_choices().unwrap().len(), BUILTIN_LAYOUTS.len());
+        assert_eq!(
+            app.active_layout(PanelSet::Classic),
+            (key, before),
+            "nothing stored"
+        );
+        assert_eq!(
+            app.layout_choices(PanelSet::Classic).unwrap().len(),
+            BUILTIN_LAYOUTS.len()
+        );
     }
 
     #[test]
     fn saving_migrates_and_validates() {
         let (app, _) = app_at(1);
         // A schema-1 copy from an older build missing a panel: editing it
-        // starts from the migrated layout, and the save is schema 2.
+        // starts from the migrated layout, and the save is the current schema.
         let old = r#"{ "schema": 1, "name": "old", "grid": { "cols": 48, "rows": 27 },
             "panels": [ { "id": "controls", "x": 0, "y": 0, "w": 48, "h": 5 },
                         { "id": "table", "x": 0, "y": 5, "w": 31, "h": 17 },
                         { "id": "actions", "x": 0, "y": 22, "w": 31, "h": 5 } ] }"#;
         let id = app.store.insert_layout("old", 1, old).unwrap();
-        app.set_layout(&format!("user:{id}")).unwrap();
-        let mut e = app.edit_layout();
+        app.set_layout(PanelSet::Classic, &format!("user:{id}"))
+            .unwrap();
+        let mut e = app.edit_layout(PanelSet::Classic);
         assert!(
             e.draft().panel(PanelId::Explanation).is_some(),
             "the panel added later gets its default position"
@@ -447,6 +550,6 @@ mod tests {
         assert!(app.save_edited_layout(&bad, "bad").is_err());
         assert!(app.save_edited_layout(e.draft(), "  ").is_err());
         assert_eq!(app.store.layouts().unwrap().len(), 2);
-        assert_eq!(app.active_layout().0, saved.key);
+        assert_eq!(app.active_layout(PanelSet::Classic).0, saved.key);
     }
 }

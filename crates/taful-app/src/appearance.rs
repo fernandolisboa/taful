@@ -5,12 +5,16 @@
 //! saved copies (`layouts` table). The active choice of each is a setting;
 //! an unknown or broken choice falls back to the default.
 //!
+//! Layouts come in sets ([`PanelSet`], D32): each set has its own presets,
+//! its own saved copies and its own active choice, so arranging Cockpit's
+//! panels leaves the other styles' layout alone.
+//!
 //! A user theme may break the theme rules: the editor shows
 //! [`Theme::warnings`] live but saves anyway (D7 amendment).
 
 use serde_json::json;
 
-use crate::layout::{BUILTIN_LAYOUTS, DEFAULT_LAYOUT, Layout};
+use crate::layout::{Layout, PanelSet};
 use crate::layout_edit::LayoutEditor;
 use crate::theme::{BUILTIN_THEMES, DEFAULT_THEME, SCHEMA_VERSION, Theme};
 use crate::{App, Error, Result, keys};
@@ -108,6 +112,23 @@ pub fn theme_preview_state() -> (crate::preflop::GameState, crate::preflop::Seat
 /// Key of a built-in preset.
 pub fn builtin_layout_key(id: &str) -> String {
     format!("{BUILTIN}{id}")
+}
+
+/// The setting that holds a set's active layout.
+fn layout_setting(set: PanelSet) -> &'static str {
+    match set {
+        PanelSet::Classic => keys::LAYOUT,
+        PanelSet::Cockpit => keys::LAYOUT_COCKPIT,
+    }
+}
+
+/// The set a stored layout places, read without checking the rest (a
+/// broken copy is still listed, and falls back when picked).
+fn stored_set(json: &str) -> PanelSet {
+    serde_json::from_str::<serde_json::Value>(json)
+        .ok()
+        .and_then(|v| serde_json::from_value(v.get("set")?.clone()).ok())
+        .unwrap_or_default()
 }
 
 impl App {
@@ -252,9 +273,11 @@ impl App {
         Ok(())
     }
 
-    /// Built-in presets first, then saved copies (oldest first).
-    pub fn layout_choices(&self) -> Result<Vec<LayoutChoice>> {
-        let mut out: Vec<LayoutChoice> = BUILTIN_LAYOUTS
+    /// A set's built-in presets first, then its saved copies (oldest
+    /// first).
+    pub fn layout_choices(&self, set: PanelSet) -> Result<Vec<LayoutChoice>> {
+        let mut out: Vec<LayoutChoice> = set
+            .builtins()
             .iter()
             .map(|(id, _)| LayoutChoice {
                 key: builtin_layout_key(id),
@@ -263,19 +286,21 @@ impl App {
             })
             .collect();
         for row in self.store.layouts()? {
-            out.push(LayoutChoice {
-                key: format!("{USER}{}", row.id),
-                name: row.name,
-                builtin: false,
-            });
+            if stored_set(&row.json) == set {
+                out.push(LayoutChoice {
+                    key: format!("{USER}{}", row.id),
+                    name: row.name,
+                    builtin: false,
+                });
+            }
         }
         Ok(out)
     }
 
-    /// A layout by key, if it exists and is valid.
-    fn load_layout(&self, key: &str) -> Option<Layout> {
+    /// A set's layout by key, if it exists and is valid.
+    fn load_layout(&self, set: PanelSet, key: &str) -> Option<Layout> {
         if let Some(id) = key.strip_prefix(BUILTIN) {
-            return Layout::builtin(id);
+            return Layout::builtin_of(set, id);
         }
         let id = key.strip_prefix(USER)?;
         let row = self
@@ -285,7 +310,7 @@ impl App {
             .into_iter()
             .find(|r| r.id == id)?;
         match Layout::from_json(&row.json) {
-            Ok(l) => Some(l),
+            Ok(l) => (l.set == set).then_some(l),
             Err(e) => {
                 eprintln!("taful: saved layout {:?} is unusable: {e}", row.name);
                 None
@@ -293,44 +318,45 @@ impl App {
         }
     }
 
-    /// The active layout and its key; the default preset if the saved
-    /// choice is gone or broken.
-    pub fn active_layout(&self) -> (String, Layout) {
-        if let Some(key) = self.string_setting(keys::LAYOUT)
-            && let Some(l) = self.load_layout(&key)
+    /// A set's active layout and its key; the set's default preset if the
+    /// saved choice is gone or broken.
+    pub fn active_layout(&self, set: PanelSet) -> (String, Layout) {
+        if let Some(key) = self.string_setting(layout_setting(set))
+            && let Some(l) = self.load_layout(set, &key)
         {
             return (key, l);
         }
         (
-            builtin_layout_key(DEFAULT_LAYOUT),
-            Layout::builtin_default(),
+            builtin_layout_key(set.default_id()),
+            Layout::default_of(set),
         )
     }
 
-    /// Makes a layout active.
-    pub fn set_layout(&self, key: &str) -> Result<Layout> {
+    /// Makes a layout the active one of its set.
+    pub fn set_layout(&self, set: PanelSet, key: &str) -> Result<Layout> {
         let layout = self
-            .load_layout(key)
+            .load_layout(set, key)
             .ok_or_else(|| Error::NotFound(format!("layout {key}")))?;
-        self.store.set_setting(keys::LAYOUT, &json!(key))?;
+        self.store.set_setting(layout_setting(set), &json!(key))?;
         Ok(layout)
     }
 
-    /// Saves a copy of the active layout under `name` and makes it active.
-    pub fn save_layout_copy(&self, name: &str) -> Result<LayoutChoice> {
-        let (_, layout) = self.active_layout();
+    /// Saves a copy of a set's active layout under `name` and makes it
+    /// active.
+    pub fn save_layout_copy(&self, set: PanelSet, name: &str) -> Result<LayoutChoice> {
+        let (_, layout) = self.active_layout(set);
         self.insert_layout_copy(layout, name)
     }
 
-    /// Starts editing the active layout (layout edit mode, #22).
-    pub fn edit_layout(&self) -> LayoutEditor {
-        LayoutEditor::new(self.active_layout().1)
+    /// Starts editing a set's active layout (layout edit mode, #22).
+    pub fn edit_layout(&self, set: PanelSet) -> LayoutEditor {
+        LayoutEditor::new(self.active_layout(set).1)
     }
 
     /// Saves an edited layout as a new user copy named `name` and makes it
-    /// active; built-in presets are never written. The draft goes through
-    /// the same parse-and-migrate step as a saved copy on load, and is
-    /// refused (nothing stored) if it breaks a rule.
+    /// the active one of its set; built-in presets are never written. The
+    /// draft goes through the same parse-and-migrate step as a saved copy
+    /// on load, and is refused (nothing stored) if it breaks a rule.
     /// Returns the new choice and the layout as stored.
     pub fn save_edited_layout(&self, draft: &Layout, name: &str) -> Result<(LayoutChoice, Layout)> {
         let mut layout = Layout::from_json(&draft.to_json()).map_err(Error::Layout)?;
@@ -341,14 +367,15 @@ impl App {
 
     /// The first free name for a new copy, from a localized pattern
     /// (`name(n)`), counting on from the number of saved copies so a deleted
-    /// copy's name is not handed out twice.
+    /// copy's name is not handed out twice. Names are unique across the
+    /// sets.
     pub fn new_layout_copy_name(&self, name: impl Fn(usize) -> String) -> String {
         let taken: Vec<String> = self
-            .layout_choices()
+            .store
+            .layouts()
             .unwrap_or_default()
             .into_iter()
-            .filter(|c| !c.builtin)
-            .map(|c| c.name)
+            .map(|r| r.name)
             .collect();
         let mut n = taken.len() + 1;
         while taken.contains(&name(n)) {
@@ -367,7 +394,8 @@ impl App {
             .store
             .insert_layout(name, layout.schema, &layout.to_json())?;
         let key = format!("{USER}{id}");
-        self.store.set_setting(keys::LAYOUT, &json!(key))?;
+        self.store
+            .set_setting(layout_setting(layout.set), &json!(key))?;
         Ok(LayoutChoice {
             key,
             name: name.to_owned(),
@@ -375,28 +403,33 @@ impl App {
         })
     }
 
-    /// Deletes a saved layout; the default preset becomes active if it was.
+    /// Deletes a saved layout; its set's default preset becomes active if
+    /// it was.
     pub fn delete_layout(&self, key: &str) -> Result<()> {
         let id = key
             .strip_prefix(USER)
             .ok_or_else(|| Error::NotFound(format!("saved layout {key}")))?;
         self.store.delete_layout(id)?;
-        if self.string_setting(keys::LAYOUT).as_deref() == Some(key) {
-            self.reset_layout()?;
+        for set in PanelSet::ALL {
+            if self.string_setting(layout_setting(set)).as_deref() == Some(key) {
+                self.reset_layout(set)?;
+            }
         }
         Ok(())
     }
 
-    /// Back to the default preset.
-    pub fn reset_layout(&self) -> Result<()> {
-        Ok(self
-            .store
-            .set_setting(keys::LAYOUT, &json!(builtin_layout_key(DEFAULT_LAYOUT)))?)
+    /// Back to a set's default preset.
+    pub fn reset_layout(&self, set: PanelSet) -> Result<()> {
+        Ok(self.store.set_setting(
+            layout_setting(set),
+            &json!(builtin_layout_key(set.default_id())),
+        )?)
     }
 }
 
 #[cfg(test)]
 mod tests {
+    use crate::layout::{BUILTIN_LAYOUTS, PanelId};
     use crate::services::tests::app_at;
 
     use super::*;
@@ -557,20 +590,24 @@ mod tests {
     #[test]
     fn layouts_save_load_reset() {
         let (app, t) = app_at(1);
-        let (key, l) = app.active_layout();
+        let (key, l) = app.active_layout(PanelSet::Classic);
         assert_eq!(key, "builtin:default");
         assert_eq!(l.name, "default");
-        assert_eq!(app.layout_choices().unwrap().len(), BUILTIN_LAYOUTS.len());
+        assert_eq!(
+            app.layout_choices(PanelSet::Classic).unwrap().len(),
+            BUILTIN_LAYOUTS.len()
+        );
 
-        app.set_layout("builtin:wide-panel").unwrap();
-        assert_eq!(app.active_layout().1.name, "wide-panel");
-        assert!(app.set_layout("builtin:nope").is_err());
-        assert!(app.set_layout("user:nope").is_err());
+        app.set_layout(PanelSet::Classic, "builtin:wide-panel")
+            .unwrap();
+        assert_eq!(app.active_layout(PanelSet::Classic).1.name, "wide-panel");
+        assert!(app.set_layout(PanelSet::Classic, "builtin:nope").is_err());
+        assert!(app.set_layout(PanelSet::Classic, "user:nope").is_err());
 
         t.store(2, std::sync::atomic::Ordering::SeqCst);
-        let saved = app.save_layout_copy(" Mine ").unwrap();
+        let saved = app.save_layout_copy(PanelSet::Classic, " Mine ").unwrap();
         assert_eq!(saved.name, "Mine");
-        let (key, l) = app.active_layout();
+        let (key, l) = app.active_layout(PanelSet::Classic);
         assert_eq!(key, saved.key);
         assert_eq!(l.name, "Mine");
         assert_eq!(
@@ -578,18 +615,22 @@ mod tests {
             Layout::builtin("wide-panel").unwrap().panels,
             "a copy of the active layout"
         );
-        let choices = app.layout_choices().unwrap();
+        let choices = app.layout_choices(PanelSet::Classic).unwrap();
         assert_eq!(choices.last().unwrap(), &saved);
-        assert!(app.save_layout_copy("  ").is_err());
+        assert!(app.save_layout_copy(PanelSet::Classic, "  ").is_err());
 
         assert!(app.delete_layout("builtin:default").is_err());
         app.delete_layout(&saved.key).unwrap();
-        assert_eq!(app.active_layout().0, "builtin:default");
-        assert_eq!(app.layout_choices().unwrap().len(), BUILTIN_LAYOUTS.len());
+        assert_eq!(app.active_layout(PanelSet::Classic).0, "builtin:default");
+        assert_eq!(
+            app.layout_choices(PanelSet::Classic).unwrap().len(),
+            BUILTIN_LAYOUTS.len()
+        );
 
-        app.set_layout("builtin:panel-left").unwrap();
-        app.reset_layout().unwrap();
-        assert_eq!(app.active_layout().1.name, "default");
+        app.set_layout(PanelSet::Classic, "builtin:panel-left")
+            .unwrap();
+        app.reset_layout(PanelSet::Classic).unwrap();
+        assert_eq!(app.active_layout(PanelSet::Classic).1.name, "default");
     }
 
     /// Settings labels built-ins as `theme-<id>` and `layout-<id>`.
@@ -600,8 +641,14 @@ mod tests {
             for (id, _) in BUILTIN_THEMES {
                 assert!(i18n.has(&format!("theme-{id}")), "{loc:?}: theme-{id}");
             }
-            for (id, _) in BUILTIN_LAYOUTS {
-                assert!(i18n.has(&format!("layout-{id}")), "{loc:?}: layout-{id}");
+            for set in PanelSet::ALL {
+                for (id, _) in set.builtins() {
+                    assert!(i18n.has(&format!("layout-{id}")), "{loc:?}: layout-{id}");
+                }
+                for p in set.panels() {
+                    let key = format!("layout-panel-{}", p.id());
+                    assert!(i18n.has(&key), "{loc:?}: {key}");
+                }
             }
         }
     }
@@ -624,14 +671,73 @@ mod tests {
         }
     }
 
+    /// D32: Cockpit's layout is its own. Its copies, its active choice and
+    /// its reset leave Classic's alone, and the other way round.
+    #[test]
+    fn each_panel_set_has_its_own_layout() {
+        let (app, _) = app_at(1);
+        let (classic, cockpit) = (PanelSet::Classic, PanelSet::Cockpit);
+        assert_eq!(app.active_layout(cockpit).0, "builtin:cockpit");
+        app.set_layout(classic, "builtin:wide-panel").unwrap();
+        // A preset of the other set is not this set's.
+        assert!(app.set_layout(cockpit, "builtin:wide-panel").is_err());
+        assert!(app.set_layout(classic, "builtin:cockpit").is_err());
+
+        let mut e = app.edit_layout(cockpit);
+        e.resize_panel(PanelId::Range, 19., 12.).unwrap();
+        let (saved, stored) = app.save_edited_layout(e.draft(), "Mine").unwrap();
+        assert_eq!(stored.set, cockpit);
+        assert_eq!(app.active_layout(cockpit).0, saved.key);
+        assert_eq!(app.active_layout(classic).0, "builtin:wide-panel");
+        // Listed with Cockpit's, not with Classic's, and not Classic's to
+        // pick.
+        let keys = |set| -> Vec<String> {
+            let choices = app.layout_choices(set).unwrap();
+            choices.into_iter().map(|c| c.key).collect()
+        };
+        assert!(keys(cockpit).contains(&saved.key));
+        assert!(!keys(classic).contains(&saved.key));
+        assert_eq!(keys(classic).len(), BUILTIN_LAYOUTS.len());
+        assert!(app.set_layout(classic, &saved.key).is_err());
+
+        let copy = app.save_layout_copy(classic, "Wide").unwrap();
+        assert!(!keys(cockpit).contains(&copy.key));
+        app.reset_layout(classic).unwrap();
+        assert_eq!(app.active_layout(cockpit).0, saved.key);
+        app.delete_layout(&saved.key).unwrap();
+        assert_eq!(app.active_layout(cockpit).0, "builtin:cockpit");
+        assert_eq!(app.active_layout(classic).0, "builtin:default");
+    }
+
+    /// A copy stored before layouts named their set (schema 2) is Classic's.
+    #[test]
+    fn a_copy_from_before_panel_sets_is_classics() {
+        let (app, _) = app_at(1);
+        let json = crate::layout::BUILTIN_LAYOUTS[0].1;
+        assert!(json.contains("\"schema\": 2") && !json.contains("\"set\""));
+        let id = app.store.insert_layout("Old", 2, json).unwrap();
+        let key = format!("user:{id}");
+        let keys = |set| -> Vec<String> {
+            let choices = app.layout_choices(set).unwrap();
+            choices.into_iter().map(|c| c.key).collect()
+        };
+        assert!(keys(PanelSet::Classic).contains(&key));
+        assert!(!keys(PanelSet::Cockpit).contains(&key));
+        assert!(app.set_layout(PanelSet::Cockpit, &key).is_err());
+        app.set_layout(PanelSet::Classic, &key).unwrap();
+        let (active, layout) = app.active_layout(PanelSet::Classic);
+        assert_eq!((active, layout.set), (key, PanelSet::Classic));
+        assert_eq!(app.active_layout(PanelSet::Cockpit).0, "builtin:cockpit");
+    }
+
     #[test]
     fn copy_names_are_not_reused() {
         let (app, _) = app_at(1);
         let name = |n: usize| format!("Mine {n}");
         let one = app
-            .save_layout_copy(&app.new_layout_copy_name(name))
+            .save_layout_copy(PanelSet::Classic, &app.new_layout_copy_name(name))
             .unwrap();
-        app.save_layout_copy(&app.new_layout_copy_name(name))
+        app.save_layout_copy(PanelSet::Classic, &app.new_layout_copy_name(name))
             .unwrap();
         app.delete_layout(&one.key).unwrap();
         // One copy left ("Mine 2"): the next is "Mine 3", not "Mine 2".
@@ -644,6 +750,6 @@ mod tests {
         let id = app.store.insert_layout("bad", 1, "{\"schema\":1}").unwrap();
         app.set_string_setting(keys::LAYOUT, &format!("user:{id}"))
             .unwrap();
-        assert_eq!(app.active_layout().0, "builtin:default");
+        assert_eq!(app.active_layout(PanelSet::Classic).0, "builtin:default");
     }
 }

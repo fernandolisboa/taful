@@ -3,18 +3,23 @@
 //! the range it was made in. The play itself (dealing, grading, the replay)
 //! is the table screen's; this file only draws it.
 //!
-//! The panels are fixed: the layout editor arranges Classic's panels, so
-//! its button is shown and does nothing here yet.
+//! The panels sit where the design has them until the layout says
+//! otherwise (D32): "Editar layout" opens the edit mode, where the table,
+//! the hand line, the evaluation and the range are four panels on the
+//! layout's grid (`arrange.rs`). A layout that places them like the
+//! built-in one is drawn by the design's own numbers, so the default
+//! screen is the mockup to the pixel.
 
 use std::rc::Rc;
 
 use gpui::{
-    AnyElement, Context, Div, FontWeight, SharedString, Stateful, Window, deferred, div, point,
-    prelude::*, px,
+    AnyElement, Context, CursorStyle, Div, FontWeight, MouseButton, MouseDownEvent, SharedString,
+    Stateful, Window, deferred, div, point, prelude::*, px,
 };
 // Under another name: the color lint reads the call as a named color.
 use gpui::anchored as window_layer;
 use taful_app::insight::Insight;
+use taful_app::layout::{Layout, PanelId, PanelSet, Rect};
 use taful_app::model::{DrillSpot, Grade, HandEnd, Street, Trainers};
 use taful_app::preflop::{Action, Card, Chips, GameState, GradedDecision, Seat};
 use taful_app::story::{Story, StoryEvent};
@@ -23,7 +28,7 @@ use taful_app::template::street_id;
 use super::frame::{BAR, RAIL};
 use super::kit::{self, Btn, EDGE, HEAD, MONO, STRONG, btn, kbd, label};
 use super::pal::{Pal, TablePal, Tint};
-use super::{eval, felt, line};
+use super::{arrange, eval, felt, line};
 use crate::Ui;
 use crate::felt::{action_keys, action_label, bb, num, spot_label};
 use crate::screens::table::{Busy, Mode, TableEvent, TableScreen};
@@ -31,13 +36,13 @@ use crate::theme::alpha;
 use crate::widgets::glossed;
 
 /// Width of the evaluation panel and height of the hand line.
-const EVAL_W: f32 = 584.;
+const EVAL_W: f32 = eval::WIDTH;
 const LINE_H: f32 = 162.;
 /// The strip of pickers and the gap under it.
 const STRIP_TOP: f32 = 10.;
 const STRIP_H: f32 = 34.;
-const PANELS_TOP: f32 = 54.;
-const PANEL_GAP: f32 = 10.;
+pub(super) const PANELS_TOP: f32 = 54.;
+pub(super) const PANEL_GAP: f32 = 10.;
 /// The strip under the felt.
 pub(super) const ACTBAR_H: f32 = 62.;
 /// From this pane width (a 1280 px window) up the evaluation sits beside
@@ -49,8 +54,17 @@ const WIDE_PANE: f32 = super::frame::WIDE_PANE;
 const MIN_PANE_W: f32 = crate::MIN_WINDOW.0 - RAIL;
 /// The table panel around the stage at its smallest and at its natural
 /// size: the stage, the header, the action bar and the border.
-const TABLE_MIN_H: f32 = felt::STAGE_MIN_H + HEAD + ACTBAR_H + 2.;
+pub(super) const TABLE_MIN_H: f32 = felt::STAGE_MIN_H + HEAD + ACTBAR_H + 2.;
 const TABLE_NATURAL_H: f32 = felt::STAGE_H + HEAD + ACTBAR_H + 2.;
+/// The narrowest the table and the hand line are drawn on an arranged
+/// screen (about what a 1280 px window gives them as designed), and the
+/// hand line at its shortest: its header and two rows of actions.
+pub(super) const TABLE_MIN_W: f32 = 560.;
+pub(super) const LINE_MIN_H: f32 = 124.;
+/// How much of a panel's content shows through while the layout is edited.
+const EDIT_DIM: f32 = 0.38;
+/// Side of the corner a panel is resized by.
+const EDIT_HANDLE: f32 = 14.;
 
 /// An open picker.
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -342,6 +356,13 @@ fn can_deal(screen: &TableScreen) -> bool {
 
 /// A key press on the table screen; `true` when it did something.
 pub(super) fn key(screen: &mut TableScreen, key: &str, cx: &mut Context<TableScreen>) -> bool {
+    // While the layout is edited nothing is played; Esc leaves the edit.
+    if screen.is_editing() {
+        if key == "escape" {
+            screen.cancel_edit(cx);
+        }
+        return true;
+    }
     if screen.cockpit.menu.take().is_some() {
         cx.notify();
         return key == "escape";
@@ -718,7 +739,6 @@ fn strip(
     );
     strip.when(wide, |d| {
         d.child(div().flex_1()).child(
-            // Shown as designed; arranging Cockpit's panels is not built yet.
             btn(
                 "layout_edit",
                 i18n.tr("layout-edit-start"),
@@ -727,9 +747,231 @@ fn strip(
                 pal,
             )
             .h(px(32.))
-            .cursor_default(),
+            .on_click(cx.listener(|this, _, _, cx| {
+                this.cockpit.menu = None;
+                this.start_edit(cx);
+            })),
         )
     })
+}
+
+/// In the strip's place while the layout is edited: what to do (or why a
+/// panel may not land where it is), cancel and save.
+fn edit_bar(screen: &TableScreen, arranged: bool, pal: &Pal, cx: &mut Context<TableScreen>) -> Div {
+    let i18n = &screen.ui.i18n;
+    let warning = screen.edit_warning();
+    let hint = if arranged {
+        "cockpit-layout-hint"
+    } else {
+        "cockpit-layout-narrow"
+    };
+    let color = if warning.is_some() {
+        pal.grade(Grade::Mistake)
+    } else {
+        pal.muted
+    };
+    div()
+        .absolute()
+        .top(px(STRIP_TOP))
+        .left(px(EDGE))
+        .right(px(EDGE))
+        .h(px(STRIP_H))
+        .flex()
+        .items_center()
+        .gap(px(10.))
+        .child(
+            div()
+                .flex()
+                .flex_none()
+                .items_center()
+                .child(
+                    div()
+                        .flex_none()
+                        .size(px(6.))
+                        .mr(px(8.))
+                        .rounded(px(1.))
+                        .bg(pal.amber),
+                )
+                .child(
+                    kit::tracked(&i18n.tr("layout-edit-title").to_uppercase(), 10.5, 0.09)
+                        .font_weight(FontWeight::SEMIBOLD)
+                        .text_color(pal.amber),
+                ),
+        )
+        .child(
+            div()
+                .flex_1()
+                .min_w(px(0.))
+                .truncate()
+                .text_size(px(12.5))
+                .text_color(color)
+                .child(warning.unwrap_or_else(|| i18n.tr(hint))),
+        )
+        .child(
+            btn(
+                "layout_edit_cancel",
+                i18n.tr("layout-edit-cancel"),
+                None,
+                Btn::Plain,
+                pal,
+            )
+            .h(px(32.))
+            .on_click(cx.listener(|this, _, _, cx| this.cancel_edit(cx))),
+        )
+        .child(
+            btn(
+                "layout_edit_save",
+                i18n.tr("layout-edit-save"),
+                None,
+                Btn::Amber,
+                pal,
+            )
+            .h(px(32.))
+            .on_click(cx.listener(|this, _, _, cx| this.save_edit(cx))),
+        )
+}
+
+/// Whether `layout` places Cockpit's panels like the built-in layout: the
+/// screen as designed.
+fn placed_as_designed(layout: &Layout) -> bool {
+    static DESIGNED: std::sync::OnceLock<Layout> = std::sync::OnceLock::new();
+    let designed = DESIGNED.get_or_init(|| Layout::default_of(PanelSet::Cockpit));
+    layout.grid == designed.grid
+        && PanelSet::Cockpit
+            .panels()
+            .iter()
+            .all(|&id| layout.rect(id, 1.) == designed.rect(id, 1.))
+}
+
+/// A panel of the arranged screen at its place: `head` over `body`. While
+/// the layout is edited the panel is a block to drag by its header and to
+/// resize by its corner, with its content dimmed under a cover that takes
+/// the clicks.
+fn placed(
+    screen: &TableScreen,
+    id: PanelId,
+    r: Rect,
+    head: Option<Div>,
+    body: AnyElement,
+    pal: &Pal,
+    cx: &mut Context<TableScreen>,
+) -> Div {
+    let editing = screen.is_editing();
+    let panel = kit::panel(pal)
+        .absolute()
+        .left(px(r.x))
+        .top(px(r.y))
+        .w(px(r.w))
+        .h(px(r.h));
+    let body = div()
+        .relative()
+        .flex()
+        .flex_col()
+        .flex_1()
+        .min_h(px(0.))
+        .overflow_hidden()
+        .child(body);
+    if !editing {
+        return panel.children(head).child(body);
+    }
+    let i18n = &screen.ui.i18n;
+    let dragged = screen.dragged_panel() == Some(id);
+    let i = PanelSet::Cockpit
+        .panels()
+        .iter()
+        .position(|p| *p == id)
+        .unwrap_or(0);
+    let grip = div()
+        .flex()
+        .flex_none()
+        .gap(px(3.))
+        .children((0..2).map(|_| {
+            div()
+                .flex()
+                .flex_col()
+                .gap(px(3.))
+                .children((0..3).map(|_| div().size(px(2.)).rounded(px(1.)).bg(pal.muted)))
+        }));
+    let handle = div()
+        .flex()
+        .flex_none()
+        .items_center()
+        .h(px(HEAD))
+        .px(px(12.))
+        .border_b_1()
+        .border_color(pal.line)
+        .bg(pal.raised)
+        .child(
+            div()
+                .flex_none()
+                .size(px(6.))
+                .mr(px(8.))
+                .rounded(px(1.))
+                .bg(pal.amber),
+        )
+        .child(
+            kit::tracked(
+                &i18n.tr(&format!("layout-panel-{}", id.id())).to_uppercase(),
+                10.5,
+                0.09,
+            )
+            .font_weight(FontWeight::SEMIBOLD)
+            .text_color(pal.amber),
+        )
+        .child(div().flex_1())
+        .child(grip);
+    panel
+        .border_dashed()
+        .border_color(if dragged { pal.amber } else { pal.amber_dim })
+        .child(handle)
+        .child(body.opacity(EDIT_DIM))
+        .child(
+            div()
+                .id(("cockpit_edit_cover", i))
+                .absolute()
+                .top_0()
+                .left_0()
+                .size_full()
+                .occlude(),
+        )
+        .child(
+            div()
+                .id(("cockpit_edit_header", i))
+                .absolute()
+                .top_0()
+                .left_0()
+                .w_full()
+                .h(px(HEAD))
+                .cursor(if dragged {
+                    CursorStyle::ClosedHand
+                } else {
+                    CursorStyle::OpenHand
+                })
+                .on_mouse_down(
+                    MouseButton::Left,
+                    cx.listener(move |this, ev: &MouseDownEvent, _, cx| {
+                        this.begin_drag(id, false, ev, cx)
+                    }),
+                ),
+        )
+        .child(
+            div()
+                .id(("cockpit_edit_resize", i))
+                .absolute()
+                .right_0()
+                .bottom_0()
+                .size(px(EDIT_HANDLE))
+                .rounded_tl(px(3.))
+                .rounded_br(px(5.))
+                .bg(pal.amber)
+                .cursor(CursorStyle::ResizeUpLeftDownRight)
+                .on_mouse_down(
+                    MouseButton::Left,
+                    cx.listener(move |this, ev: &MouseDownEvent, _, cx| {
+                        this.begin_drag(id, true, ev, cx)
+                    }),
+                ),
+        )
 }
 
 /// A message in place of the felt (nothing dealt, or no library).
@@ -1120,11 +1362,43 @@ pub fn table(
     let i18n = &ui.i18n;
     let vp = crate::caption::viewport(window);
     let (pane_w, pane_h) = (f32::from(vp.width) - RAIL, f32::from(vp.height) - BAR);
-    let wide = pane_w >= WIDE_PANE;
-    // The panels start under the strip, which may have wrapped.
-    let panels_top = PANELS_TOP + (screen.cockpit.strip_h.get() - STRIP_H).max(0.);
+    // From this width up the panels sit side by side and can be arranged.
+    // An edit session waits through a narrower window (the panels stack
+    // and the bar says to widen it); the draft is kept.
+    let roomy = pane_w >= WIDE_PANE;
+    let editing = screen.is_editing();
+    let layout = screen.shown_layout();
+    // An arrangement of the user's (or the one being edited) goes on the
+    // layout's grid; the built-in one is drawn as designed, below.
+    let custom =
+        roomy && layout.set == PanelSet::Cockpit && (editing || !placed_as_designed(&layout));
+    // The panels start under the strip, which may have wrapped (the edit
+    // bar in its place does not).
+    let panels_top = if editing {
+        PANELS_TOP
+    } else {
+        PANELS_TOP + (screen.cockpit.strip_h.get() - STRIP_H).max(0.)
+    };
     let around = panels_top + EDGE;
-    let (w, h) = if wide {
+    let area_w = pane_w - 2. * EDGE;
+    // While editing, the room is what the layout needed before: a panel
+    // parked small does not stretch the grid under the cursor.
+    let (need_w, need_h) = if editing && custom {
+        arrange::needs(&screen.layout)
+    } else if custom {
+        arrange::needs(&layout)
+    } else {
+        (0., 0.)
+    };
+    // An arrangement whose panels would be too narrow in this window
+    // stacks them, as a small window does. While editing the panels stay
+    // on the grid, where they can be made larger.
+    let arranged = custom && (editing || need_w <= area_w);
+    let wide = roomy && (arranged || !custom);
+    let (w, h) = if arranged {
+        // A pane too short for the arrangement scrolls down.
+        (pane_w, pane_h.max(around + need_h))
+    } else if wide {
         // The table and the hand line share the pane's height; a window too
         // short for the table at its smallest scrolls.
         let least = around + TABLE_MIN_H + PANEL_GAP + LINE_H;
@@ -1132,6 +1406,17 @@ pub fn table(
     } else {
         (pane_w.max(MIN_PANE_W), pane_h)
     };
+    let grid = arranged.then(|| arrange::Grid::new(&layout, EDGE, panels_top, area_w, h - around));
+    if let Some(grid) = &grid {
+        // Drags turn pixels into cells, and the draft is saved at what the
+        // panel can be drawn at in this window.
+        screen.cell = grid.cell.0;
+        screen.cell_y = Some(grid.cell.1);
+        for &id in PanelSet::Cockpit.panels() {
+            let (min_w, min_h) = grid.least_cells(id);
+            screen.set_edit_minimum(id, min_w, min_h);
+        }
+    }
     let pane = div().relative().flex_none().w(px(w));
     let trainers = match &screen.trainers {
         Ok(t) => t.clone(),
@@ -1252,7 +1537,16 @@ pub fn table(
         None => screen.question.as_ref().map(DrillSpot::state),
     };
 
-    let (left_w, table_h) = if wide {
+    // Where the arranged panels go: under the cursor while dragged.
+    let place = |id: PanelId| -> Option<Rect> {
+        let grid = grid.as_ref()?;
+        Some(grid.rect(screen.panel_cells(&layout, id)?))
+    };
+    let table_at = place(PanelId::Table);
+    let line_at = place(PanelId::Line);
+    let (left_w, table_h) = if let Some(r) = table_at {
+        (r.w, r.h)
+    } else if wide {
         (
             w - 2. * EDGE - kit::GAP - EVAL_W,
             h - around - LINE_H - PANEL_GAP,
@@ -1265,6 +1559,7 @@ pub fn table(
             (h - panels_top - PANEL_GAP - HEAD - 2.).clamp(TABLE_MIN_H, TABLE_NATURAL_H),
         )
     };
+    let line_w = line_at.map_or(left_w, |r| r.w);
     let body = match &scene {
         Some(sc) => felt::stage(sc, left_w - 2., table_h - 2. - HEAD - ACTBAR_H).into_any_element(),
         None => {
@@ -1282,34 +1577,21 @@ pub fn table(
             notice(text, &pal).into_any_element()
         }
     };
-    let table_panel = kit::panel(&pal)
-        .w(px(left_w))
-        .h(px(table_h))
-        .child(table_head(screen, scene.as_ref(), &pal))
-        .child(
-            div()
-                .relative()
-                .flex_1()
-                .min_h(px(0.))
-                .overflow_hidden()
-                .child(crate::tour::anchor("table_felt"))
-                .child(body),
-        )
-        .child(actbar(screen, &trainers, scene.as_ref(), &pal, &tp, cx));
-    let line_panel = kit::panel(&pal)
-        .w(px(left_w))
-        .h(px(LINE_H))
-        .child(line::head(screen, &pal, cx))
-        .child(line::body(screen, scene.as_ref(), left_w - 2., &pal, cx));
-    let eval_panel = kit::panel(&pal)
-        .child(crate::tour::anchor("table_explanation"))
-        .child(if screen.mode == Mode::Guided {
-            eval::coach(screen, wide, &pal)
-        } else {
-            eval::panel(
-                screen, &trainers, decided_on, graded, insight, wide, &pal, &tp,
-            )
-        });
+    let felt_area = div()
+        .relative()
+        .flex_1()
+        .min_h(px(0.))
+        .overflow_hidden()
+        .child(crate::tour::anchor("table_felt"))
+        .child(body);
+    let actions = actbar(screen, &trainers, scene.as_ref(), &pal, &tp, cx);
+    let shown = eval::Shown {
+        screen,
+        trainers: &trainers,
+        state: decided_on,
+        graded,
+        insight,
+    };
 
     // A click anywhere else closes an open picker.
     let scrim = screen.cockpit.menu.map(|_| {
@@ -1330,35 +1612,166 @@ pub fn table(
         )
         .with_priority(1)
     });
-    let pane = if wide {
-        pane.h(px(h))
-            .child(table_panel.absolute().left(px(EDGE)).top(px(panels_top)))
-            .child(
-                line_panel
-                    .absolute()
-                    .left(px(EDGE))
-                    .top(px(panels_top + table_h + PANEL_GAP)),
-            )
-            .child(
-                eval_panel
-                    .absolute()
-                    .left(px(EDGE + left_w + kit::GAP))
-                    .top(px(panels_top))
-                    .w(px(EVAL_W))
-                    .h(px(h - around)),
-            )
+    let pane = if arranged {
+        // Four panels on the layout's grid. The one being dragged is drawn
+        // last, over the others, and the outline of where it would land
+        // over it.
+        let mut panels: Vec<(PanelId, Div)> = Vec::new();
+        if let Some(r) = table_at {
+            let body = div()
+                .flex()
+                .flex_col()
+                .size_full()
+                .child(felt_area)
+                .child(actions)
+                .into_any_element();
+            let head = table_head(screen, scene.as_ref(), &pal);
+            panels.push((
+                PanelId::Table,
+                placed(screen, PanelId::Table, r, Some(head), body, &pal, cx),
+            ));
+        }
+        if let Some(r) = line_at {
+            let head = line::head(screen, &pal, cx);
+            let body = line::body(screen, scene.as_ref(), line_w - 2., &pal, cx).into_any_element();
+            panels.push((
+                PanelId::Line,
+                placed(screen, PanelId::Line, r, Some(head), body, &pal, cx),
+            ));
+        }
+        if let Some(r) = place(PanelId::Evaluation) {
+            // A guided hand's coach brings its own header.
+            let (head, body) = if screen.mode == Mode::Guided {
+                (None, eval::coach(screen, true, &pal).into_any_element())
+            } else {
+                let scale = eval::evaluation_scale(r.w - 2.);
+                (
+                    Some(eval::evaluation_head(&shown, &pal)),
+                    div()
+                        .id("cockpit_eval")
+                        .size_full()
+                        .overflow_y_scroll()
+                        .child(eval::evaluation_body(&shown, scale, &pal, &tp))
+                        .into_any_element(),
+                )
+            };
+            let body = div()
+                .size_full()
+                .child(crate::tour::anchor("table_explanation"))
+                .child(body)
+                .into_any_element();
+            panels.push((
+                PanelId::Evaluation,
+                placed(screen, PanelId::Evaluation, r, head, body, &pal, cx),
+            ));
+        }
+        if let Some(r) = place(PanelId::Range) {
+            let scale = eval::range_scale(r.w - 2., r.h - 2. - HEAD);
+            let head = eval::range_head(&shown, &pal);
+            let body = eval::range_body(&shown, scale, &pal, &tp).into_any_element();
+            panels.push((
+                PanelId::Range,
+                placed(screen, PanelId::Range, r, Some(head), body, &pal, cx),
+            ));
+        }
+        let dragged = screen.dragged_panel();
+        panels.sort_by_key(|(id, _)| Some(*id) == dragged);
+        let landing = screen.drag_landing().zip(grid).map(|(landing, grid)| {
+            let r = grid.rect((
+                landing.x,
+                landing.y,
+                f32::from(landing.w),
+                f32::from(landing.h),
+            ));
+            div()
+                .absolute()
+                .left(px(r.x))
+                .top(px(r.y))
+                .w(px(r.w))
+                .h(px(r.h))
+                .rounded(px(6.))
+                .border_2()
+                .border_dashed()
+                .border_color(if landing.allowed() {
+                    pal.amber
+                } else {
+                    pal.grade(Grade::Mistake)
+                })
+        });
+        let pane = pane
+            .h(px(h))
+            // The grid shows brighter while it is being edited.
+            .when(editing, |d| {
+                d.child(
+                    div()
+                        .absolute()
+                        .top_0()
+                        .left_0()
+                        .size_full()
+                        .child(kit::dots(pal.line2)),
+                )
+            })
+            .children(panels.into_iter().map(|(_, panel)| panel))
+            .children(landing);
+        screen.drag_listeners(pane, cx)
     } else {
-        pane.flex()
-            .flex_col()
-            .gap(px(PANEL_GAP))
-            .pt(px(panels_top))
-            .pb(px(EDGE))
-            .px(px(EDGE))
-            .child(table_panel)
-            .child(line_panel)
-            .child(eval_panel.w(px(left_w)))
+        let table_panel = kit::panel(&pal)
+            .w(px(left_w))
+            .h(px(table_h))
+            .child(table_head(screen, scene.as_ref(), &pal))
+            .child(felt_area)
+            .child(actions);
+        let line_panel = kit::panel(&pal)
+            .w(px(left_w))
+            .h(px(LINE_H))
+            .child(line::head(screen, &pal, cx))
+            .child(line::body(screen, scene.as_ref(), left_w - 2., &pal, cx));
+        let eval_panel = kit::panel(&pal)
+            .child(crate::tour::anchor("table_explanation"))
+            .child(if screen.mode == Mode::Guided {
+                eval::coach(screen, wide, &pal)
+            } else {
+                eval::panel(&shown, wide, &pal, &tp)
+            });
+        if wide {
+            pane.h(px(h))
+                .child(table_panel.absolute().left(px(EDGE)).top(px(panels_top)))
+                .child(
+                    line_panel
+                        .absolute()
+                        .left(px(EDGE))
+                        .top(px(panels_top + table_h + PANEL_GAP)),
+                )
+                .child(
+                    eval_panel
+                        .absolute()
+                        .left(px(EDGE + left_w + kit::GAP))
+                        .top(px(panels_top))
+                        .w(px(EVAL_W))
+                        .h(px(h - around)),
+                )
+        } else {
+            pane.flex()
+                .flex_col()
+                .gap(px(PANEL_GAP))
+                .pt(px(panels_top))
+                .pb(px(EDGE))
+                .px(px(EDGE))
+                .child(table_panel)
+                .child(line_panel)
+                .child(eval_panel.w(px(left_w)))
+        }
     };
-    pane.child(strip(screen, &trainers, wide, &pal, &tp, cx))
+    if editing {
+        // Stacked in a narrow window, nothing under the bar takes a click.
+        return pane
+            .when(!arranged, |d| {
+                d.child(div().absolute().top_0().left_0().size_full().occlude())
+            })
+            .child(edit_bar(screen, arranged, &pal, cx))
+            .into_any_element();
+    }
+    pane.child(strip(screen, &trainers, roomy, &pal, &tp, cx))
         .children(scrim)
         .into_any_element()
 }
@@ -1370,6 +1783,19 @@ const _: () = assert!(TABLE_MIN_H < TABLE_NATURAL_H && MIN_PANE_W < WIDE_PANE);
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Only the built-in placement is drawn by the design's constants.
+    #[test]
+    fn a_copy_of_the_default_layout_is_drawn_as_designed() {
+        let layout = Layout::default_of(PanelSet::Cockpit);
+        assert!(placed_as_designed(&layout));
+        let mut copy = Layout::from_json(&layout.to_json()).unwrap();
+        copy.name = "Mine".into();
+        assert!(placed_as_designed(&copy));
+        let range = copy.panels.iter_mut().find(|p| p.id == "range").unwrap();
+        range.h -= 1;
+        assert!(!placed_as_designed(&copy));
+    }
 
     #[test]
     fn keys_follow_the_actions() {

@@ -13,7 +13,7 @@ use taful_app::model::{Grade, Trainers};
 use taful_app::preflop::{Action, GameState, GradedDecision};
 
 use super::frame::percent;
-use super::kit::{self, MONO, STRONG, Tile, label, tile, tracked};
+use super::kit::{self, MONO, STRONG, Tile, tile, tracked};
 use super::pal::{Pal, TablePal, Tint};
 use crate::Ui;
 use crate::felt::{action_label, action_short, grade_key, num};
@@ -25,6 +25,26 @@ use crate::widgets::glossed;
 const MATRIX: f32 = 372.;
 /// Horizontal padding of the panel's rows.
 const PAD: f32 = 14.;
+/// Padding above and under the range.
+const RANGE_PAD: f32 = 12.;
+/// The width the panel was designed at, and what is left inside its
+/// border.
+pub(super) const WIDTH: f32 = 584.;
+const BODY_W: f32 = WIDTH - 2.;
+/// Height of the range under its header at scale 1.
+pub(super) const RANGE_H: f32 = MATRIX + 2. * RANGE_PAD;
+/// Height of the evaluation under its header at scale 1 with three
+/// actions: the grade, the table's heading and its rows.
+pub(super) const EVALUATION_H: f32 = 92. + 30. + 3. * 38.;
+/// The scales the evaluation and the range are drawn at when their panels
+/// are resized (D32): smaller than the first the numbers stop being
+/// readable.
+pub(super) const SCALES: (f32, f32) = (0.75, 2.);
+
+/// A small upper-case caption, `s` times [`kit::label`]'s size.
+fn label(text: &str, s: f32, pal: &Pal) -> Div {
+    tracked(&text.to_uppercase(), 10.5 * s, 0.08).text_color(pal.muted)
+}
 
 /// What an action is, for its color: a bet or raise, a check or call, a
 /// fold.
@@ -110,12 +130,12 @@ fn mix_bar(shares: [f32; 3], tp: &TablePal) -> Div {
     )
 }
 
-fn swatch(color: Tint) -> Div {
+fn swatch(color: Tint, s: f32) -> Div {
     div()
         .flex_none()
-        .size(px(9.))
-        .mr(px(8.))
-        .rounded(px(2.))
+        .size(px(9. * s))
+        .mr(px(8. * s))
+        .rounded(px(2. * s))
         .bg(color)
 }
 
@@ -135,30 +155,30 @@ fn note_text(ui: &Ui, i: &Insight) -> String {
 }
 
 /// A big number with its caption above, right-aligned.
-fn stat(caption: String, value: String, unit: Option<String>, pal: &Pal) -> Div {
+fn stat(caption: String, value: String, unit: Option<String>, s: f32, pal: &Pal) -> Div {
     div()
         .flex()
         .flex_col()
         .flex_none()
         .items_end()
-        .child(label(&caption, pal))
+        .child(label(&caption, s, pal))
         .child(
             div()
                 .flex()
                 .items_end()
-                .mt(px(5.))
+                .mt(px(5. * s))
                 .child(
-                    tracked(&value, 26., -0.03)
+                    tracked(&value, 26. * s, -0.03)
                         .font_weight(FontWeight::SEMIBOLD)
-                        .line_height(px(26.)),
+                        .line_height(px(26. * s)),
                 )
                 .children(unit.map(|u| {
                     div()
-                        .ml(px(3.))
+                        .ml(px(3. * s))
                         .font_family(MONO)
                         .font_weight(FontWeight::SEMIBOLD)
-                        .text_size(px(12.))
-                        .line_height(px(14.))
+                        .text_size(px(12. * s))
+                        .line_height(px(14. * s))
                         .text_color(pal.muted)
                         .child(u)
                 })),
@@ -167,34 +187,35 @@ fn stat(caption: String, value: String, unit: Option<String>, pal: &Pal) -> Div 
 
 /// The grade (or that it is hero's turn), hero's hand and the decision's
 /// two numbers.
-fn verdict(
-    ui: &Ui,
-    state: Option<&GameState>,
-    graded: Option<&GradedDecision>,
-    insight: Option<&Insight>,
-    pal: &Pal,
-    tp: &TablePal,
-) -> Div {
+fn verdict(shown: &Shown<'_>, s: f32, pal: &Pal, tp: &TablePal) -> Div {
+    let Shown {
+        state,
+        graded,
+        insight,
+        ..
+    } = *shown;
+    let ui: &Ui = &shown.screen.ui;
     let i18n = &ui.i18n;
-    let tag = |text: String| tracked(&text.to_uppercase(), 15., 0.1).font_weight(FontWeight::BOLD);
+    let tag =
+        |text: String| tracked(&text.to_uppercase(), 15. * s, 0.1).font_weight(FontWeight::BOLD);
     let tag = match graded {
         Some(d) => {
             let c = pal.grade(d.grade);
             div()
                 .flex_none()
-                .py(px(6.))
-                .px(px(12.))
-                .rounded(px(4.))
+                .py(px(6. * s))
+                .px(px(12. * s))
+                .rounded(px(4. * s))
                 .bg(c)
                 .text_color(tp.on_grade)
-                .shadow(kit::shadow(alpha(c, 0.3), 0., 22.))
+                .shadow(kit::shadow(alpha(c, 0.3), 0., 22. * s))
                 .child(tag(i18n.tr(&grade_key(d.grade))))
         }
         None => div()
             .flex_none()
-            .py(px(5.))
-            .px(px(11.))
-            .rounded(px(4.))
+            .py(px(5. * s))
+            .px(px(11. * s))
+            .rounded(px(4. * s))
             .border_1()
             .border_color(pal.amber)
             .bg(alpha(pal.amber, 0.1))
@@ -226,6 +247,7 @@ fn verdict(
                 i18n.tr("cockpit-eval-loss"),
                 num(ui, d.ev_loss_bb, 2),
                 bb(),
+                s,
                 pal,
             ),
             stat(
@@ -234,21 +256,22 @@ fn verdict(
                     .get(d.chosen)
                     .map_or_else(none, |e| delta(ui, f64::from(*e))),
                 bb(),
+                s,
                 pal,
             ),
         ),
         None => (
-            stat(i18n.tr("cockpit-eval-loss"), none(), None, pal).text_color(pal.dim),
-            stat(i18n.tr("cockpit-eval-ev"), none(), None, pal).text_color(pal.dim),
+            stat(i18n.tr("cockpit-eval-loss"), none(), None, s, pal).text_color(pal.dim),
+            stat(i18n.tr("cockpit-eval-ev"), none(), None, s, pal).text_color(pal.dim),
         ),
     };
     div()
         .flex()
         .flex_none()
         .items_center()
-        .gap(px(14.))
-        .h(px(92.))
-        .px(px(PAD))
+        .gap(px(14. * s))
+        .h(px(92. * s))
+        .px(px(PAD * s))
         .border_b_1()
         .border_color(pal.line)
         .when(!idle, |d| d.child(tag))
@@ -256,8 +279,8 @@ fn verdict(
             div()
                 .flex()
                 .flex_none()
-                .gap(px(5.))
-                .children(h.cards().map(|c| tile(Some(c), Tile::Small, 1., tp)))
+                .gap(px(5. * s))
+                .children(h.cards().map(|c| tile(Some(c), Tile::Small, s, tp)))
         }))
         .child(
             div()
@@ -265,7 +288,7 @@ fn verdict(
                 .min_w(px(0.))
                 .child(
                     div()
-                        .text_size(px(15.))
+                        .text_size(px(15. * s))
                         .font_weight(STRONG)
                         .truncate()
                         .when(idle, |d| d.text_color(pal.dim))
@@ -273,14 +296,14 @@ fn verdict(
                 )
                 .children(insight.map(|i| {
                     div()
-                        .text_size(px(12.))
+                        .text_size(px(12. * s))
                         .text_color(pal.muted)
                         .truncate()
                         .child(note_text(ui, i))
                 })),
         )
         .child(loss)
-        .child(div().w(px(8.)).flex_none())
+        .child(div().w(px(8. * s)).flex_none())
         .child(ev)
 }
 
@@ -297,22 +320,22 @@ fn action_name(ui: &Ui, state: Option<&GameState>, a: Action) -> String {
 const HAND_SLOT: &str = "@";
 
 /// One row per action: frequency with hero's hand, EV and the EV given up.
-fn actions_table(
-    ui: &Ui,
-    t: &Trainers,
-    state: Option<&GameState>,
-    graded: Option<&GradedDecision>,
-    insight: Option<&Insight>,
-    pal: &Pal,
-    tp: &TablePal,
-) -> Div {
+fn actions_table(shown: &Shown<'_>, s: f32, pal: &Pal, tp: &TablePal) -> Div {
+    let Shown {
+        trainers: t,
+        state,
+        graded,
+        insight,
+        ..
+    } = *shown;
+    let ui: &Ui = &shown.screen.ui;
     let i18n = &ui.i18n;
     let actions: &[Action] = match (graded, insight) {
         (Some(d), _) => &d.actions,
         (None, Some(i)) => &i.actions,
         (None, None) => &[],
     };
-    let head = |text: String| tracked(&text.to_uppercase(), 10., 0.08).text_color(pal.dim);
+    let head = |text: String| tracked(&text.to_uppercase(), 10. * s, 0.08).text_color(pal.dim);
     // "Frequency with Q♠J♠": the suits are icons, set in the heading where
     // the string names the hand.
     let freq_head = {
@@ -322,7 +345,7 @@ fn actions_table(
         for c in insight.iter().flat_map(|i| i.hand.cards()) {
             row = row
                 .child(head(c.rank().to_char().to_string()))
-                .child(kit::icon(kit::suit_icon(c.suit()), 8., pal.dim).mr(px(1.)));
+                .child(kit::icon(kit::suit_icon(c.suit()), 8. * s, pal.dim).mr(px(1. * s)));
         }
         row.child(head(after.to_owned()))
     };
@@ -331,15 +354,15 @@ fn actions_table(
     } else {
         "cockpit-col-ev"
     };
-    let name_w = px(156.);
-    let num_w = px(82.);
+    let name_w = px(156. * s);
+    let num_w = px(82. * s);
     let header = div()
         .flex()
         .flex_none()
         .items_center()
-        .pt(px(9.))
-        .pb(px(6.))
-        .px(px(PAD))
+        .pt(px(9. * s))
+        .pb(px(6. * s))
+        .px(px(PAD * s))
         .border_b_1()
         .border_color(pal.line)
         .font_weight(FontWeight::MEDIUM)
@@ -395,11 +418,11 @@ fn actions_table(
             .flex()
             .flex_none()
             .items_center()
-            .h(px(38.))
-            .px(px(PAD))
+            .h(px(38. * s))
+            .px(px(PAD * s))
             .border_b_1()
             .border_color(pal.line)
-            .text_size(px(13.))
+            .text_size(px(13. * s))
             .relative()
             .when_some(mine, |d, c| {
                 // The grade's color on the row's left edge.
@@ -414,11 +437,11 @@ fn actions_table(
                     .items_center()
                     .overflow_hidden()
                     .whitespace_nowrap()
-                    .child(swatch(color))
+                    .child(swatch(color, s))
                     .child(SharedString::from(action_name(ui, state, a)))
                     .children(mine.map(|c| {
-                        label(&i18n.tr("cockpit-you"), pal)
-                            .ml(px(10.))
+                        label(&i18n.tr("cockpit-you"), s, pal)
+                            .ml(px(10. * s))
                             .text_color(c)
                     })),
             )
@@ -428,15 +451,15 @@ fn actions_table(
                     .min_w(px(0.))
                     .flex()
                     .items_center()
-                    .gap(px(8.))
+                    .gap(px(8. * s))
                     .font_family(MONO)
-                    .text_size(px(12.))
+                    .text_size(px(12. * s))
                     .child(
                         div()
-                            .w(px(170.))
-                            .h(px(10.))
+                            .w(px(170. * s))
+                            .h(px(10. * s))
                             .flex_none()
-                            .rounded(px(1.))
+                            .rounded(px(1. * s))
                             .overflow_hidden()
                             .bg(pal.raised)
                             .children(
@@ -469,16 +492,18 @@ fn actions_table(
 /// The 13 × 13 matrix: every hand class with the reference mix as its
 /// background, hero's class outlined. `mixed` off draws the range without
 /// the strategy.
-fn matrix(insight: Option<&Insight>, mixed: bool, pal: &Pal, tp: &TablePal) -> Div {
-    let cell = (MATRIX - 2. - 12.) / 13.;
+fn matrix(insight: Option<&Insight>, mixed: bool, s: f32, pal: &Pal, tp: &TablePal) -> Div {
+    // The lines between the cells stay one pixel at any scale.
+    let side = (MATRIX * s).round();
+    let cell = (side - 2. - 12.) / 13.;
     let hero = insight.map(|i| i.class().index());
     let mut grid = div()
         .flex()
         .flex_col()
         .flex_none()
         .gap(px(1.))
-        .w(px(MATRIX))
-        .h(px(MATRIX))
+        .w(px(side))
+        .h(px(side))
         .border_1()
         .border_color(pal.line)
         .bg(pal.line);
@@ -497,7 +522,7 @@ fn matrix(insight: Option<&Insight>, mixed: bool, pal: &Pal, tp: &TablePal) -> D
                 .justify_center()
                 .h(px(cell))
                 .font_family(MONO)
-                .text_size(px(9.5))
+                .text_size(px(9.5 * s))
                 .font_weight(if mine {
                     FontWeight::BOLD
                 } else {
@@ -543,7 +568,14 @@ fn matrix(insight: Option<&Insight>, mixed: bool, pal: &Pal, tp: &TablePal) -> D
 
 /// Beside the matrix: the whole range by kind of action, hero's hand, and
 /// the equity against what it needs.
-fn range_side(ui: &Ui, insight: Option<&Insight>, mixed: bool, pal: &Pal, tp: &TablePal) -> Div {
+fn range_side(
+    ui: &Ui,
+    insight: Option<&Insight>,
+    mixed: bool,
+    s: f32,
+    pal: &Pal,
+    tp: &TablePal,
+) -> Div {
     let i18n = &ui.i18n;
     let none = || i18n.tr("cockpit-none");
     let row = |name: Div, value: Option<String>| {
@@ -552,10 +584,10 @@ fn range_side(ui: &Ui, insight: Option<&Insight>, mixed: bool, pal: &Pal, tp: &T
             .flex_none()
             .items_center()
             .justify_between()
-            .h(px(30.))
+            .h(px(30. * s))
             .border_b_1()
             .border_color(pal.line)
-            .text_size(px(12.5))
+            .text_size(px(12.5 * s))
             .whitespace_nowrap()
             .child(name)
             .child(match value {
@@ -572,7 +604,7 @@ fn range_side(ui: &Ui, insight: Option<&Insight>, mixed: bool, pal: &Pal, tp: &T
         .flex_col()
         .flex_1()
         .min_w(px(0.))
-        .child(label(&i18n.tr("cockpit-range-all"), pal).mb(px(4.)));
+        .child(label(&i18n.tr("cockpit-range-all"), s, pal).mb(px(4. * s)));
     let Some(i) = insight else {
         return col.child(row(div(), None));
     };
@@ -584,7 +616,7 @@ fn range_side(ui: &Ui, insight: Option<&Insight>, mixed: bool, pal: &Pal, tp: &T
             div()
                 .flex()
                 .items_center()
-                .child(swatch(k.color(tp)))
+                .child(swatch(k.color(tp), s))
                 .child(i18n.tr(k.name_key(&i.actions))),
             mixed.then(|| pct(f64::from(totals[at]))),
         ));
@@ -618,9 +650,9 @@ fn range_side(ui: &Ui, insight: Option<&Insight>, mixed: bool, pal: &Pal, tp: &T
             .flex()
             .flex_col()
             .flex_none()
-            .mt(px(14.))
-            .p(px(10.))
-            .rounded(px(5.))
+            .mt(px(14. * s))
+            .p(px(10. * s))
+            .rounded(px(5. * s))
             .border_1()
             .border_color(pal.line2)
             .bg(pal.panel2)
@@ -633,25 +665,25 @@ fn range_side(ui: &Ui, insight: Option<&Insight>, mixed: bool, pal: &Pal, tp: &T
                         div()
                             .font_family(MONO)
                             .font_weight(FontWeight::BOLD)
-                            .text_size(px(14.))
+                            .text_size(px(14. * s))
                             .child(SharedString::from(i.class().to_string())),
                     )
-                    .child(label(&i18n.tr("cockpit-range-yours"), pal)),
+                    .child(label(&i18n.tr("cockpit-range-yours"), s, pal)),
             )
             .child(
                 match mine {
                     Some(m) => mix_bar(m, tp),
                     None => div().bg(pal.raised),
                 }
-                .h(px(10.))
-                .mt(px(8.))
-                .mb(px(6.))
-                .rounded(px(1.)),
+                .h(px(10. * s))
+                .mt(px(8. * s))
+                .mb(px(6. * s))
+                .rounded(px(1. * s)),
             )
             .child(
                 div()
                     .font_family(MONO)
-                    .text_size(px(11.))
+                    .text_size(px(11. * s))
                     .text_color(pal.muted)
                     .child(letters.unwrap_or_else(none)),
             ),
@@ -659,9 +691,9 @@ fn range_side(ui: &Ui, insight: Option<&Insight>, mixed: bool, pal: &Pal, tp: &T
     // Equity against the last bettor's range, and what a call needs.
     if i.equity.is_some() || i.pot_odds.is_some() {
         col = col.child(
-            label(&i18n.tr("cockpit-equity"), pal)
-                .mt(px(14.))
-                .mb(px(4.)),
+            label(&i18n.tr("cockpit-equity"), s, pal)
+                .mt(px(14. * s))
+                .mb(px(4. * s)),
         );
         if let Some(e) = i.equity {
             col = col.child(row(
@@ -782,36 +814,129 @@ fn remarks(screen: &TableScreen, t: &Trainers, graded: Option<&GradedDecision>) 
     lines
 }
 
-/// The whole panel. `scrolls` fills the parent and scrolls inside it; off,
-/// the panel is as tall as what it shows.
-#[allow(clippy::too_many_arguments)]
-pub(super) fn panel(
-    screen: &TableScreen,
-    t: &Trainers,
-    state: Option<&GameState>,
-    graded: Option<&GradedDecision>,
-    insight: Option<&Insight>,
-    scrolls: bool,
-    pal: &Pal,
-    tp: &TablePal,
-) -> Stateful<Div> {
-    let (ui, i18n) = (&screen.ui, &screen.ui.i18n);
-    let against = match graded.and_then(|d| d.vs_profile.as_ref()) {
+/// What the evaluation and the range are drawn from.
+#[derive(Clone, Copy)]
+pub(super) struct Shown<'a> {
+    pub screen: &'a TableScreen,
+    pub trainers: &'a Trainers,
+    /// The table the decision was (or is to be) made on.
+    pub state: Option<&'a GameState>,
+    pub graded: Option<&'a GradedDecision>,
+    pub insight: Option<&'a Insight>,
+}
+
+/// The evaluation's header: its title and what the decision is graded
+/// against.
+pub(super) fn evaluation_head(shown: &Shown<'_>, pal: &Pal) -> Div {
+    let i18n = &shown.screen.ui.i18n;
+    let against = match shown.graded.and_then(|d| d.vs_profile.as_ref()) {
         Some(v) => i18n.tr_args(
             "leak-vs-profile",
             &[("profile", i18n.opponent(&v.profile).into())],
         ),
         None => i18n.tr("cockpit-eval-vs-reference"),
     };
-    let mixed = graded.is_some();
-    let remarks = remarks(screen, t, graded);
-    let range_title = match insight {
+    kit::head(
+        &i18n.tr("cockpit-eval-title"),
+        Some(div().child(against).into_any_element()),
+        true,
+        pal,
+    )
+}
+
+/// Under the evaluation's header: the grade, the actions' numbers and the
+/// remarks, drawn `s` times the design's size.
+pub(super) fn evaluation_body(shown: &Shown<'_>, s: f32, pal: &Pal, tp: &TablePal) -> Div {
+    let screen = shown.screen;
+    let remarks = remarks(screen, shown.trainers, shown.graded);
+    div()
+        .flex()
+        .flex_col()
+        .flex_none()
+        .child(verdict(shown, s, pal, tp))
+        .child(actions_table(shown, s, pal, tp))
+        .when(!remarks.is_empty(), |d| {
+            d.child(
+                div()
+                    .flex()
+                    .flex_col()
+                    .flex_none()
+                    .gap(px(4. * s))
+                    .py(px(9. * s))
+                    .px(px(PAD * s))
+                    .border_b_1()
+                    .border_color(pal.line)
+                    .text_size(px(11.5 * s))
+                    .line_height(px(16. * s))
+                    .text_color(pal.muted)
+                    .children(
+                        remarks
+                            .into_iter()
+                            .map(|r| glossed(r, &screen.ui, &screen.palette)),
+                    ),
+            )
+        })
+}
+
+/// The range's header: whose range it is.
+pub(super) fn range_head(shown: &Shown<'_>, pal: &Pal) -> Div {
+    let i18n = &shown.screen.ui.i18n;
+    let title = match shown.insight {
         Some(i) => i18n.tr_args(
             "cockpit-range-title",
             &[("position", i.position.label().into())],
         ),
         None => i18n.tr("cockpit-range-title-none"),
     };
+    kit::head(
+        &title,
+        Some(
+            div()
+                .child(i18n.tr("cockpit-range-note"))
+                .into_any_element(),
+        ),
+        true,
+        pal,
+    )
+}
+
+/// Under the range's header: the matrix and the numbers beside it, drawn
+/// `s` times the design's size.
+pub(super) fn range_body(shown: &Shown<'_>, s: f32, pal: &Pal, tp: &TablePal) -> Div {
+    let mixed = shown.graded.is_some();
+    div()
+        .flex()
+        .flex_none()
+        .gap(px(16. * s))
+        .py(px(RANGE_PAD * s))
+        .px(px(PAD * s))
+        .child(matrix(shown.insight, mixed, s, pal, tp))
+        .child(range_side(
+            &shown.screen.ui,
+            shown.insight,
+            mixed,
+            s,
+            pal,
+            tp,
+        ))
+}
+
+/// The scale the evaluation is drawn at in a box `w` wide: it follows the
+/// width, and what does not fit the height scrolls.
+pub(super) fn evaluation_scale(w: f32) -> f32 {
+    (w / BODY_W).clamp(SCALES.0, SCALES.1)
+}
+
+/// The scale the range is drawn at in a `w` × `h` box (under its header):
+/// the largest at which the matrix and the numbers beside it fit.
+pub(super) fn range_scale(w: f32, h: f32) -> f32 {
+    (w / BODY_W).min(h / RANGE_H).clamp(SCALES.0, SCALES.1)
+}
+
+/// The evaluation and the range in one panel, as designed. `scrolls` fills
+/// the parent and scrolls inside it; off, the panel is as tall as what it
+/// shows.
+pub(super) fn panel(shown: &Shown<'_>, scrolls: bool, pal: &Pal, tp: &TablePal) -> Stateful<Div> {
     div()
         .id("cockpit_eval")
         .flex()
@@ -823,55 +948,10 @@ pub(super) fn panel(
                 d.w_full().flex_none()
             }
         })
-        .child(kit::head(
-            &i18n.tr("cockpit-eval-title"),
-            Some(div().child(against).into_any_element()),
-            true,
-            pal,
-        ))
-        .child(verdict(ui, state, graded, insight, pal, tp))
-        .child(actions_table(ui, t, state, graded, insight, pal, tp))
-        .when(!remarks.is_empty(), |d| {
-            d.child(
-                div()
-                    .flex()
-                    .flex_col()
-                    .flex_none()
-                    .gap(px(4.))
-                    .py(px(9.))
-                    .px(px(PAD))
-                    .border_b_1()
-                    .border_color(pal.line)
-                    .text_size(px(11.5))
-                    .line_height(px(16.))
-                    .text_color(pal.muted)
-                    .children(
-                        remarks
-                            .into_iter()
-                            .map(|r| glossed(r, &screen.ui, &screen.palette)),
-                    ),
-            )
-        })
-        .child(kit::head(
-            &range_title,
-            Some(
-                div()
-                    .child(i18n.tr("cockpit-range-note"))
-                    .into_any_element(),
-            ),
-            true,
-            pal,
-        ))
-        .child(
-            div()
-                .flex()
-                .flex_none()
-                .gap(px(16.))
-                .py(px(12.))
-                .px(px(PAD))
-                .child(matrix(insight, mixed, pal, tp))
-                .child(range_side(ui, insight, mixed, pal, tp)),
-        )
+        .child(evaluation_head(shown, pal))
+        .child(evaluation_body(shown, 1., pal, tp))
+        .child(range_head(shown, pal))
+        .child(range_body(shown, 1., pal, tp))
 }
 
 /// The coach of a guided hand (D26), where the evaluation goes: the hand's

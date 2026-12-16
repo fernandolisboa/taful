@@ -6,6 +6,9 @@
 //! drop it where it is). The dot grid is painted in one canvas pass and only
 //! while editing. Every drop goes through [`LayoutEditor`], which refuses a
 //! drop that breaks a layout rule; the reason shows in the edit bar.
+//!
+//! A style that draws the edit mode its own way (Cockpit, D32) uses the
+//! same session and drags, and draws the bar and the panels' chrome itself.
 
 use gpui::{
     AnyElement, Bounds, Context, CursorStyle, DispatchPhase, Div, Hsla, MouseButton,
@@ -74,6 +77,14 @@ impl TableScreen {
     /// Saves a copy; with nothing changed there is nothing to copy, so it
     /// just leaves edit mode.
     pub(crate) fn save_edit(&mut self, cx: &mut Context<Self>) {
+        // A panel parked under its smallest size is made larger first.
+        if let Some(e) = &mut self.editing
+            && let Some(id) = e.editor.too_small()
+        {
+            e.refused = Some(Refusal::TooSmall(id));
+            cx.notify();
+            return;
+        }
         match &self.editing {
             Some(e) if e.editor.changed() => {
                 cx.emit(TableEvent::SaveLayout(Box::new(e.editor.draft().clone())));
@@ -114,26 +125,31 @@ impl TableScreen {
 
     /// Where a panel is drawn: under the cursor while dragged.
     pub(crate) fn panel_rect(&self, layout: &Layout, id: PanelId, cell: f32) -> Option<Rect> {
-        let r = layout.rect(id, cell)?;
+        let (x, y, w, h) = self.panel_cells(layout, id)?;
+        Some(Rect {
+            x: x * cell,
+            y: y * cell,
+            w: w * cell,
+            h: h * cell,
+        })
+    }
+
+    /// A visible panel's position and size in cells: where the cursor has
+    /// it while dragged.
+    pub(crate) fn panel_cells(&self, layout: &Layout, id: PanelId) -> Option<(f32, f32, f32, f32)> {
+        let p = layout.panel(id)?;
         match self.editing.as_ref().and_then(|e| e.drag) {
-            Some(d) if d.id == id => {
-                let (x, y, w, h) = self.drag_cells(&d, layout);
-                Some(Rect {
-                    x: x * cell,
-                    y: y * cell,
-                    w: w * cell,
-                    h: h * cell,
-                })
-            }
-            _ => Some(r),
+            Some(d) if d.id == id => Some(self.drag_cells(&d, layout)),
+            _ => Some((p.x, p.y, f32::from(p.w), f32::from(p.h))),
         }
     }
 
     /// The dragged panel's rectangle in cells, kept inside the grid.
     pub(crate) fn drag_cells(&self, d: &Drag, layout: &Layout) -> (f32, f32, f32, f32) {
         let cell = self.cell.max(1.);
+        let cell_y = self.cell_y.unwrap_or(cell).max(1.);
         let dx = f32::from(d.now.x - d.start.x) / cell;
-        let dy = f32::from(d.now.y - d.start.y) / cell;
+        let dy = f32::from(d.now.y - d.start.y) / cell_y;
         let (cols, rows) = (f32::from(layout.grid.cols), f32::from(layout.grid.rows));
         let (x, y, w, h) = d.from;
         if d.resize {
@@ -215,18 +231,48 @@ impl TableScreen {
         }
     }
 
+    /// What the edit bar has to say, if anything is wrong: a save that
+    /// failed, why the panel being dragged (or the last one dropped) may
+    /// not land, or a panel left too small to save.
+    pub(crate) fn edit_warning(&self) -> Option<String> {
+        let e = self.editing.as_ref()?;
+        let live = e.drag.map(|d| self.landing(e, &d)).and_then(|l| l.refused);
+        let small = match e.drag {
+            Some(_) => None,
+            None => e.editor.too_small().map(Refusal::TooSmall),
+        };
+        let said = live.as_ref().or(e.refused.as_ref()).or(small.as_ref());
+        match (&e.error, said) {
+            (Some(err), _) => Some(err.clone()),
+            (None, Some(r)) => Some(refusal_text(&self.ui, r)),
+            (None, None) => None,
+        }
+    }
+
+    /// Where the panel being dragged would land.
+    pub(crate) fn drag_landing(&self) -> Option<Landing> {
+        let e = self.editing.as_ref()?;
+        e.drag.map(|d| self.landing(e, &d))
+    }
+
+    /// The smallest size the edit session saves `id` at, in cells (a style
+    /// sets it each frame: a cell follows the window).
+    pub(crate) fn set_edit_minimum(&mut self, id: PanelId, w: u16, h: u16) {
+        if let Some(e) = &mut self.editing {
+            e.editor.set_minimum(id, w, h);
+        }
+    }
+
     /// The bar above the grid: hint or refusal, save and cancel.
     pub(crate) fn edit_bar(&self, width: f32, cx: &mut Context<Self>) -> Div {
         let (p, ui) = (self.palette, self.ui.clone());
         let th = &ui.theme;
-        let Some(e) = &self.editing else {
+        if self.editing.is_none() {
             return div();
-        };
-        let live = e.drag.map(|d| self.landing(e, &d)).and_then(|l| l.refused);
-        let (text, warn) = match (&e.error, live.as_ref().or(e.refused.as_ref())) {
-            (Some(err), _) => (err.clone(), true),
-            (None, Some(r)) => (refusal_text(&ui, r), true),
-            (None, None) => (ui.i18n.tr("layout-edit-hint"), false),
+        }
+        let (text, warn) = match self.edit_warning() {
+            Some(text) => (text, true),
+            None => (ui.i18n.tr("layout-edit-hint"), false),
         };
         div()
             .flex()
@@ -287,15 +333,22 @@ impl TableScreen {
         cell: f32,
         cx: &mut Context<Self>,
     ) -> Div {
-        let Some(e) = &self.editing else { return grid };
+        if self.editing.is_none() {
+            return grid;
+        }
         let dots = dot_grid(
             layout.grid.cols,
             layout.grid.rows,
             cell,
             self.palette.border.into(),
         );
-        let grid = grid.child(dots);
-        if e.drag.is_none() {
+        self.drag_listeners(grid.child(dots), cx)
+    }
+
+    /// During a drag, window-wide mouse listeners that move the dragged
+    /// panel and drop it.
+    pub(crate) fn drag_listeners(&self, grid: Div, cx: &mut Context<Self>) -> Div {
+        if self.dragged_panel().is_none() {
             return grid;
         }
         let this = cx.entity().downgrade();
@@ -466,6 +519,13 @@ fn refusal_text(ui: &Ui, r: &Refusal) -> String {
         ),
         Refusal::LeavesGrid => i18n.tr("layout-edit-refused-grid"),
         Refusal::Empty => i18n.tr("layout-edit-refused-empty"),
+        Refusal::TooSmall(panel) => i18n.tr_args(
+            "layout-edit-refused-small",
+            &[(
+                "panel",
+                i18n.tr(&format!("layout-panel-{}", panel.id())).into(),
+            )],
+        ),
         Refusal::NoSuchPanel | Refusal::Invalid(_) => i18n.tr("layout-edit-refused-invalid"),
     }
 }

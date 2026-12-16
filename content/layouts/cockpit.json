@@ -1,0 +1,12 @@
+{
+  "schema": 3,
+  "name": "cockpit",
+  "set": "cockpit",
+  "grid": { "cols": 48, "rows": 27 },
+  "panels": [
+    { "id": "table", "x": 0, "y": 0, "w": 29, "h": 21, "visible": true },
+    { "id": "line", "x": 0, "y": 21, "w": 29, "h": 6, "visible": true },
+    { "id": "evaluation", "x": 29, "y": 0, "w": 19, "h": 10, "visible": true },
+    { "id": "range", "x": 29, "y": 10, "w": 19, "h": 17, "visible": true }
+  ]
+}

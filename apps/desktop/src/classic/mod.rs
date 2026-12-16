@@ -20,6 +20,9 @@ pub const FONT_FAMILY: Option<&str> = None;
 /// Preferred size of a new window (`None`: the app's default).
 pub const WINDOW: Option<(f32, f32)> = None;
 
+/// The panels the table screen's layout places in this style (D32).
+pub const LAYOUT_SET: taful_app::layout::PanelSet = taful_app::layout::PanelSet::Classic;
+
 /// The scale of a table that stands alone (the review screens), for a
 /// style whose felt needs more room than Classic's.
 pub const FELT_SCALE: f32 = 1.;

@@ -12,13 +12,17 @@
 //! Schema 2 (layout edit mode, #22) lets a panel's position be a fraction of
 //! a cell, in steps of [`FREE_STEP`], so a panel dropped with Alt keeps where
 //! it was let go. Sizes stay whole cells.
+//!
+//! Schema 3 (#73, D32) names the set of panels a layout places
+//! ([`PanelSet`]): Classic's four, which Salão and Baralho share, or
+//! Cockpit's own four. A file without `set` places Classic's.
 
 use std::fmt;
 
 use serde::{Deserialize, Serialize};
 
 /// Layout schema version this build reads and writes.
-pub const SCHEMA_VERSION: u32 = 2;
+pub const SCHEMA_VERSION: u32 = 3;
 
 /// Positions are kept in steps of this fraction of a cell.
 pub const FREE_STEP: f32 = 0.125;
@@ -31,8 +35,9 @@ pub const GRID_ROWS: u16 = 27;
 /// Id of the default preset.
 pub const DEFAULT_LAYOUT: &str = "default";
 
-/// Every built-in preset as `(id, JSON)`, in the order settings lists them.
-/// A test checks that this is exactly the set of files in `content/layouts/`.
+/// Every built-in preset of Classic's panels as `(id, JSON)`, in the order
+/// settings lists them. A test checks that these and [`COCKPIT_LAYOUTS`]
+/// are exactly the files in `content/layouts/`.
 pub const BUILTIN_LAYOUTS: &[(&str, &str)] = &[
     (
         DEFAULT_LAYOUT,
@@ -48,26 +53,94 @@ pub const BUILTIN_LAYOUTS: &[(&str, &str)] = &[
     ),
 ];
 
+/// Id of Cockpit's default preset.
+pub const COCKPIT_LAYOUT: &str = "cockpit";
+
+/// The built-in presets of Cockpit's panels, as [`BUILTIN_LAYOUTS`].
+pub const COCKPIT_LAYOUTS: &[(&str, &str)] = &[(
+    COCKPIT_LAYOUT,
+    include_str!("../../../content/layouts/cockpit.json"),
+)];
+
+/// Which panels a layout places (D32). The visual styles that draw the
+/// same panels share a set, and each set has its own presets, saved copies
+/// and active choice.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum PanelSet {
+    /// Controls, table, actions and explanation (Classic, Salão, Baralho).
+    #[default]
+    Classic,
+    /// Table (with hero's actions), hand line, evaluation and range.
+    Cockpit,
+}
+
+impl PanelSet {
+    pub const ALL: [PanelSet; 2] = [PanelSet::Classic, PanelSet::Cockpit];
+
+    /// The set's panels, in drawing order.
+    pub fn panels(self) -> &'static [PanelId] {
+        match self {
+            PanelSet::Classic => &PanelId::ALL,
+            PanelSet::Cockpit => &PanelId::COCKPIT,
+        }
+    }
+
+    /// The set's built-in presets as `(id, JSON)`, the default first.
+    pub fn builtins(self) -> &'static [(&'static str, &'static str)] {
+        match self {
+            PanelSet::Classic => BUILTIN_LAYOUTS,
+            PanelSet::Cockpit => COCKPIT_LAYOUTS,
+        }
+    }
+
+    /// Id of the set's default preset.
+    pub fn default_id(self) -> &'static str {
+        match self {
+            PanelSet::Classic => DEFAULT_LAYOUT,
+            PanelSet::Cockpit => COCKPIT_LAYOUT,
+        }
+    }
+
+    fn is_classic(&self) -> bool {
+        *self == PanelSet::Classic
+    }
+}
+
 /// A panel of the table screen.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum PanelId {
     /// Mode and spot pickers.
     Controls,
-    /// The felt.
+    /// The felt (in Cockpit, with hero's action buttons under it).
     Table,
     /// Hero's action buttons.
     Actions,
     /// Grade, EV table, hand log and hand-over buttons.
     Explanation,
+    /// Cockpit: the hand, street by street.
+    Line,
+    /// Cockpit: the grade of the last decision and every action's numbers.
+    Evaluation,
+    /// Cockpit: the range the decision was made in.
+    Range,
 }
 
 impl PanelId {
-    /// Every panel, in drawing order.
+    /// Classic's panels, in drawing order.
     pub const ALL: [PanelId; 4] = [
         PanelId::Controls,
         PanelId::Table,
         PanelId::Actions,
         PanelId::Explanation,
+    ];
+
+    /// Cockpit's panels, in drawing order.
+    pub const COCKPIT: [PanelId; 4] = [
+        PanelId::Table,
+        PanelId::Line,
+        PanelId::Evaluation,
+        PanelId::Range,
     ];
 
     /// Id in layout files.
@@ -77,11 +150,19 @@ impl PanelId {
             PanelId::Table => "table",
             PanelId::Actions => "actions",
             PanelId::Explanation => "explanation",
+            PanelId::Line => "line",
+            PanelId::Evaluation => "evaluation",
+            PanelId::Range => "range",
         }
     }
 
+    /// A panel of any set by its id.
     pub fn parse(s: &str) -> Option<PanelId> {
-        PanelId::ALL.into_iter().find(|p| p.id() == s)
+        PanelSet::ALL
+            .iter()
+            .flat_map(|set| set.panels())
+            .copied()
+            .find(|p| p.id() == s)
     }
 
     /// Panels the table screen cannot work without.
@@ -124,6 +205,9 @@ pub struct Layout {
     pub schema: u32,
     /// Preset id, or the user's name for a saved copy.
     pub name: String,
+    /// The panels it places (schema 3; Classic's when the file has none).
+    #[serde(default, skip_serializing_if = "PanelSet::is_classic")]
+    pub set: PanelSet,
     pub grid: Grid,
     pub panels: Vec<Panel>,
 }
@@ -217,6 +301,7 @@ impl Layout {
         }
         // Schema 1 → 2: positions became numbers that may be fractions of a
         // cell; whole cells read as they are, so no rewrite is needed.
+        // Schema 2 → 3: a file without `set` places Classic's panels.
         let mut layout: Layout =
             serde_json::from_value(v).map_err(|e| LayoutError::Parse(e.to_string()))?;
         layout.schema = SCHEMA_VERSION;
@@ -238,14 +323,24 @@ impl Layout {
         serde_json::to_string(self).expect("a layout serializes")
     }
 
-    /// The built-in default preset.
+    /// The built-in default preset of Classic's panels.
     pub fn builtin_default() -> Layout {
-        Layout::builtin(DEFAULT_LAYOUT).expect("the default preset exists")
+        Layout::default_of(PanelSet::Classic)
     }
 
-    /// A built-in preset by id.
+    /// A set's built-in default preset.
+    pub fn default_of(set: PanelSet) -> Layout {
+        Layout::builtin_of(set, set.default_id()).expect("the default preset exists")
+    }
+
+    /// A built-in preset of Classic's panels by id.
     pub fn builtin(id: &str) -> Option<Layout> {
-        BUILTIN_LAYOUTS
+        Layout::builtin_of(PanelSet::Classic, id)
+    }
+
+    /// A set's built-in preset by id.
+    pub fn builtin_of(set: PanelSet, id: &str) -> Option<Layout> {
+        set.builtins()
             .iter()
             .find(|(i, _)| *i == id)
             .map(|(_, json)| Layout::from_json(json).expect("built-in layouts are valid (tested)"))
@@ -256,14 +351,17 @@ impl Layout {
     /// required panel cannot be hidden, so it stays and the overlap makes
     /// the layout invalid (the caller falls back to the default preset).
     fn add_missing_panels(&mut self) {
-        let missing: Vec<PanelId> = PanelId::ALL
-            .into_iter()
+        let set = self.set;
+        let missing: Vec<PanelId> = set
+            .panels()
+            .iter()
+            .copied()
             .filter(|p| !self.panels.iter().any(|q| q.id == p.id()))
             .collect();
         if missing.is_empty() {
             return;
         }
-        let Some((_, json)) = BUILTIN_LAYOUTS.iter().find(|(i, _)| *i == DEFAULT_LAYOUT) else {
+        let Some((_, json)) = set.builtins().iter().find(|(i, _)| *i == set.default_id()) else {
             return;
         };
         let Ok(default) = serde_json::from_str::<Layout>(json) else {
@@ -279,7 +377,7 @@ impl Layout {
         }
     }
 
-    /// Every rule this layout breaks: known and unique panel ids, every
+    /// Every rule this layout breaks: unique panel ids of its set, every
     /// panel present, panels inside the grid and non-empty, required panels
     /// visible, visible panels not overlapping.
     pub fn problems(&self) -> Vec<String> {
@@ -296,7 +394,7 @@ impl Layout {
             });
         }
         for (i, p) in self.panels.iter().enumerate() {
-            match PanelId::parse(&p.id) {
+            match self.set.panels().iter().find(|q| q.id() == p.id) {
                 None => out.push(Problem::UnknownPanel(p.id.clone())),
                 Some(id) => {
                     if id.required() && !p.visible {
@@ -319,7 +417,7 @@ impl Layout {
                 }
             }
         }
-        for p in PanelId::ALL {
+        for p in self.set.panels() {
             if !self.panels.iter().any(|q| q.id == p.id()) {
                 out.push(Problem::Missing(p.id().to_owned()));
             }
@@ -395,17 +493,58 @@ mod tests {
             .filter(|p| p.extension().is_some_and(|e| e == "json"))
             .map(|p| p.file_stem().unwrap().to_string_lossy().into_owned())
             .collect();
-        let mut listed: Vec<String> = BUILTIN_LAYOUTS.iter().map(|(i, _)| i.to_string()).collect();
+        let mut listed: Vec<String> = PanelSet::ALL
+            .iter()
+            .flat_map(|set| set.builtins())
+            .map(|(i, _)| i.to_string())
+            .collect();
         files.sort();
         listed.sort();
         assert_eq!(files, listed);
-        for (id, json) in BUILTIN_LAYOUTS {
-            let l = Layout::from_json(json).unwrap_or_else(|e| panic!("{id}: {e}"));
-            assert_eq!(l.name, *id, "name must match the file");
-            for p in PanelId::ALL {
-                assert!(l.panel(p).is_some(), "{id}: {} hidden", p.id());
+        for set in PanelSet::ALL {
+            assert_eq!(set.builtins()[0].0, set.default_id());
+            for (id, json) in set.builtins() {
+                let l = Layout::from_json(json).unwrap_or_else(|e| panic!("{id}: {e}"));
+                assert_eq!(l.name, *id, "name must match the file");
+                assert_eq!(l.set, set, "{id}");
+                for p in set.panels() {
+                    assert!(l.panel(*p).is_some(), "{id}: {} hidden", p.id());
+                }
             }
         }
+    }
+
+    #[test]
+    fn a_layout_places_the_panels_of_its_set() {
+        // Classic files do not name their set, and keep their bytes.
+        let classic = Layout::builtin_default();
+        assert_eq!(classic.set, PanelSet::Classic);
+        assert!(!classic.to_json().contains("\"set\""));
+        // A schema 2 file is Classic's.
+        let mut v: serde_json::Value = serde_json::from_str(&classic.to_json()).unwrap();
+        v["schema"] = 2.into();
+        assert_eq!(Layout::from_json(&v.to_string()).unwrap(), classic);
+
+        let cockpit = Layout::default_of(PanelSet::Cockpit);
+        assert_eq!(Layout::from_json(&cockpit.to_json()).unwrap(), cockpit);
+        assert_eq!(cockpit.panels.len(), 4);
+        // Another set's panel is unknown, and its own may not be left out
+        // of sight.
+        let mut l = cockpit.clone();
+        l.panels[1].id = "controls".into();
+        assert!(l.problems().iter().any(|p| p.contains("unknown panel")));
+        let mut l = cockpit.clone();
+        l.panels[3].visible = false;
+        assert!(!l.problems().is_empty());
+        // The same file read as Classic's has none of Classic's panels.
+        let mut v: serde_json::Value = serde_json::from_str(&cockpit.to_json()).unwrap();
+        v.as_object_mut().unwrap().remove("set");
+        assert!(Layout::from_json(&v.to_string()).is_err());
+        // A file that only places some panels gets the others from its
+        // set's default.
+        let mut v: serde_json::Value = serde_json::from_str(&cockpit.to_json()).unwrap();
+        v["panels"].as_array_mut().unwrap().truncate(2);
+        assert_eq!(Layout::from_json(&v.to_string()).unwrap(), cockpit);
     }
 
     #[test]

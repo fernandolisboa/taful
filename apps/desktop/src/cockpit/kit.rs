@@ -481,10 +481,9 @@ pub fn sparkline(
     .size_full()
 }
 
-/// The backdrop: a dot every 16 px, aligned to the window.
-pub fn dots(pal: &Pal) -> impl IntoElement {
+/// The backdrop: a dot of `color` every 16 px, aligned to the window.
+pub fn dots(color: Tint) -> impl IntoElement {
     const STEP: f32 = 16.;
-    let color = pal.dot;
     canvas(
         |_, _, _| {},
         move |bounds: Bounds<Pixels>, _, window, _| {

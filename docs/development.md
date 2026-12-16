@@ -108,7 +108,7 @@ The same run writes one best-response chart per bot profile listed in the manife
 
 It also writes `preflop-full.tafl` (the chart without pruning) and `preflop-equity.bin` (the equity table the tree was built on), which the app embeds to compute mixed tables' best responses on demand (#29, spec §9). Commit them with the chart. `cargo run --release -p taful-library-build -- preflop-mixed-bench tools/library-build/manifests/preflop-6max-100bb.toml <scratch dir>` re-solves the manifest and times those best responses.
 
-The desktop table screen opens directly with `TAFUL_SCREEN=table` (any `nav-<id>` works). `TAFUL_THEME=<id>` and `TAFUL_LAYOUT=<preset>` override the saved theme and layout (screenshots).
+The desktop table screen opens directly with `TAFUL_SCREEN=table` (any `nav-<id>` works). `TAFUL_THEME=<id>` and `TAFUL_LAYOUT=<preset>` override the saved theme and layout (screenshots; the preset is one of the active style's panel set, D32).
 
 ## Postflop library (M4)
 
@@ -236,13 +236,14 @@ The window is at least `MIN_WINDOW` (940 × 600, `main.rs`), and every style has
 
 ### Cockpit
 
-- `apps/desktop/src/cockpit/`: `frame.rs` (icon rail, status bar), `home.rs` (dashboard), `lessons.rs`, and the table in four files: `table.rs` (pickers, action bar, keys, the scene the panels draw from), `felt.rs` (the stage, at the design's coordinates and scaled as a whole), `line.rs` (hand line) and `eval.rs` (evaluation and range). `kit.rs` holds the shared pieces and `pal.rs` every color.
+- `apps/desktop/src/cockpit/`: `frame.rs` (icon rail, status bar), `home.rs` (dashboard), `lessons.rs`, and the table in four files: `table.rs` (pickers, action bar, keys, the scene the panels draw from), `felt.rs` (the stage, at the design's coordinates and scaled as a whole), `line.rs` (hand line), `eval.rs` (evaluation and range) and `arrange.rs` (where the panels go on an edited layout). `kit.rs` holds the shared pieces and `pal.rs` every color.
 - Its numbers come from two `taful-app` services: `dashboard` (home: decisions by day, leaks, preflop deviation, review forecast) and `insight` (table: hero's range at a decision, the reference mix per hand class, equity against the last aggressor's range, pot odds). `insight.rs` documents each definition.
 - The table shows nothing of the strategy before the answer: the range matrix is only in or out of range, and the frequencies, EVs and equity appear once the decision is graded.
 - After an answer the felt shows hero's action played; `‹` on the hand line steps back to the table the decision was made on, then through the replay.
 - Keys on the table: `F` fold, `C` check or call, `R` the bet or raise (`1`, `2`, `3`… when there are several sizes), `A` all-in, `Space` next deal or skip the replay, `Backspace` replay again.
 - The bundled fonts have no suit symbols: draw a suit with `kit::suit_icon`.
-- The panels are fixed. "Editar layout" is shown as designed and does nothing in Cockpit yet (the layout editor arranges Classic's panels).
+- "Editar layout" arranges Cockpit's own four panels (D32): table, hand line, evaluation and range, on the layout's grid stretched over the pane (`arrange.rs`: cells are not square, panels keep the design's gaps, and each panel has a smallest size in pixels). A layout that places them like `content/layouts/cockpit.json` is drawn by the design's constants instead (evaluation and range in one box), so check the default screen pixel for pixel against `main` after touching `table.rs` or `eval.rs`. The evaluation and the range take a scale (`eval::evaluation_scale`, `eval::range_scale`); every size in `eval.rs` is multiplied by it.
+- Screenshots of an arrangement: `TAFUL_LAYOUT_EDIT=1` opens the edit mode; a saved copy in the data folder (`layout.cockpit` setting) shows the arranged screen.
 - Under a 1280 px window (`frame::WIDE_PANE`) the screens restack: the home goes to two numbers a row, then the tracks (with the next step, D27) and the shortcuts, then full-width panels, the lessons wrap their columns, and the table stacks the table, the hand line and the evaluation and scrolls down. The pickers above the table wrap at any width (a table with a picker per seat needs two rows even at 1600 px), and the panels start under whatever height they take. From 1280 px up a short window shrinks the table panel (down to `TABLE_MIN_H`) before the screen scrolls.
 - The status bar has no button to replay a screen's tour (the mockup has none): tours are reset in Settings.
 - The color lint matches substrings: `anchored()` reads as `red()`, so `table.rs` imports it under another name.
