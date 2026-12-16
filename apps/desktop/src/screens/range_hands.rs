@@ -21,6 +21,8 @@ use crate::widgets::{button, card, eyebrow, figure, muted, progress, segment, se
 
 /// Misses named in the summary, at most.
 const SUMMARY_MISSES: usize = 6;
+/// Keys within this long of a deal are ignored, ms.
+const KEY_GRACE_MS: i64 = 150;
 /// The hole cards' size, times a table card.
 const CARD_SCALE: f32 = 1.6;
 
@@ -84,13 +86,6 @@ impl Shell {
         if let Err(e) = self.app.set_range_hand_timer(t) {
             eprintln!("taful: saving the hand clock failed: {e}");
         }
-        // The new clock starts with the hand on screen.
-        if self.ranges.hands.dealt.is_some() {
-            self.ranges.hands.dealt_at = self.app.now();
-            if self.ranges.hands.left_at.is_some() {
-                self.ranges.hands.left_at = Some(self.app.now());
-            }
-        }
     }
 
     /// Whether a hand is waiting for an answer.
@@ -114,6 +109,11 @@ impl Shell {
 
     /// Resumes the clock: time away does not count.
     pub(crate) fn ranges_enter(&mut self) {
+        // Only a hand on screen runs: not in the paint mode, not behind a
+        // tour.
+        if self.ranges.mode != RangesMode::Hands || self.tour.is_some() {
+            return;
+        }
         let now = self.app.now();
         let h = &mut self.ranges.hands;
         if let Some(left) = h.left_at.take() {
@@ -208,6 +208,13 @@ impl Shell {
     /// Enter or space after a session starts the next one.
     pub(crate) fn ranges_key(&mut self, key: &str) {
         if self.ranges.mode != RangesMode::Hands {
+            return;
+        }
+        // A key pressed for the hand before (a timeout just dealt this
+        // one) must not answer this one blind.
+        if self.ranges.hands.dealt.is_some()
+            && self.app.now() - self.ranges.hands.dealt_at < KEY_GRACE_MS
+        {
             return;
         }
         if self.ranges.hands.done() {

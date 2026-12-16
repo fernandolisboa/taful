@@ -491,7 +491,8 @@ impl Shell {
         }
         if self.screen == Screen::Ranges {
             let ks = &ev.keystroke;
-            if !(ks.modifiers.control || ks.modifiers.alt || ks.modifiers.platform) {
+            // A held key repeats: it would answer hand after hand.
+            if !ev.is_held && !(ks.modifiers.control || ks.modifiers.alt || ks.modifiers.platform) {
                 self.ranges_key(ks.key.as_str());
             }
             cx.notify();
