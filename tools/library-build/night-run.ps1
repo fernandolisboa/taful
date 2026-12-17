@@ -4,18 +4,18 @@
   without anyone else's help (no Claude session needed).
 
 .DESCRIPTION
-  Start (default): stops any running taful-library-build, deletes <Out>\PAUSE,
-  starts the build in the background and a hidden watchdog that
+  Start (default): stops any running taful-library-build, deletes <Out>\PAUSE
+  and starts a hidden runner that builds one flop per process (a long-lived
+  build slows down solve after solve) and
     - kills the build if it uses more than -KillGb of memory, and
-    - creates <Out>\PAUSE at -PauseAt (the build finishes the flop it is on,
-      then the watchdog ends it; nothing is lost).
-  Both run detached, so closing this window or the Claude app does not stop
-  them. Finished flops are never redone: the build skips existing files.
+    - creates <Out>\PAUSE at -PauseAt: the flop in progress finishes, then
+      the runner stops (nothing is lost).
+  It runs detached, so closing this window or the Claude app does not stop
+  it. Finished flops are never redone: the build skips existing files.
 
   -Status  shows whether it is running or paused and how many flops are done.
-  -Pause   creates PAUSE now (finishes the current flop, then the watchdog
-           ends the build).
-  -Stop    kills the build and the watchdog now (loses only the current flop).
+  -Pause   creates PAUSE now (finishes the current flop, then stops).
+  -Stop    kills the build and the runner now (loses only the current flop).
 
 .EXAMPLE
   # From C:\Users\ferna\source\repos\taful
@@ -38,7 +38,7 @@ param(
     [switch]$Status,
     [switch]$Pause,
     [switch]$Stop,
-    # Internal: the watchdog loop, started hidden by -Start.
+    # Internal: the runner loop, started hidden by -Start.
     [switch]$Watch
 )
 
@@ -76,37 +76,60 @@ function Parse-PauseAt([string]$s) {
     return $t
 }
 
+function Count-Flops {
+    @(Get-ChildItem -Path (Join-Path $Out "v1") -Recurse -Filter *.tafl -ErrorAction SilentlyContinue |
+        Where-Object { $_.Name -notlike "preflop*" }).Count
+}
+
 if ($Watch) {
+    # The runner: one build process per flop (--limit 1). A long-lived build
+    # gets slower solve after solve (heavy SRP flops went from ~2.8 to ~14
+    # s/iteration over a night, 2026-12); a fresh process per flop keeps the
+    # first-solve speed. Each run also obeys the memory kill and the pause.
     $at = [datetime]::Parse($PauseAt)
-    $paused = $false
-    Log "watchdog: kill above $KillGb GB, PAUSE at $($at.ToString('yyyy-MM-dd HH:mm'))"
+    $runs = Join-Path $Out "runs"
+    New-Item -ItemType Directory -Path $runs -Force | Out-Null
+    Log "runner: one process per flop, kill above $KillGb GB, PAUSE at $($at.ToString('yyyy-MM-dd HH:mm'))"
     $peak = 0.0
+    $n = 0
     while ($true) {
-        $p = Get-Process -Name $procName -ErrorAction SilentlyContinue | Select-Object -First 1
-        if (-not $p) { Log "watchdog: build not running, exiting (peak $([math]::Round($peak, 2)) GB)"; break }
-        $gb = $p.PrivateMemorySize64 / 1GB
-        if ($gb -gt $peak) { $peak = $gb }
-        if ($gb -gt $KillGb) {
-            Log ("MEMORY {0:N2} GB > {1} GB, killing" -f $gb, $KillGb)
-            Stop-Process -Id $p.Id -Force
-            break
-        }
-        if (-not $paused -and (Get-Date) -ge $at) {
+        if (-not (Test-Path $pauseFile) -and (Get-Date) -ge $at) {
             New-Item -ItemType File -Path $pauseFile -Force | Out-Null
-            Log "PAUSE created (the build finishes the current flop, then stops)"
-            $paused = $true
+            Log "PAUSE created"
         }
-        # A manual -Pause counts too.
-        if (-not $paused -and (Test-Path $pauseFile)) { Log "PAUSE found (manual pause)"; $paused = $true }
-        # Once paused and idle (finished its flop), end the build: it would
-        # otherwise sit waiting for PAUSE to go away, possibly for days.
-        # Nothing is lost; the next start resumes from the files on disk.
-        if ($paused -and $gb -lt 2) {
-            Stop-Process -Id $p.Id -Force
-            Log "watchdog: build paused and idle, stopped it (peak $([math]::Round($peak, 2)) GB)"
+        if (Test-Path $pauseFile) { Log "runner: paused, exiting (peak $([math]::Round($peak, 2)) GB)"; break }
+        $before = Count-Flops
+        $n++
+        $stamp = Get-Date -Format "yyyyMMdd-HHmmss"
+        $buildArgs = @("postflop", "`"$Manifest`"", "`"$Out`"", "--threads", "$Threads", "--limit", "1")
+        if ($MaxMemGb -gt 0) { $buildArgs += @("--max-mem-gb", "$MaxMemGb") }
+        $b = Start-Process -FilePath $exe -ArgumentList $buildArgs -WorkingDirectory $repo -WindowStyle Hidden -PassThru `
+            -RedirectStandardOutput (Join-Path $runs "$stamp.out.log") `
+            -RedirectStandardError (Join-Path $runs "$stamp.err.log")
+        Log "run $n started (pid $($b.Id)), $before flops done"
+        $killed = $false
+        while (-not $b.HasExited) {
+            Start-Sleep -Seconds 30
+            try { $b.Refresh(); $gb = $b.PrivateMemorySize64 / 1GB } catch { break }
+            if ($b.HasExited) { break }
+            if ($gb -gt $peak) { $peak = $gb }
+            if ($gb -gt $KillGb) {
+                Log ("MEMORY {0:N2} GB > {1} GB, killing" -f $gb, $KillGb)
+                Stop-Process -Id $b.Id -Force
+                $killed = $true
+                break
+            }
+            if (-not (Test-Path $pauseFile) -and (Get-Date) -ge $at) {
+                New-Item -ItemType File -Path $pauseFile -Force | Out-Null
+                Log "PAUSE created (the current flop finishes, then the runner stops)"
+            }
+        }
+        if ($killed) { break }
+        $after = Count-Flops
+        if ($after -le $before) {
+            Log "runner: run $n added no flop (all done, or an error: see runs\$stamp.err.log), exiting (peak $([math]::Round($peak, 2)) GB)"
             break
         }
-        Start-Sleep -Seconds 30
     }
     exit 0
 }
@@ -120,7 +143,7 @@ if ($Status) {
     } else { "Build: not running" }
     if (Test-Path $pauseFile) { "PAUSE: present (paused, or will pause after the current flop)" } else { "PAUSE: absent" }
     $w = @(Get-Watchdogs)
-    "Watchdog: " + $(if ($w.Count -gt 0) { "running" } else { "not running" })
+    "Runner: " + $(if ($w.Count -gt 0) { "running" } else { "not running" })
     $files = @(Get-ChildItem -Path (Join-Path $Out "v1") -Recurse -Filter *.tafl -ErrorAction SilentlyContinue |
         Where-Object { $_.Name -notlike "preflop*" })
     ""
@@ -134,13 +157,13 @@ if ($Status) {
         "Last solve: " + (($last.PSObject.Properties | Where-Object { $_.Name -in @("spot", "flop", "exploitability_pct", "solve_secs") } |
             ForEach-Object { "$($_.Name)=$($_.Value)" }) -join "  ")
     }
-    if (Test-Path $watchLog) { ""; "Watchdog log:"; Get-Content $watchLog -Tail 5 }
+    if (Test-Path $watchLog) { ""; "Runner log:"; Get-Content $watchLog -Tail 5 }
     exit 0
 }
 
 if ($Pause) {
     New-Item -ItemType File -Path $pauseFile -Force | Out-Null
-    "PAUSE created: the build finishes the current flop, then the watchdog ends it."
+    "PAUSE created: the current flop finishes, then the runner stops."
     exit 0
 }
 
@@ -161,20 +184,13 @@ $old = Get-Process -Name $procName -ErrorAction SilentlyContinue
 if ($old) { "Stopping the previous build (pid $($old.Id -join ', '))"; $old | Stop-Process -Force; Start-Sleep -Seconds 2 }
 Remove-Item -Path $pauseFile -Force -ErrorAction SilentlyContinue
 
-$stamp = Get-Date -Format "yyyyMMdd-HHmm"
-$buildArgs = @("postflop", "`"$Manifest`"", "`"$Out`"", "--threads", "$Threads")
-if ($MaxMemGb -gt 0) { $buildArgs += @("--max-mem-gb", "$MaxMemGb") }
-$build = Start-Process -FilePath $exe -ArgumentList $buildArgs -WorkingDirectory $repo -WindowStyle Hidden -PassThru `
-    -RedirectStandardOutput (Join-Path $Out "run-$stamp.out.log") `
-    -RedirectStandardError (Join-Path $Out "run-$stamp.err.log")
-Log "started build pid $($build.Id): $($buildArgs -join ' ')"
-
 $self = $PSCommandPath
 $wargs = @("-NoProfile", "-ExecutionPolicy", "Bypass", "-WindowStyle", "Hidden", "-File", "`"$self`"", "-Watch",
-    "-Out", "`"$Out`"", "-PauseAt", "`"$($at.ToString('yyyy-MM-dd HH:mm'))`"", "-KillGb", "$KillGb")
+    "-Out", "`"$Out`"", "-PauseAt", "`"$($at.ToString('yyyy-MM-dd HH:mm'))`"", "-KillGb", "$KillGb",
+    "-Threads", "$Threads", "-MaxMemGb", "$MaxMemGb", "-Manifest", "`"$Manifest`"")
 $wd = Start-Process -FilePath "powershell.exe" -ArgumentList $wargs -WindowStyle Hidden -PassThru
 
-"Build started (pid $($build.Id)), watchdog pid $($wd.Id)."
+"Runner started (pid $($wd.Id)): one build process per flop."
 "Pauses at $($at.ToString('yyyy-MM-dd HH:mm')); kills above $KillGb GB."
-"Logs: $Out\run-$stamp.err.log and $watchLog"
+"Logs: $Out\runs\ and $watchLog"
 "Check later with: -Status"
