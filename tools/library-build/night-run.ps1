@@ -20,6 +20,7 @@
 .EXAMPLE
   # From C:\Users\ferna\source\repos\taful
   powershell -ExecutionPolicy Bypass -File tools\library-build\night-run.ps1 -PauseAt 06:45
+  powershell -ExecutionPolicy Bypass -File tools\library-build\night-run.ps1 -Out ..\taful-library-out-v6 -Flops 100 -PauseAt 06:45
   powershell -ExecutionPolicy Bypass -File tools\library-build\night-run.ps1 -Status
   powershell -ExecutionPolicy Bypass -File tools\library-build\night-run.ps1 -Pause
   powershell -ExecutionPolicy Bypass -File tools\library-build\night-run.ps1 -Stop
@@ -34,6 +35,9 @@ param(
     [int]$Threads = 32,
     # Skip flops estimated above this (0 = no limit).
     [double]$MaxMemGb = 0,
+    # Flops per spot to build (0 = the manifest's flop_count, 49). Growing
+    # past it keeps the files already built: e.g. -Flops 100.
+    [int]$Flops = 0,
     [string]$Manifest = "",
     [switch]$Status,
     [switch]$Pause,
@@ -44,7 +48,7 @@ param(
 
 $ErrorActionPreference = "Stop"
 $repo = (Resolve-Path (Join-Path $PSScriptRoot "..\..")).Path
-if ($Out -eq "") { $Out = Join-Path (Split-Path $repo -Parent) "taful-library-out-v5" }
+if ($Out -eq "") { $Out = Join-Path (Split-Path $repo -Parent) "taful-library-out-v6" }
 if ($Manifest -eq "") { $Manifest = Join-Path $repo "tools\library-build\manifests\postflop-6max-100bb.toml" }
 $exe = Join-Path $repo "target\release\taful-library-build.exe"
 $pauseFile = Join-Path $Out "PAUSE"
@@ -103,6 +107,7 @@ if ($Watch) {
         $stamp = Get-Date -Format "yyyyMMdd-HHmmss"
         $buildArgs = @("postflop", "`"$Manifest`"", "`"$Out`"", "--threads", "$Threads", "--limit", "1")
         if ($MaxMemGb -gt 0) { $buildArgs += @("--max-mem-gb", "$MaxMemGb") }
+        if ($Flops -gt 0) { $buildArgs += @("--flops", "$Flops") }
         $b = Start-Process -FilePath $exe -ArgumentList $buildArgs -WorkingDirectory $repo -WindowStyle Hidden -PassThru `
             -RedirectStandardOutput (Join-Path $runs "$stamp.out.log") `
             -RedirectStandardError (Join-Path $runs "$stamp.err.log")
@@ -147,7 +152,8 @@ if ($Status) {
     $files = @(Get-ChildItem -Path (Join-Path $Out "v1") -Recurse -Filter *.tafl -ErrorAction SilentlyContinue |
         Where-Object { $_.Name -notlike "preflop*" })
     ""
-    "Flops done: $($files.Count) of 245"
+    $per = if ($Flops -gt 0) { $Flops } else { 49 }
+    "Flops done: $($files.Count) of $($per * 5) (pass -Flops when growing past 49 per spot)"
     $files | Group-Object { $_.Directory.Name } | Sort-Object Name |
         ForEach-Object { "  {0,-12} {1}" -f $_.Name, $_.Count }
     $log = Join-Path $Out "build-log.jsonl"
@@ -187,7 +193,7 @@ Remove-Item -Path $pauseFile -Force -ErrorAction SilentlyContinue
 $self = $PSCommandPath
 $wargs = @("-NoProfile", "-ExecutionPolicy", "Bypass", "-WindowStyle", "Hidden", "-File", "`"$self`"", "-Watch",
     "-Out", "`"$Out`"", "-PauseAt", "`"$($at.ToString('yyyy-MM-dd HH:mm'))`"", "-KillGb", "$KillGb",
-    "-Threads", "$Threads", "-MaxMemGb", "$MaxMemGb", "-Manifest", "`"$Manifest`"")
+    "-Threads", "$Threads", "-MaxMemGb", "$MaxMemGb", "-Flops", "$Flops", "-Manifest", "`"$Manifest`"")
 $wd = Start-Process -FilePath "powershell.exe" -ArgumentList $wargs -WindowStyle Hidden -PassThru
 
 "Runner started (pid $($wd.Id)): one build process per flop."
