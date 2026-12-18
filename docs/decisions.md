@@ -466,6 +466,12 @@ The only user today is the author, on his own PC. Signing certificates, hosting 
 - New `fold_to_cbet` (only knob changed): nit 0.65 → 0.489, station −0.853 → −0.517, maniac −0.622 → −0.434, from v5's stored strategies (the knob scales the whole range's fold, or the nit's defence, per decision; on the tag, whose combos are almost all free, the same scaling predicted 60.8 vs a measured 60.4). Predicted fold to c-bet ≈ 60 / 22 / 28; AF ≈ 1.9 / 0.9 / 5.0 (estimated).
 - Next: re-solve the 245 into `taful-library-out-v6` and measure again.
 
+### Final check and freeze (2026-12-17, `taful-library-out-v6`, 245 files)
+- Fold to c-bet / AF on the whole v6 (`postflop --stored`): nit 60.0 / 1.70, tag 44.5 / 3.03, station 21.9 / 0.92, maniac 28.0 / 5.06. Preflop unchanged (13.1/10.0/3.2, 21.9/18.0/7.5, 45.3/10.0/2.0, 49.5/40.0/18.1). All in band.
+- **The four profiles are frozen** (`content/bots/*.toml` as of PR #118). Changing one now means re-solving the whole library.
+- The bands are for the whole table; per spot the nit's AF is lower in 3-bet pots (btn-sb-3bp 1.11, co-btn-3bp 1.28) and sb-bb-srp (1.49). Left as is.
+- v6 becomes the library. It grows from 49 flops per spot in the flop order (#31), one build process per flop (PR #121: a long-lived build slowed down ~3–5× over a night); at ~3.5–4.5 min per solve the full 1,755 per spot is ~510–650 h.
+
 ### Implications
 - The 245 are re-solved with the new profiles into a fresh folder. Afterwards `profile-stats postflop --stored` measures the flop numbers exactly. A stat outside its band means one more tune and re-solve before the library grows.
 - The profiles are frozen once that check passes (#31 acceptance).
