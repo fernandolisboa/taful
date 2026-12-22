@@ -1,0 +1,18 @@
+# Rendered placeholder values, pinned (spec §12.3). Regenerate with
+# `cargo run -p taful-content-check -- --bless`; review the diff.
+
+[en-US]
+"calc: mul(a=5.5, b=1.667) | bb(0)" = "9 bb"
+"calc: mul(a=5.5, b=15.625) | bb(0)" = "86 bb"
+"calc: mul(a=5.5, b=2.5) | bb(0)" = "14 bb"
+"calc: mul(a=5.5, b=2.779) | bb(0)" = "15 bb"
+"calc: mul(a=5.5, b=4.63) | bb(0)" = "25 bb"
+"calc: mul(a=5.5, b=6.25) | bb(0)" = "34 bb"
+
+[pt-BR]
+"calc: mul(a=5.5, b=1.667) | bb(0)" = "9 bb"
+"calc: mul(a=5.5, b=15.625) | bb(0)" = "86 bb"
+"calc: mul(a=5.5, b=2.5) | bb(0)" = "14 bb"
+"calc: mul(a=5.5, b=2.779) | bb(0)" = "15 bb"
+"calc: mul(a=5.5, b=4.63) | bb(0)" = "25 bb"
+"calc: mul(a=5.5, b=6.25) | bb(0)" = "34 bb"

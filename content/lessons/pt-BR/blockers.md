@@ -44,7 +44,7 @@ turn: 7c
 river: 2h
 line: SB:b500,BTN:c / SB:x,BTN:x / SB:b3750
 hero: BTN Ah Ts
-note: O ás parece um kicker melhor, mas não ganha de nada a mais: as apostas de valor ganham dos dois pares de dez. O que ele faz é tirar blefes. Muitos blefes do small blind aqui são mãos de ás alto, como AJ e A9, e um dos ases está com você. O call fica perto do zero a zero.
+note: O ás parece um kicker melhor, mas não ganha de nada a mais: as apostas de valor ganham dos dois pares de dez. O que ele faz é tirar blefes: a maioria dos blefes do small blind neste tamanho são mãos de ás alto, como AJ e A9. Ele também tira AA e AK, mas essas aqui vão quase sempre all-in. O call fica perto do zero a zero.
 ```
 
 ```spot
@@ -54,7 +54,7 @@ turn: 7c
 river: 2h
 line: SB:b500,BTN:c / SB:x,BTN:x / SB:b3750
 hero: BTN Qs Ts
-note: O kicker é pior e o call é melhor. A dama deixa no range dele todos os blefes de ás alto e tira mãos de valor: KQ e QQ. Compare o EV deste call com o do anterior.
+note: O kicker é pior e o call é melhor. A dama deixa no range dele todos os blefes de ás alto e tira valor: KQ e QQ. Ela também tira QJ, que é blefe, mas esse vai quase sempre all-in. Compare o EV deste call com o do anterior.
 ```
 
 ## O que não fazer

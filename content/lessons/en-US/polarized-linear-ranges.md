@@ -51,7 +51,7 @@ First the linear side. You are the small blind, you 3-bet, the button called, an
 config: btn-sb-3bp
 flop: Kc Td 3h
 hero: SB Qh Qc
-note: Your range is ahead here: AA, KK, TT and AK are far more yours than the button's, who would have 4-bet many of them. So almost the whole range can bet. Queens want the small bet or a check: worse pairs and draws call it. The big sizes belong to the hands that beat a king and to the bluffs that want folds.
+note: Your range is ahead here: AA, KK, TT and AK are far more yours than the button's, who would have 4-bet many of them. So almost the whole range can bet. Queens want the small bet or a check: worse pairs and draws call it. The pot-size bet belongs mostly to strong kings such as AK and KQ, and to bluffs that want folds.
 ```
 
 Now the polarized side. Same flop, but you are the button. You called a small flop bet, the turn went check, check, and the river pairs the ten. The small blind checks again.

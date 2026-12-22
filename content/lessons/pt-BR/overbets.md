@@ -40,7 +40,29 @@ O spot clássico: você apostou pequeno no flop, ele só pagou, e o turn é uma 
 - **A sua mão é boa, mas não tanto.** Top pair com kicker fraco ganha de muita coisa que paga um terço do pote e de pouca coisa que paga um overbet.
 - **O adversário não folda.** Contra quem paga demais, continue com o overbet de valor e corte os blefes.
 
-@@SPOT@@
+## O spot clássico, com duas mãos
+
+Você é o small blind num pote de 3-bet em J-7-3 com três naipes. Você apostou pequeno, o botão pagou, e o turn é um cinco que não muda quase nada. Primeiro com damas.
+
+```spot
+config: btn-sb-3bp
+flop: Jc 7d 3h
+turn: 5s
+line: SB:b500,BTN:c /
+hero: SB Qs Qc
+note: O botão teria dado 4-bet com os melhores pares antes do flop, e raise com parte dos melhores valetes no flop. O que sobra é quase tudo um par e cartas altas. As damas ganham de todos os valetes, e os valetes ainda pagam. Os blefes que vão junto são mãos como KQ, com duas cartas maiores que as da mesa.
+```
+
+Agora a mesma situação com um par de dez.
+
+```spot
+config: btn-sb-3bp
+flop: Jc 7d 3h
+turn: 5s
+line: SB:b500,BTN:c /
+hero: SB Td Tc
+note: Um degrau abaixo do valete e tudo muda. As mãos que pagam um overbet ganham do par de dez, e as que foldam já estavam perdendo. O par de dez vai para o range de check e tenta chegar ao showdown num pote menor.
+```
 
 ## Do outro lado
 

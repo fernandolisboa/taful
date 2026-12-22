@@ -40,7 +40,29 @@ The classic spot: you bet small on the flop, they only called, and the turn is a
 - **Your hand is good, but not that good.** Top pair with a weak kicker beats much of what calls a third of the pot and little of what calls an overbet.
 - **The opponent does not fold.** Against players who call too much, keep the value overbet and cut the bluffs.
 
-@@SPOT@@
+## The classic spot, with two hands
+
+You are the small blind in a 3-bet pot on J-7-3 with three suits. You bet small, the button called, and the turn is a five that changes almost nothing. First with queens.
+
+```spot
+config: btn-sb-3bp
+flop: Jc 7d 3h
+turn: 5s
+line: SB:b500,BTN:c /
+hero: SB Qs Qc
+note: The button would have 4-bet its best pairs before the flop, and raised part of its best jacks on the flop. What is left is mostly one pair and high cards. Queens beat every jack, and the jacks still call. The bluffs that go along are hands such as KQ, with two cards higher than the board.
+```
+
+Now the same situation with tens.
+
+```spot
+config: btn-sb-3bp
+flop: Jc 7d 3h
+turn: 5s
+line: SB:b500,BTN:c /
+hero: SB Td Tc
+note: One rank below the jack and everything changes. The hands that call an overbet beat tens, and the ones that fold were already behind. Tens go to the checking range and try to reach showdown in a smaller pot.
+```
 
 ## On the other side
 

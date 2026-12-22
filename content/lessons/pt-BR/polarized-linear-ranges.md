@@ -51,7 +51,7 @@ Primeiro o lado linear. Você é o small blind, deu 3-bet, o botão pagou, e voc
 config: btn-sb-3bp
 flop: Kc Td 3h
 hero: SB Qh Qc
-note: Aqui o seu range está na frente: AA, KK, TT e AK são muito mais seus do que do botão, que teria dado 4-bet com boa parte deles. Por isso quase o range todo pode apostar. As damas querem a aposta pequena ou o check: pares piores e projetos pagam. Os tamanhos grandes são das mãos que ganham de um rei e dos blefes que querem folds.
+note: Aqui o seu range está na frente: AA, KK, TT e AK são muito mais seus do que do botão, que teria dado 4-bet com boa parte deles. Por isso quase o range todo pode apostar. As damas querem a aposta pequena ou o check: pares piores e projetos pagam. A aposta do tamanho do pote é principalmente de reis fortes, como AK e KQ, e de blefes que querem folds.
 ```
 
 Agora o lado polarizado. O mesmo flop, mas você é o botão. Você pagou uma aposta pequena no flop, o turn foi check, check, e o river pareou o dez. O small blind dá check de novo.
