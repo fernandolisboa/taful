@@ -49,7 +49,7 @@ note: Tens lose to every ace, and the small bet is still good. The button folds 
 
 Not every low flop is the same. On 8-6-5 the caller has almost no made straights yet and many high cards that fold or call while behind: the small [c-bet](term:c-bet) is still good. On 9-8-7 they already have JT in the range, and checking becomes the most common play.
 
-The expensive mistake comes later: betting on by habit. The player who called the flop bet is left with pairs and draws, and some turn cards help almost only them.
+The expensive mistake comes later: betting on by habit. On 8-6-5, the player who called the flop bet is left with pairs, sets and draws, and some turn cards help almost only them.
 
 You are the small blind with queens on 8-6-5. You bet small, were called, and the turn is a seven.
 

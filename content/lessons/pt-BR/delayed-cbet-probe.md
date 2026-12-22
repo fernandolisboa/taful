@@ -62,7 +62,7 @@ flop: Kc 7d 5d
 turn: 7s
 line: BB:x,BTN:x /
 hero: BB 8h 7h
-note: O big blind tem bem mais setes do que o botão, que costuma apostar os dele no flop. Você fez trinca, e o botão fica com reis fracos e pares médios que ainda pagam uma aposta do tamanho do pote. O check arrisca ver o river de graça, porque ele também dá check com boa parte do range. Com um ás no lugar do sete, quase o range inteiro do big blind daria check.
+note: O big blind tem bem mais setes do que o botão, que costuma apostar os dele no flop. Você fez trinca, e o botão fica com reis fracos e pares médios que ainda pagam uma aposta do tamanho do pote. O check arrisca ver o river de graça, porque ele também dá check com boa parte do range. Contra um adversário que joga perfeito, isso custa quase nada, já que às vezes ele aposta por você. Contra quem dá check demais, apostar rende bem mais. Com um ás no lugar do sete, quase o range inteiro do big blind daria check.
 ```
 
 ## E se você der check?

@@ -49,7 +49,7 @@ note: As dezenas perdem de todo ás, e mesmo assim a aposta pequena é boa. O bo
 
 Nem todo flop baixo é igual. Em 8-6-5, quem pagou ainda não tem quase nenhuma sequência pronta e tem muitas cartas altas que foldam ou pagam perdendo: o [c-bet](term:c-bet) pequeno continua bom. Em 9-8-7 ele já tem JT no range, e o check vira a jogada mais comum.
 
-O erro caro vem depois: seguir apostando no automático. Quem pagou a aposta do flop ficou com pares e projetos, e certas cartas do turn ajudam quase só a ele.
+O erro caro vem depois: seguir apostando no automático. Em 8-6-5, quem pagou a aposta do flop ficou com pares, trincas e projetos, e certas cartas do turn ajudam quase só a ele.
 
 Você é o small blind com damas em 8-6-5. Apostou pequeno, foi pago, e o turn é um sete.
 

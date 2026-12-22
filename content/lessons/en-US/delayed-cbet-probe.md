@@ -62,7 +62,7 @@ flop: Kc 7d 5d
 turn: 7s
 line: BB:x,BTN:x /
 hero: BB 8h 7h
-note: The big blind has far more sevens than the button, who usually bets theirs on the flop. You made trips, and the button is left with weak kings and medium pairs that still call a pot-size bet. A check risks a free river, because the button also checks a large part of their range. With an ace instead of the seven, almost the whole big blind range would check.
+note: The big blind has far more sevens than the button, who usually bets theirs on the flop. You made trips, and the button is left with weak kings and medium pairs that still call a pot-size bet. A check risks a free river, because the button also checks a large part of their range. Against a perfect opponent that costs almost nothing, since they sometimes bet for you. Against someone who checks too much, betting earns far more. With an ace instead of the seven, almost the whole big blind range would check.
 ```
 
 ## What if you check?
