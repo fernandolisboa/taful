@@ -714,7 +714,7 @@ The author picked all three: "texto curto + quiz + mão de treino guiada na mesa
 - The Home's hero shows **one thing to do now**, picked in this order:
   1. Reviews that are due.
   2. The lesson in progress (or the next one in the Jornada).
-  3. Practice at the table on the theme of the last lesson done.
+  3. Practice at the table on the theme of the last lesson done (amended by D33: the last one that has a practice).
 - The other cards stay on the Home as shortcuts; only the hero changes. Nothing is mandatory and nothing is tracked as a daily plan.
 
 ### Why
@@ -890,7 +890,7 @@ Avançado and Pró are the two levels above the current 47 lessons (D23). The ap
 ### Pró syllabus (approved 2026-12-22)
 18 lessons, in Jornada order:
 - Exploits and study: mixed frequencies (why the solver mixes); node locking; population tendencies (low stakes); exploiting each profile (nit, TAG, station, maniac: Taful's bots); finding your leaks in imported hands; building a study routine.
-- Cash in depth: 4-bet and 5-bet pots after the flop; 200bb+ stacks; hard rivers (thin bluffs and calls with blockers); advanced heads-up; live play (dynamics and adjustments).
+- Cash in depth: 4-bet pots after the flop (and why a 5-bet is all-in at 100bb); 200bb+ stacks; hard rivers (thin bluffs and calls with blockers); advanced heads-up; live play (dynamics and adjustments).
 - Tournaments: ICM pressure (covering and being covered); the bubble; final tables; bounties (PKO); SNG endgame and the final heads-up.
 - Mind and career: high-level mental game (A-game, tilt profile); bankroll and game selection for playing for a living.
 
@@ -902,5 +902,5 @@ The author: "quero o mais completo". Theory does not depend on the table; holdin
 - Only what the library holds can be a spot: single-raised pots (BTN, CO and SB against BB) and 3-bet pots (SB against BTN, BTN against CO), with rivers solved in the app, against the reference or a bot profile. 4-bet pots are not solved after the flop, so that lesson is text + quiz.
 - The postflop library is optional, so a spot never decides whether a lesson is done: without the library (or that flop) the lesson says so, and passing the quiz is enough.
 - Level tests for Avançado and Pró draw from quizzes only; nothing in them needs the library or a mode the app lacks.
-- A lesson without a `practice` gets its theme's default at the table (D27), always 6-max cash. Lessons of the other formats need a way to say "none", and a theme of their own ("Outros formatos").
+- A lesson without a `practice` gets its theme's default at the table (D27), always 6-max cash. Lessons of the other formats need a way to say "none", and a theme of their own ("Outros formatos"). The Home's table step then follows the last lesson done **that has a practice** (amends D27).
 - ICM, bubble factor and the like enter as calculation functions, since lesson numbers are computed, never typed (D5).
