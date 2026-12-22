@@ -1,0 +1,32 @@
+# Rendered placeholder values, pinned (spec §12.3). Regenerate with
+# `cargo run -p taful-content-check -- --bless`; review the diff.
+
+[en-US]
+'calc: icm(stacks="0 10000 5000 5000", payouts="50 30 20", player=1) | pct(0)' = "0%"
+'calc: icm(stacks="10000 0 5000 5000", payouts="50 30 20", player=1) | pct(1)' = "38.3%"
+'calc: icm(stacks="10000 0 5000 5000", payouts="50 30 20", player=3) | pct(1)' = "30.8%"
+'calc: icm(stacks="5000 3000 2000", payouts="0 0 1", player=1) | pct(1)' = "16.1%"
+'calc: icm(stacks="5000 3000 2000", payouts="0 1 0", player=1) | pct(1)' = "33.9%"
+'calc: icm(stacks="5000 3000 2000", payouts="1", player=1) | pct(1)' = "50.0%"
+'calc: icm(stacks="5000 3000 2000", payouts="50 30 20", player=1) | pct(1)' = "38.4%"
+'calc: icm(stacks="5000 3000 2000", payouts="50 30 20", player=2) | pct(1)' = "32.8%"
+'calc: icm(stacks="5000 3000 2000", payouts="50 30 20", player=3) | pct(1)' = "28.9%"
+'calc: icm(stacks="5000 5000 5000 5000", payouts="50 30 20", player=1) | pct(1)' = "25.0%"
+'calc: icm(stacks="5000 5000 5000 5000", payouts="50 30 20", player=3) | pct(0)' = "25%"
+'calc: icm_call(fold="1500 1500 1500 1500 1500 1500 1500 1500 1500", win="3000 0 1500 1500 1500 1500 1500 1500 1500", lose="0 3000 1500 1500 1500 1500 1500 1500 1500", payouts="50 30 20", player=1) | pct(0)' = "55%"
+'calc: icm_call(fold="5000 5000 5000 5000", win="10000 0 5000 5000", lose="0 10000 5000 5000", payouts="50 30 20", player=1) | pct(0)' = "65%"
+
+[pt-BR]
+'calc: icm(stacks="0 10000 5000 5000", payouts="50 30 20", player=1) | pct(0)' = "0%"
+'calc: icm(stacks="10000 0 5000 5000", payouts="50 30 20", player=1) | pct(1)' = "38,3%"
+'calc: icm(stacks="10000 0 5000 5000", payouts="50 30 20", player=3) | pct(1)' = "30,8%"
+'calc: icm(stacks="5000 3000 2000", payouts="0 0 1", player=1) | pct(1)' = "16,1%"
+'calc: icm(stacks="5000 3000 2000", payouts="0 1 0", player=1) | pct(1)' = "33,9%"
+'calc: icm(stacks="5000 3000 2000", payouts="1", player=1) | pct(1)' = "50,0%"
+'calc: icm(stacks="5000 3000 2000", payouts="50 30 20", player=1) | pct(1)' = "38,4%"
+'calc: icm(stacks="5000 3000 2000", payouts="50 30 20", player=2) | pct(1)' = "32,8%"
+'calc: icm(stacks="5000 3000 2000", payouts="50 30 20", player=3) | pct(1)' = "28,9%"
+'calc: icm(stacks="5000 5000 5000 5000", payouts="50 30 20", player=1) | pct(1)' = "25,0%"
+'calc: icm(stacks="5000 5000 5000 5000", payouts="50 30 20", player=3) | pct(0)' = "25%"
+'calc: icm_call(fold="1500 1500 1500 1500 1500 1500 1500 1500 1500", win="3000 0 1500 1500 1500 1500 1500 1500 1500", lose="0 3000 1500 1500 1500 1500 1500 1500 1500", payouts="50 30 20", player=1) | pct(0)' = "55%"
+'calc: icm_call(fold="5000 5000 5000 5000", win="10000 0 5000 5000", lose="0 10000 5000 5000", payouts="50 30 20", player=1) | pct(0)' = "65%"

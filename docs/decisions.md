@@ -917,3 +917,10 @@ The author: "quero o mais completo". Theory does not depend on the table; holdin
 - The rake lesson sits in this theme with no practice: the table plays without rake.
 - Baralho gives the seventh theme's row a mark of its own (a poker chip), and Cockpit's progress strip shrinks its blocks so any number of lessons fits.
 - New calculation functions: `flop_hit`, `someone_has`, `rake`, `pot_odds_raked`.
+
+### As built (2026-12-22, #129: tournaments and variance)
+- Lessons: `icm-101`, `push-fold-antes` and `sng-bubble` between heads-up and rake (no practice), and `variance-downswings` in the mind theme, last in the level.
+- **No push/fold chart is shown.** The push lesson says which hands the caller is assumed to have, computes the EV compared with folding, and then changes the assumption (and the ante) to show the answer move.
+- New calculation functions: `icm`, `icm_call`, `bubble_factor` (each an error above 16 players with chips), `push_folds`, `push_ev`, `swing`, `loss_chance`, `downswing_chance`, `downswing_hands`, `miss_all`.
+- `equity_vs_range` takes an empty board: it simulates 100,000 deals with a fixed seed (within about 0.2 point, the same on every machine), since an exact preflop count is too slow to open a lesson with.
+- Win rate, deviation and share of paid tournaments in the variance lesson are stated as example inputs, not as statistics.
