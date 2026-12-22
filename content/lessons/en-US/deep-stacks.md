@@ -35,10 +35,10 @@ The hands that go up are the ones that can make the nuts, or close to it, withou
 
 An example: you open 55 on the button, the big blind 3-bets to 9.5 bb and you consider calling 7 bb more. The flop brings a five {{ calc: flop_hit(outs=2) | pct(1) }} of the time. If you only won with the set and there were no more betting, the call would have an EV of {{ calc: call_ev(equity=0.1176, pot=5.5, bet=7) | bb(1) }}. To break even, each set has to earn, on average, another {{ calc: div(a=4.71, b=0.1176) | bb(0) }} after the flop.
 
-- **With 100 bb**, 90.5 bb are left. You need {{ calc: div(a=40, b=90.5) | pct(0) }} of everything that remains, on average, every time you hit. That is hard.
+- **With 100 bb**, 90.5 bb are left. You need {{ calc: div(a=40, b=90.5) | pct(0) }} of everything that remains, on average, every time you hit. With sets alone, that is hard.
 - **With 200 bb**, 190.5 bb are left, and {{ calc: div(a=40, b=190.5) | pct(0) }} is enough.
 
-The math is simplified: sometimes the set loses, and sometimes the pair wins without it. But that is the direction.
+The math is simplified: sometimes the set loses, and sometimes the pair wins without it. That is why the call is still good at 100 bb. At 200 bb it depends far less on that help.
 
 ## The hands that lose value
 

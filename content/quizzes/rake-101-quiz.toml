@@ -34,7 +34,7 @@ explanation = { en-US = "A small cost flips only the decisions that were close."
 [[questions]]
 id = "taful"
 kind = "choice"
-prompt = { en-US = "Taful shows a call with an EV very close to zero, and you play in a room with rake. What does that suggest?", pt-BR = "O Taful mostra um call com EV muito perto de zero, e você joga numa sala com rake. O que isso sugere?" }
+prompt = { en-US = "Taful shows a call whose EV is almost the same as the fold's, and you play in a room with rake. What does that suggest?", pt-BR = "O Taful mostra um call com EV quase igual ao do fold, e você joga numa sala com rake. O que isso sugere?" }
 choices = [
     { en-US = "There, folding is usually better", pt-BR = "Lá, foldar costuma ser melhor" },
     { en-US = "There, the call is worth more", pt-BR = "Lá, o call vale mais" },

@@ -22,7 +22,7 @@ order: UTG UTG1 UTG2 LJ HJ CO BTN SB BB
 blinds: yes
 ```
 
-Os lugares novos, UTG1 e UTG2, vêm logo depois do UTG, e o LJ (lojack) vem antes do HJ. Do CO em diante nada muda.
+Os lugares novos, UTG1 e UTG2, vêm logo depois do UTG, e o LJ (lojack) vem antes do HJ. Do HJ em diante nada muda.
 
 Repare no LJ: quando os três primeiros foldam, sobram seis jogadores, e ele está na situação do UTG de uma mesa 6-max. **Daí em diante, a mesa de nove vira uma 6-max,** e o que você treinou no Taful vale quase inteiro.
 
@@ -34,15 +34,15 @@ A chance de que pelo menos um dos jogadores atrás de você tenha QQ ou melhor, 
 - **5 jogadores atrás** (UTG no 6-max): {{ calc: someone_has(range="QQ+,AKs,AKo", players=5) | pct(0) }};
 - **2 jogadores atrás** (botão): {{ calc: someone_has(range="QQ+,AKs,AKo", players=2) | pct(0) }}.
 
-Por isso os três primeiros lugares abrem um [range](term:rfi) mais fechado que qualquer posição do 6-max. As primeiras mãos a sair são as que jogam mal contra um range forte: broadways offsuit, como KJo e QJo, e ases offsuit médios.
+Por isso os três primeiros lugares abrem um [range](term:rfi) mais fechado que qualquer posição do 6-max. As primeiras mãos a sair são as que jogam mal contra um range forte: broadways offsuit, como KJo, ases offsuit médios, como A9o, e os menores pares.
 
 ## Respeite o raise do começo
 
 Quem abre no UTG de uma mesa de nove tem um range forte, e isso muda a sua resposta:
 
-- **Fuja das mãos [dominadas](term:dominated).** KJo contra AK tem {{ calc: equity_vs_hand(hero="KhJc", villain="AsKd", board="") | pct(0) }} de equity, e o range dele está cheio de AK, AQ e pares altos.
+- **Fuja das mãos [dominadas](term:dominated).** KJo contra AK tem {{ calc: equity_vs_hand(hero="KhJc", villain="AsKd", board="") | pct(0) }} de equity, e o range dele está cheio de AK, AJ, KQ e pares altos.
 - **Dê 3-bet com menos blefes.** Ele folda menos.
-- **Pares pequenos e médios continuam bons para pagar** com 100 bb: um range forte paga mais quando você acerta a trinca. São as [odds implícitas](term:implied-odds).
+- **Pares pequenos pedem posição ou preço.** No botão ou no big blind, com 100 bb, ainda dá para pagar buscando a trinca: um range forte paga mais quando você acerta. São as [odds implícitas](term:implied-odds). Nos lugares do meio, com muita gente atrás, folde os menores.
 
 ## Os blinds custam menos
 
@@ -59,4 +59,4 @@ Quando mais gente paga antes do flop, os potes [multiway](term:multiway) aparece
 
 ## No Taful
 
-A mesa do Taful é 6-max. Para treinar o que serve no full ring, jogue as posições do CO ao big blind, que são as mesmas. Para os três primeiros lugares, use o chart do UTG como limite: abra menos do que ele.
+A mesa do Taful é 6-max. Para treinar o que serve no full ring, jogue todas as posições: o UTG do Taful faz o papel do LJ, e do HJ ao big blind são as mesmas. Para os três primeiros lugares, use o chart do UTG como limite: abra menos do que ele.

@@ -40,7 +40,7 @@ Antes do flop acontece o mesmo. O botão abre para 2,5 bb, o small blind folda e
 - **Abra um pouco mais fechado** quando os seus opens recebem muitos calls. As mãos do fim do range ganhavam pouco, e o rake leva esse pouco.
 - **Não mexa nas mãos fortes.** Um valor claro continua sendo valor claro, e com o pote no teto o rake quase desaparece da conta.
 
-O rake não é motivo para jogar com medo. Ele corta as decisões que valiam quase zero, e só elas.
+O rake não é motivo para jogar com medo. Ele corta primeiro as decisões que valiam quase zero.
 
 ## O seu limite importa
 
@@ -55,4 +55,4 @@ Em torneios a taxa é paga na inscrição. Ela diminui o seu lucro no fim do mê
 
 ## No Taful
 
-**A estratégia de referência do Taful foi resolvida sem rake.** Os charts, a biblioteca e as notas supõem que o pote inteiro vai para quem ganha. Se você joga com rake, leia assim: quando o Taful mostra um call com [EV](term:ev) muito perto de zero, foldar na sua sala costuma ser melhor. Quando a diferença é grande, a resposta é a mesma.
+**A estratégia de referência do Taful foi resolvida sem rake.** Os charts, a biblioteca e as notas supõem que o pote inteiro vai para quem ganha. Se você joga com rake, leia assim: quando o [EV](term:ev) do call é quase igual ao do fold, foldar na sua sala costuma ser melhor. Quando a diferença é grande, a resposta é a mesma.

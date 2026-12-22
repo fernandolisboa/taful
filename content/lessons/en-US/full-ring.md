@@ -22,7 +22,7 @@ order: UTG UTG1 UTG2 LJ HJ CO BTN SB BB
 blinds: yes
 ```
 
-The new seats, UTG1 and UTG2, come right after UTG, and the LJ (lojack) comes before the HJ. From the CO on, nothing changes.
+The new seats, UTG1 and UTG2, come right after UTG, and the LJ (lojack) comes before the HJ. From the HJ on, nothing changes.
 
 Look at the LJ: when the first three fold, six players are left, and the LJ is in the same situation as UTG at a 6-max table. **From there on, the nine-handed table becomes a 6-max one,** and what you trained in Taful holds almost entirely.
 
@@ -34,15 +34,15 @@ The chance that at least one player behind you has QQ or better, or AK, is about
 - **5 players behind** (UTG in 6-max): {{ calc: someone_has(range="QQ+,AKs,AKo", players=5) | pct(0) }};
 - **2 players behind** (button): {{ calc: someone_has(range="QQ+,AKs,AKo", players=2) | pct(0) }}.
 
-That is why the first three seats open a tighter [range](term:rfi) than any 6-max position. The first hands to go are the ones that play badly against a strong range: offsuit broadways like KJo and QJo, and medium offsuit aces.
+That is why the first three seats open a tighter [range](term:rfi) than any 6-max position. The first hands to go are the ones that play badly against a strong range: offsuit broadways like KJo, medium offsuit aces like A9o, and the smallest pairs.
 
 ## Respect the early raise
 
 A player who opens UTG at a nine-handed table has a strong range, and that changes your answer:
 
-- **Stay away from [dominated](term:dominated) hands.** KJo against AK has {{ calc: equity_vs_hand(hero="KhJc", villain="AsKd", board="") | pct(0) }} equity, and their range is full of AK, AQ and high pairs.
+- **Stay away from [dominated](term:dominated) hands.** KJo against AK has {{ calc: equity_vs_hand(hero="KhJc", villain="AsKd", board="") | pct(0) }} equity, and their range is full of AK, AJ, KQ and high pairs.
 - **3-bet with fewer bluffs.** They fold less.
-- **Small and medium pairs are still good calls** at 100 bb: a strong range pays more when you hit a set. Those are [implied odds](term:implied-odds).
+- **Small pairs need position or a price.** On the button or in the big blind, at 100 bb, you can still call to look for a set: a strong range pays more when you hit. Those are [implied odds](term:implied-odds). In the middle seats, with many players behind, fold the smallest ones.
 
 ## The blinds cost less
 
@@ -59,4 +59,4 @@ When more players call before the flop, [multiway](term:multiway) pots show up m
 
 ## In Taful
 
-Taful's table is 6-max. To train what carries over to full ring, play the seats from the CO to the big blind, which are the same. For the first three seats, use the UTG chart as a ceiling: open less than it does.
+Taful's table is 6-max. To train what carries over to full ring, play every seat: Taful's UTG plays the part of the LJ, and from the HJ to the big blind they are the same. For the first three seats, use the UTG chart as a ceiling: open less than it does.

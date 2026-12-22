@@ -40,7 +40,7 @@ The same happens before the flop. The button opens to 2.5 bb, the small blind fo
 - **Open a little tighter** when your opens get called a lot. The hands at the bottom of the range were winning little, and rake takes that little.
 - **Leave the strong hands alone.** Clear value is still clear value, and once the pot is at the cap the rake almost disappears from the math.
 
-Rake is no reason to play scared. It cuts the decisions that were worth almost zero, and only those.
+Rake is no reason to play scared. It first cuts the decisions that were worth almost zero.
 
 ## Your stakes matter
 
@@ -55,4 +55,4 @@ In tournaments the fee is paid on entry. It lowers your profit at the end of the
 
 ## In Taful
 
-**Taful's reference strategy was solved with no rake.** The charts, the library and the grades assume the whole pot goes to the winner. If you play with rake, read them this way: when Taful shows a call with an [EV](term:ev) very close to zero, folding is usually better in your room. When the difference is large, the answer is the same.
+**Taful's reference strategy was solved with no rake.** The charts, the library and the grades assume the whole pot goes to the winner. If you play with rake, read them this way: when the call's [EV](term:ev) is almost the same as the fold's, folding is usually better in your room. When the difference is large, the answer is the same.

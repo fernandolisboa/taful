@@ -45,7 +45,7 @@ Por isso as mãos boas para esse all-in são as que ainda têm chance quando sã
 
 ## Antes de abrir, pense no all-in
 
-Você abre para 2,5 bb e o big blind vai all-in. A equity de que você precisa para pagar depende do stack efetivo:
+Você abre para 2,5 bb, o small blind folda e o big blind vai all-in. A equity de que você precisa para pagar depende do stack efetivo:
 
 - **20 bb:** {{ calc: pot_odds(pot=5.5, bet=17.5) | pct(0) }};
 - **10 bb:** {{ calc: pot_odds(pot=5.5, bet=7.5) | pct(0) }}.

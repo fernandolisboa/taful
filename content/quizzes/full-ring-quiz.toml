@@ -45,4 +45,4 @@ choices = [
     { en-US = "Always 3-bet as a bluff", pt-BR = "Dar 3-bet de blefe sempre" },
 ]
 answer = 1
-explanation = { en-US = "AK, AQ, AJ, KQ and the high pairs are a large part of that range. Position does not make up for being dominated.", pt-BR = "AK, AQ, AJ, KQ e os pares altos são boa parte desse range. A posição não compensa estar dominado." }
+explanation = { en-US = "AK, AJ, KQ and the high pairs are a large part of that range. Position does not make up for being dominated.", pt-BR = "AK, AJ, KQ e os pares altos são boa parte desse range. A posição não compensa estar dominado." }

@@ -45,7 +45,7 @@ That is why the good hands for this all-in are the ones that still have a chance
 
 ## Before you open, think about the all-in
 
-You open to 2.5 bb and the big blind goes all-in. The equity you need to call depends on the effective stack:
+You open to 2.5 bb, the small blind folds and the big blind goes all-in. The equity you need to call depends on the effective stack:
 
 - **20 bb:** {{ calc: pot_odds(pot=5.5, bet=17.5) | pct(0) }};
 - **10 bb:** {{ calc: pot_odds(pot=5.5, bet=7.5) | pct(0) }}.
