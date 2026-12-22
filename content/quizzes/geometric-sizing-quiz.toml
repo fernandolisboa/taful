@@ -1,0 +1,48 @@
+id = "geometric-sizing-quiz"
+version = 1
+lesson = "geometric-sizing"
+pass = 0.75
+
+[[questions]]
+id = "two-streets"
+kind = "numeric"
+prompt = { en-US = "The pot has 10 bb, 40 bb are behind, and two streets are left. What is the geometric size (in % of the pot)?", pt-BR = "O pote tem 10 bb, sobram 40 bb atrás e faltam duas rodadas. Qual é o tamanho geométrico (em % do pote)?" }
+answer = "{{ calc: geometric_bet(pot=10, stack=40, streets=2) | pct(0) }}"
+tolerance = 5
+explanation = { en-US = "10 bb now makes a {{ calc: mul(a=10, b=3) | bb(0) }} pot with {{ calc: add(a=40, b=-10) | bb(0) }} behind: another pot-size bet.", pt-BR = "10 bb agora fazem um pote de {{ calc: mul(a=10, b=3) | bb(0) }} com {{ calc: add(a=40, b=-10) | bb(0) }} atrás: mais uma aposta do tamanho do pote." }
+
+[[questions]]
+id = "skipped"
+kind = "choice"
+prompt = { en-US = "The flop goes check, check. What happens to the geometric size on the streets left?", pt-BR = "O flop vai check, check. O que acontece com o tamanho geométrico nas rodadas que faltam?" }
+choices = [
+    { en-US = "It goes down", pt-BR = "Diminui" },
+    { en-US = "It stays the same", pt-BR = "Fica igual" },
+    { en-US = "It goes up", pt-BR = "Aumenta" },
+]
+answer = 2
+explanation = { en-US = "The same stack has to go in over fewer bets.", pt-BR = "O mesmo stack precisa entrar em menos apostas." }
+
+[[questions]]
+id = "why-equal"
+kind = "choice"
+prompt = { en-US = "What is wrong with betting very small on the flop and turn with a huge hand and a lot behind?", pt-BR = "Qual é o problema de apostar bem pequeno no flop e no turn com uma mão enorme e muito stack atrás?" }
+choices = [
+    { en-US = "It leaves a giant bet for the river, called less often", pt-BR = "Sobra uma aposta gigante para o river, paga menos vezes" },
+    { en-US = "Small bets are never called", pt-BR = "Apostas pequenas nunca são pagas" },
+    { en-US = "The opponent sees that you are strong", pt-BR = "O adversário percebe que você está forte" },
+]
+answer = 0
+explanation = { en-US = "The bigger the last bet, the more often it gets a fold. Even growth avoids that.", pt-BR = "Quanto maior a última aposta, mais vezes ela leva fold. Crescer por igual evita isso." }
+
+[[questions]]
+id = "which-hand"
+kind = "choice"
+prompt = { en-US = "Which hand should follow the geometric plan?", pt-BR = "Qual mão deve seguir o plano geométrico?" }
+choices = [
+    { en-US = "Second pair", pt-BR = "Segundo par" },
+    { en-US = "A set on a dry board", pt-BR = "Uma trinca numa mesa seca" },
+    { en-US = "Top pair with a weak kicker and a high SPR", pt-BR = "Top pair com kicker fraco e SPR alto" },
+]
+answer = 1
+explanation = { en-US = "The plan is for hands that want three calls. Medium hands want a smaller pot.", pt-BR = "O plano é das mãos que querem três calls. Mãos médias querem um pote menor." }

@@ -918,6 +918,11 @@ The author: "quero o mais completo". Theory does not depend on the table; holdin
 - Baralho gives the seventh theme's row a mark of its own (a poker chip), and Cockpit's progress strip shrinks its blocks so any number of lessons fits.
 - New calculation functions: `flop_hit`, `someone_has`, `rake`, `pot_odds_raked`.
 
+### As built (2026-12-22, #127: 3-bet pots, late streets, reading the solver)
+- `reading-the-solver` opens the "study and mind" group at the end of Avançado, after the other formats, as in the syllabus; the other four follow `planning-three-streets`.
+- New calculation function: `geometric_bet` (the pot fraction that gets the stack in over 1 to 3 called bets).
+- On the flops checked, the reference keeps betting small as the small blind 3-bettor even on 8-6-5, and slows down on the turn. The 3-bet pot lesson teaches that instead of the usual "check low flops".
+
 ### As built (2026-12-22, #129: tournaments and variance)
 - Lessons: `icm-101`, `push-fold-antes` and `sng-bubble` between heads-up and rake (no practice), and `variance-downswings` in the mind theme, last in the level.
 - **No push/fold chart is shown.** The push lesson says which hands the caller is assumed to have, computes the EV compared with folding, and then changes the assumption (and the ante) to show the answer move.

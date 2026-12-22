@@ -1,0 +1,56 @@
+id = "three-bet-pots-quiz"
+version = 1
+lesson = "three-bet-pots"
+pass = 0.75
+
+[[questions]]
+id = "spr"
+kind = "numeric"
+prompt = { en-US = "The pot has 20 bb and 90 bb are behind. What is the SPR?", pt-BR = "O pote tem 20 bb e sobram 90 bb atrás. Qual é o SPR?" }
+answer = "{{ calc: spr(stack=90, pot=20) | ratio }}"
+tolerance = 0.2
+explanation = { en-US = "SPR = stack / pot = 90 / 20. In a single-raised pot it is several times higher.", pt-BR = "SPR = stack / pote = 90 / 20. Num pote de raise simples ele é várias vezes maior." }
+
+[[questions]]
+id = "high-flop"
+kind = "choice"
+prompt = { en-US = "You 3-bet from the small blind, the button called, and the flop is A-K-5 with three suits. What is the usual plan?", pt-BR = "Você deu 3-bet do small blind, o botão pagou, e o flop é A-K-5 com três naipes. Qual é o plano comum?" }
+choices = [
+    { en-US = "Check everything: you are out of position", pt-BR = "Dar check com tudo: você está fora de posição" },
+    { en-US = "Bet small with a large part of the range", pt-BR = "Apostar pequeno com grande parte do range" },
+    { en-US = "Bet the pot, only with sets", pt-BR = "Apostar o pote, só com trincas" },
+]
+answer = 1
+explanation = { en-US = "AA, KK and AK are mostly yours. With an advantage in almost every hand, a small bet does the job.", pt-BR = "AA, KK e AK são quase todos seus. Com vantagem em quase todas as mãos, uma aposta pequena faz o serviço." }
+
+[[questions]]
+id = "low-turn"
+kind = "choice"
+prompt = { en-US = "You 3-bet, bet small on 8-6-5 and were called. The turn is a seven. Why does an overpair check now?", pt-BR = "Você deu 3-bet, apostou pequeno em 8-6-5 e foi pago. O turn é um sete. Por que um overpair dá check agora?" }
+choices = [
+    { en-US = "Because an overpair no longer has showdown value", pt-BR = "Porque um overpair não tem mais valor de showdown" },
+    { en-US = "Because the SPR went up on the turn", pt-BR = "Porque o SPR subiu no turn" },
+    { en-US = "Because the caller has far more straights, and few worse hands still call", pt-BR = "Porque quem pagou tem muito mais sequências, e poucas mãos piores ainda pagam" },
+]
+answer = 2
+explanation = { en-US = "The card changed who has the strongest hands. Being the 3-bettor does not force you to keep betting.", pt-BR = "A carta mudou quem tem as mãos mais fortes. Ter dado 3-bet não obriga a continuar apostando." }
+
+[[questions]]
+id = "small-pair"
+kind = "choice"
+prompt = { en-US = "Why is calling a 3-bet with a small pair, only to hit a set, worse than calling a single raise?", pt-BR = "Por que pagar um 3-bet com um par baixo, só para achar trinca, é pior do que pagar um raise simples?" }
+choices = [
+    { en-US = "You pay more now and there is less to win later", pt-BR = "Você paga mais agora e há menos para ganhar depois" },
+    { en-US = "The set comes less often", pt-BR = "A trinca vem menos vezes" },
+    { en-US = "A set often loses in 3-bet pots", pt-BR = "A trinca costuma perder em potes de 3-bet" },
+]
+answer = 0
+explanation = { en-US = "The chance to hit is the same. The price is higher and the stack left behind is smaller relative to the pot.", pt-BR = "A chance de acertar é a mesma. O preço é maior e o stack que sobra é menor em relação ao pote." }
+
+[[questions]]
+id = "caller-defend"
+kind = "numeric"
+prompt = { en-US = "The 3-bettor bets a quarter of the pot. What share of your range is the minimum defense frequency (in %)?", pt-BR = "Quem deu 3-bet aposta um quarto do pote. Que parte do seu range é a frequência mínima de defesa (em %)?" }
+answer = "{{ calc: mdf(pot=4, bet=1) | pct(0) }}"
+tolerance = 2
+explanation = { en-US = "MDF = pot / (pot + bet) = 4 / 5.", pt-BR = "MDF = pote / (pote + aposta) = 4 / 5." }

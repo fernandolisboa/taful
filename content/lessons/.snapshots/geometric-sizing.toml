@@ -1,0 +1,30 @@
+# Rendered placeholder values, pinned (spec §12.3). Regenerate with
+# `cargo run -p taful-content-check -- --bless`; review the diff.
+
+[en-US]
+"calc: add(a=85.5, b=-22.5) | bb(0)" = "63 bb"
+"calc: add(a=90.5, b=-10) | bb(1)" = "80.5 bb"
+"calc: add(a=90.5, b=-5) | bb(1)" = "85.5 bb"
+"calc: geometric_bet(pot=20, stack=90.5, streets=2) | pct(0)" = "109%"
+"calc: geometric_bet(pot=20, stack=90.5, streets=3) | pct(0)" = "58%"
+"calc: geometric_bet(pot=30, stack=85.5, streets=2) | pct(0)" = "79%"
+"calc: geometric_bet(pot=40, stack=80.5, streets=2) | pct(0)" = "62%"
+"calc: geometric_bet(pot=5.5, stack=97.5, streets=3) | pct(0)" = "116%"
+"calc: mul(a=20, b=1.5) | bb(0)" = "30 bb"
+"calc: mul(a=20, b=2) | bb(0)" = "40 bb"
+"calc: spr(stack=15, pot=10) | ratio" = "1.5:1"
+"calc: spr(stack=40, pot=10) | ratio" = "4.0:1"
+
+[pt-BR]
+"calc: add(a=85.5, b=-22.5) | bb(0)" = "63 bb"
+"calc: add(a=90.5, b=-10) | bb(1)" = "80,5 bb"
+"calc: add(a=90.5, b=-5) | bb(1)" = "85,5 bb"
+"calc: geometric_bet(pot=20, stack=90.5, streets=2) | pct(0)" = "109%"
+"calc: geometric_bet(pot=20, stack=90.5, streets=3) | pct(0)" = "58%"
+"calc: geometric_bet(pot=30, stack=85.5, streets=2) | pct(0)" = "79%"
+"calc: geometric_bet(pot=40, stack=80.5, streets=2) | pct(0)" = "62%"
+"calc: geometric_bet(pot=5.5, stack=97.5, streets=3) | pct(0)" = "116%"
+"calc: mul(a=20, b=1.5) | bb(0)" = "30 bb"
+"calc: mul(a=20, b=2) | bb(0)" = "40 bb"
+"calc: spr(stack=15, pot=10) | ratio" = "1,5:1"
+"calc: spr(stack=40, pot=10) | ratio" = "4,0:1"
