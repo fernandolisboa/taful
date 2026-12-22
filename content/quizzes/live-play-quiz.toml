@@ -9,7 +9,7 @@ kind = "numeric"
 prompt = { en-US = "You have $300 in a $1/$2 game, and someone puts in a $4 straddle. How many straddles deep are you?", pt-BR = "Você tem $300 num jogo de $1/$2, e alguém põe um straddle de $4. Quantos straddles você tem?" }
 answer = "{{ calc: div(a=300, b=4) | int }}"
 tolerance = 1
-explanation = { en-US = "300 / 4. Without the straddle it would be 150 big blinds.", pt-BR = "300 / 4. Sem o straddle, seriam 150 big blinds." }
+explanation = { en-US = "300 / 4. Without the straddle it would be {{ calc: div(a=300, b=2) | int }} big blinds.", pt-BR = "300 / 4. Sem o straddle, seriam {{ calc: div(a=300, b=2) | int }} big blinds." }
 
 [[questions]]
 id = "limpers"

@@ -51,7 +51,7 @@ That is why the advice of 30 to 50 buy-ins, good for someone with another income
 - **Your game gets worse under pressure.** Someone who needs to win this month plays scared, and the math assumes you always play the same.
 - **There are costs away from the table:** taxes, health insurance, retirement, vacations when you do not play. Check the rules where you live and put everything in the expenses.
 
-On the other side, there is one thing it does not count in your favor: moving down. It is your best defense.
+On the other side, there is one thing it does not count in your favor: moving down. It is a good defense, with a condition you will see below.
 
 ## Two separate piles of money
 
@@ -66,19 +66,19 @@ Pay yourself a fixed amount, below what you expect to win. In good months the su
 
 Write both rules before you need them:
 
-- **Down:** "with fewer than 50 buy-ins for my stake, I move down." No exceptions, and no waiting for the next session. Moving down from $1/$2 to $0.50/$1 turns 50 buy-ins into {{ calc: mul(a=50, b=2) | int }}.
+- **Down:** "with fewer than 50 buy-ins for my stake, I move down." No exceptions, and no waiting for the next session. Moving down from $1/$2 to $0.50/$1 turns 50 buy-ins into {{ calc: mul(a=50, b=2) | int }}. **But the bills do not move down with you:** at $0.50/$1, the $2,400 is {{ calc: div(a=2400, b=400) | bb(0) }} per 100 hands, more than the 5 in the example. While you are down there, take less out of the bankroll: live off the reserve or another income.
 - **Up:** "with 70 buy-ins for the stake above, I take a shot with 5 of them. If I lose the 5, I go back." A shot like that costs little and does not turn into wounded pride.
 
 The numbers are examples. What cannot be missing is a number.
 
 ## Choosing the game
 
-Your win rate is not a quality of yours. It is the difference between you and **that** table. Look at the same player at two stakes, per 100 hands:
+Your win rate is not a quality of yours. It is the difference between you and **that** table. Look at the same player at two stakes, per 100 hands. Their bills still cost ${{ calc: mul(a=3, b=2) | int }} per 100 hands, and the bankroll is the one that keeps the risk of ruin at 5%:
 
-- **$1/$2, winning 5 bb/100:** ${{ calc: mul(a=5, b=2) | int }}, and needs ${{ calc: bankroll_needed(winrate=10, sd=180, risk=0.05) | int }} for a risk of 5%;
-- **$2/$4, against better opponents, winning 2 bb/100:** ${{ calc: mul(a=2, b=4) | int }}, and needs ${{ calc: bankroll_needed(winrate=8, sd=360, risk=0.05) | int }}.
+- **$1/$2, winning 5 bb/100:** ${{ calc: mul(a=5, b=2) | int }}, ${{ calc: add(a=10, b=-6) | int }} left over, and the bankroll has to be ${{ calc: bankroll_needed(winrate=4, sd=180, risk=0.05) | int }};
+- **$2/$4, against better opponents, winning 2 bb/100:** ${{ calc: mul(a=2, b=4) | int }}, ${{ calc: add(a=8, b=-6) | int }} left over, and the bankroll has to be ${{ calc: bankroll_needed(winrate=2, sd=360, risk=0.05) | int }}.
 
-By moving up, they win less and need five times the bankroll. **The best game is the one that earns the most per hour at a risk you can take,** and often it is not the highest.
+By moving up, they win less and need {{ calc: div(a=97060, b=12133) | int }} times the bankroll. **The best game is the one that earns the most per hour at a risk you can take,** and often it is not the highest.
 
 How to choose:
 

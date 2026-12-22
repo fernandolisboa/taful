@@ -36,7 +36,7 @@ Their [win rate](term:win-rate) is {{ calc: add(a=6, b=-2) | bb(1) }} per 100 ha
 - **Improving the A-game by 1 bb/100,** with months of study: it goes up to {{ calc: add(a=4, b=0.6) | bb(1) }}.
 - **Turning the C-game into B-game:** it goes up to {{ calc: add(a=6, b=0.4) | bb(1) }}.
 
-**Raising your worst game usually pays more than improving your best.** And it does not always take better play: if they simply did not play during the C-game hours, the hands left would earn {{ calc: div(a=6, b=0.9) | bb(1) }} per 100.
+**Raising your worst game usually pays more than improving your best.** And it does not always take better play: if they simply did not play during the C-game hours, the hands left would earn {{ calc: div(a=6, b=0.9) | bb(1) }} per 100. With 10% fewer hands, the total would still be {{ calc: mul(a=0.9, b=6.6667) | bb(0) }}, against the {{ calc: add(a=6, b=-2) | bb(0) }} from before.
 
 ## Write your scale
 

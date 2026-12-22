@@ -36,7 +36,7 @@ O [win rate](term:win-rate) dele é de {{ calc: add(a=6, b=-2) | bb(1) }} por 10
 - **Melhorar o A-game em 1 bb/100,** com meses de estudo: sobe para {{ calc: add(a=4, b=0.6) | bb(1) }}.
 - **Trocar o C-game por B-game:** sobe para {{ calc: add(a=6, b=0.4) | bb(1) }}.
 
-**Levantar o seu pior jogo costuma render mais do que melhorar o seu melhor.** E nem sempre exige jogar melhor: se nas horas de C-game ele simplesmente não jogasse, as mãos que sobram renderiam {{ calc: div(a=6, b=0.9) | bb(1) }} a cada 100.
+**Levantar o seu pior jogo costuma render mais do que melhorar o seu melhor.** E nem sempre exige jogar melhor: se nas horas de C-game ele simplesmente não jogasse, as mãos que sobram renderiam {{ calc: div(a=6, b=0.9) | bb(1) }} a cada 100. Com 10% menos mãos, o total ainda seria de {{ calc: mul(a=0.9, b=6.6667) | bb(0) }}, contra os {{ calc: add(a=6, b=-2) | bb(0) }} de antes.
 
 ## Escreva a sua escala
 
@@ -46,7 +46,7 @@ Pegue uma folha e faça três colunas: A, B e C. Em cada uma, anote:
 - **o que você sente:** calma, pressa, irritação, tédio;
 - **os erros que aparecem:** no C, seja específico. "Pago o river para ver" serve. "Jogo mal" não serve.
 
-O Taful ajuda na última linha. Depois de uma sessão que terminou mal, abra Revisão de mãos (no Cockpit, "Mãos") e veja quais erros têm nota. Os que você reconhece na hora, sem ler a explicação, são do C-game. Os que você precisa estudar são [leaks](term:leak) de conhecimento, e o remédio deles é outro.
+O Taful ajuda na última linha. Depois de uma sessão que terminou mal, abra Revisão de mãos (no Cockpit, "Mãos") e veja os erros que receberam nota. Os que você reconhece na hora, sem ler a explicação, são do C-game. Os que você precisa estudar são [leaks](term:leak) de conhecimento, e o remédio deles é outro.
 
 ## O seu perfil de tilt
 

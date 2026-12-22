@@ -37,7 +37,7 @@ O [risco de ruína](term:risk-of-ruin) é a chance de o bankroll acabar um dia, 
 
 É o mesmo jogador, com o mesmo jogo. O que mudou foi o aluguel.
 
-Ao contrário: quanto bankroll segura esse risco em 5%?
+Fazendo a conta inversa: que bankroll mantém esse risco em 5%?
 
 - **sem tirar dinheiro:** {{ calc: bankroll_needed(winrate=5, sd=90, risk=0.05) | bb(0) }}, ou {{ calc: bankroll_needed(winrate=0.05, sd=0.9, risk=0.05) | int }} buy-ins;
 - **tirando:** {{ calc: bankroll_needed(winrate=2, sd=90, risk=0.05) | bb(0) }}, ou {{ calc: bankroll_needed(winrate=0.02, sd=0.9, risk=0.05) | int }} buy-ins.
@@ -51,9 +51,9 @@ Por isso o conselho de 30 a 50 buy-ins, bom para quem tem outra renda, é pouco 
 - **O jogo piora sob pressão.** Quem precisa ganhar este mês joga com medo, e a conta supõe que você joga sempre igual.
 - **Há custos fora da mesa:** impostos, plano de saúde, previdência, férias em que você não joga. Confira as regras de onde você mora e ponha tudo na despesa.
 
-Do outro lado, há uma coisa que ela não conta a seu favor: descer de limite. É a sua melhor defesa.
+Do outro lado, há uma coisa que ela não conta a seu favor: descer de limite. É uma boa defesa, com uma condição que você vai ver adiante.
 
-## Dois dinheiros separados
+## Separe o dinheiro em dois
 
 1. **A reserva de vida.** Seis meses de despesas é um ponto de partida comum. No exemplo, ${{ calc: mul(a=2400, b=6) | int }}. Ela não vai para a mesa, nunca.
 2. **O bankroll.** Só serve para jogar.
@@ -66,19 +66,19 @@ Pague a si mesmo um valor fixo, abaixo do que você espera ganhar. Nos meses bon
 
 Escreva as duas regras antes de precisar delas:
 
-- **Descer:** "com menos de 50 buy-ins do meu limite, desço." Sem exceção e sem esperar a próxima sessão. Descer de $1/$2 para $0,50/$1 transforma 50 buy-ins em {{ calc: mul(a=50, b=2) | int }}.
+- **Descer:** "com menos de 50 buy-ins do meu limite, desço." Sem exceção e sem esperar a próxima sessão. Descer de $1/$2 para $0,50/$1 transforma 50 buy-ins em {{ calc: mul(a=50, b=2) | int }}. **Mas as contas não descem com você:** em $0,50/$1, os $2.400 são {{ calc: div(a=2400, b=400) | bb(0) }} a cada 100 mãos, mais do que os 5 do exemplo. Enquanto estiver embaixo, tire menos do bankroll: viva da reserva ou de outra renda.
 - **Subir:** "com 70 buy-ins do limite de cima, tento com 5 deles. Se perder os 5, volto." Uma tentativa assim custa pouco e não vira orgulho ferido.
 
 Os números são exemplos. O que não pode faltar é o número.
 
 ## Escolher o jogo
 
-O seu win rate não é uma qualidade sua. É a diferença entre você e **aquela** mesa. Veja o mesmo jogador em dois limites, a cada 100 mãos:
+O seu win rate não é uma qualidade sua. É a diferença entre você e **aquela** mesa. Veja o mesmo jogador em dois limites, a cada 100 mãos. As contas dele continuam custando ${{ calc: mul(a=3, b=2) | int }} a cada 100 mãos, e o bankroll é o que segura o risco de ruína em 5%:
 
-- **$1/$2, ganhando 5 bb/100:** ${{ calc: mul(a=5, b=2) | int }}, e precisa de ${{ calc: bankroll_needed(winrate=10, sd=180, risk=0.05) | int }} para um risco de 5%;
-- **$2/$4, contra adversários melhores, ganhando 2 bb/100:** ${{ calc: mul(a=2, b=4) | int }}, e precisa de ${{ calc: bankroll_needed(winrate=8, sd=360, risk=0.05) | int }}.
+- **$1/$2, ganhando 5 bb/100:** ${{ calc: mul(a=5, b=2) | int }}, sobram ${{ calc: add(a=10, b=-6) | int }}, e o bankroll precisa ser de ${{ calc: bankroll_needed(winrate=4, sd=180, risk=0.05) | int }};
+- **$2/$4, contra adversários melhores, ganhando 2 bb/100:** ${{ calc: mul(a=2, b=4) | int }}, sobram ${{ calc: add(a=8, b=-6) | int }}, e o bankroll precisa ser de ${{ calc: bankroll_needed(winrate=2, sd=360, risk=0.05) | int }}.
 
-Ao subir, ele ganha menos e precisa de um bankroll cinco vezes maior. **O melhor jogo é o que rende mais por hora com um risco que você aguenta,** e muitas vezes não é o mais alto.
+Ao subir, ele ganha menos e precisa de um bankroll {{ calc: div(a=97060, b=12133) | int }} vezes maior. **O melhor jogo é o que rende mais por hora com um risco que você aguenta,** e muitas vezes não é o mais alto.
 
 Como escolher:
 

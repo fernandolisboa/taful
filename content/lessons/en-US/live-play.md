@@ -30,7 +30,7 @@ What follows is what players usually observe at low-stakes live tables. It is a 
 - raises are bigger and get more calls;
 - big bets and raises on the turn and river are almost always a strong hand.
 
-**Raise bigger over limps.** A rule of thumb is your normal raise plus 1 bb for each limper, and a little more out of position. If the table calls all the same, go even bigger with your strong hands: the right size is the biggest one that worse hands still call.
+**Raise bigger over limps.** A rule of thumb is your normal raise plus 1 bb for each limper, and a little more out of position. If the normal raise at your table is 5 bb, over three limpers it is {{ calc: add(a=5, b=3) | bb(0) }}. If the table calls all the same, go even bigger with your strong hands: the right size is the biggest one that worse hands still call.
 
 **Look at the [SPR](term:spr) before the flop.** With 100 bb:
 
@@ -74,7 +74,7 @@ And protect your own information: look at your cards only when it is your turn, 
 
 Every room has its own. Ask the dealer before your first hand. In most of them:
 
-- **One bigger chip in silence is a call.** If you want to raise, say "raise" first.
+- **Facing a bet, one bigger chip in silence is a call.** If you want to raise, say "raise" first.
 - **A raise goes in all at once.** Putting in the call and then reaching for more chips (a string bet) does not count as a raise.
 - **What you say on your turn is binding.** "Call" is a call, even if the chips have not left your hand.
 - **Act only on your turn,** and keep a chip on your cards so that nobody takes them.
@@ -92,9 +92,9 @@ At home, open **Hand review** ("Hands" in Cockpit) and use "Log a live hand":
 
 1. Pick how many players, your position, the blinds and everyone's chips, in money, as you counted them.
 2. Click each action in order and pick the cards as they come.
-3. The opponents' cards are optional. Without them the result stays blank, but the grades count all the same.
+3. The opponents' cards are optional. If the hand went to showdown and you did not see them, the result stays blank, but the grades count all the same.
 
-**What gets a grade** is the same as for imported hands: six players in the hand, a stack near 100 bb, no limp and at most two players on the flop. The rest is kept for you to review, with no grade.
+**What gets a grade** is the same as for imported hands: six players in the hand, a stack near 100 bb, no limp, at most two players on the flop, a flop that is already solved and bets of a size close to the library's. That last point matters live: an opening raise above about 4 bb is already outside. From the point where the hand leaves this, there are no more grades, but it is still kept for you to review.
 
 You can use more hands with what you saw in the full ring lesson: if the first three seats of a nine-handed table folded, log it with six players, starting at the LJ, who goes in as UTG. Hands with a straddle or an ante cannot be logged faithfully: keep those in your notes.
 

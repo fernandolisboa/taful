@@ -45,7 +45,7 @@ choices = [
     { en-US = "They are the same", pt-BR = "São iguais" },
 ]
 answer = 0
-explanation = { en-US = "$12 per 100 hands against $8, and with half the swing in dollars.", pt-BR = "$12 a cada 100 mãos contra $8, e com metade da oscilação em dólares." }
+explanation = { en-US = "${{ calc: mul(a=6, b=2) | int }} per 100 hands against ${{ calc: mul(a=2, b=4) | int }}, and with half the swing in dollars.", pt-BR = "${{ calc: mul(a=6, b=2) | int }} a cada 100 mãos contra ${{ calc: mul(a=2, b=4) | int }}, e com metade da oscilação em dólares." }
 
 [[questions]]
 id = "table"

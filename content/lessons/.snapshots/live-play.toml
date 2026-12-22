@@ -3,6 +3,7 @@
 
 [en-US]
 "calc: add(a=32, b=1.5) | bb(1)" = "33.5 bb"
+"calc: add(a=5, b=3) | bb(0)" = "8 bb"
 "calc: alpha(pot=10, bet=5) | pct(0)" = "33%"
 "calc: div(a=100000, b=600) | int" = "167"
 "calc: div(a=200, b=2) | int" = "100"
@@ -20,6 +21,7 @@
 
 [pt-BR]
 "calc: add(a=32, b=1.5) | bb(1)" = "33,5 bb"
+"calc: add(a=5, b=3) | bb(0)" = "8 bb"
 "calc: alpha(pot=10, bet=5) | pct(0)" = "33%"
 "calc: div(a=100000, b=600) | int" = "167"
 "calc: div(a=200, b=2) | int" = "100"

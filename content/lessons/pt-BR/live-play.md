@@ -30,7 +30,7 @@ O que vem abaixo é o que jogadores costumam observar nas mesas ao vivo de limit
 - os raises são maiores e recebem mais calls;
 - apostas grandes e raises no turn e no river são quase sempre mão forte.
 
-**Aumente mais quando há limps.** Uma regra prática é o seu raise normal mais 1 bb para cada limp, e um pouco mais fora de posição. Se a mesa paga do mesmo jeito, aumente mais ainda com as mãos fortes: o tamanho certo é o maior que as mãos piores ainda pagam.
+**Aumente mais quando há limps.** Uma regra prática é o seu raise normal mais 1 bb para cada limp, e um pouco mais fora de posição. Se o normal na sua mesa é 5 bb, com três limps são {{ calc: add(a=5, b=3) | bb(0) }}. Se a mesa paga do mesmo jeito, aumente mais ainda com as mãos fortes: o tamanho certo é o maior que as mãos piores ainda pagam.
 
 **Olhe o [SPR](term:spr) antes do flop.** Com 100 bb:
 
@@ -39,7 +39,7 @@ O que vem abaixo é o que jogadores costumam observar nas mesas ao vivo de limit
 
 No segundo pote, uma ou duas apostas já põem o stack inteiro em jogo. Top pair com bom kicker costuma querer isso contra quem paga demais. Conectores suited pequenos, que precisam de fichas atrás para compensar, não.
 
-**Quase não blefe em potes [multiway](term:multiway).** Todos precisam foldar. Se cada adversário folda metade das vezes, uma aposta de meio pote, que precisa de {{ calc: alpha(pot=10, bet=5) | pct(0) }} de folds:
+**Blefe muito pouco em potes [multiway](term:multiway).** Todos precisam foldar. Se cada adversário folda metade das vezes, uma aposta de meio pote, que precisa de {{ calc: alpha(pot=10, bet=5) | pct(0) }} de folds:
 
 - **contra um:** funciona 50% das vezes, e dá lucro;
 - **contra três:** funciona {{ calc: miss_all(chance=0.5, tries=3) | pct(1) }}, e perde dinheiro.
@@ -74,7 +74,7 @@ E proteja a sua própria informação: olhe as cartas só na sua vez, demore sem
 
 Cada sala tem as suas. Pergunte ao dealer antes da primeira mão. Na maioria delas:
 
-- **Uma ficha maior em silêncio é call.** Se quer aumentar, diga "raise" antes.
+- **Diante de uma aposta, uma ficha maior em silêncio é call.** Se quer aumentar, diga "raise" antes.
 - **O raise sai de uma vez só.** Pôr o call e depois buscar mais fichas (string bet) não vale como raise.
 - **O que você fala na sua vez vale.** "Pago" é call, mesmo que as fichas não tenham saído da sua mão.
 - **Aja só na sua vez,** e deixe uma ficha sobre as cartas para que ninguém as recolha.
@@ -92,9 +92,9 @@ Em casa, abra **Revisão de mãos** (no Cockpit, "Mãos") e use "Registrar mão 
 
 1. Escolha quantos jogadores, a sua posição, os blinds e as fichas de cada um, em dinheiro, como você contou.
 2. Clique cada ação na ordem e escolha as cartas quando saírem.
-3. As cartas dos adversários são opcionais. Sem elas, o resultado fica em branco, mas as notas valem igual.
+3. As cartas dos adversários são opcionais. Se a mão foi ao showdown e você não as viu, o resultado fica em branco, mas as notas valem igual.
 
-**O que recebe nota** é o mesmo das mãos importadas: seis jogadores na mão, stack perto de 100 bb, sem limp e no máximo dois no flop. O resto fica guardado para você rever, sem nota.
+**O que recebe nota** é o mesmo das mãos importadas: seis jogadores na mão, stack perto de 100 bb, sem limp, no máximo dois no flop, um flop já resolvido e apostas de tamanho parecido com as da biblioteca. Esse último ponto pesa ao vivo: um raise de abertura acima de uns 4 bb já fica fora. Do ponto em que a mão sai disso em diante, não há mais notas, mas ela continua guardada para você rever.
 
 Dá para aproveitar mais mãos com o que você viu na lição de full ring: se os três primeiros de uma mesa de nove foldaram, registre com seis jogadores, a partir do LJ, que entra como UTG. Mãos com straddle ou ante não têm como ser registradas fielmente: guarde essas nas suas anotações.
 
