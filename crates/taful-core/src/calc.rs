@@ -12,7 +12,9 @@ use rand_chacha::ChaCha8Rng;
 use serde::{Deserialize, Serialize};
 
 use crate::cards::{Board, Card, CardSet, Hand, Rank};
+use crate::config::Chips;
 use crate::equity;
+use crate::equity_model::{ICM_MAX_PLAYERS, icm_equities};
 use crate::eval::{Accum, Category, HandEvaluator, RsPokerEvaluator};
 use crate::range::Range;
 
@@ -75,6 +77,177 @@ pub fn rake(pot: f64, rate: f64, cap: f64) -> f64 {
 pub fn pot_odds_raked(pot: f64, bet: f64, rate: f64, cap: f64) -> f64 {
     let total = pot + 2.0 * bet;
     bet / (total - rake(total, rate, cap))
+}
+
+/// Why a tournament question has no answer.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum IcmError {
+    /// More than [`ICM_MAX_PLAYERS`] players with chips.
+    TooManyPlayers(usize),
+    /// `player` is not one of the stacks (or two players are the same one).
+    NoSuchPlayer,
+    /// Nobody has chips, or the players of the question have none.
+    NoChips,
+    /// The prizes are not all numbers ≥ 0 with a sum above 0.
+    BadPayouts,
+    /// The stacks compared do not list the same players and chips.
+    DifferentTables,
+    /// Winning is worth no more than the alternative, so no equity is enough.
+    NothingToWin,
+}
+
+impl std::fmt::Display for IcmError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            IcmError::TooManyPlayers(n) => write!(
+                f,
+                "ICM is exact up to {ICM_MAX_PLAYERS} players with chips, got {n}"
+            ),
+            IcmError::NoSuchPlayer => f.write_str("no such player in the stacks"),
+            IcmError::NoChips => f.write_str("the players have no chips"),
+            IcmError::BadPayouts => f.write_str("prizes must be ≥ 0 and add up to more than 0"),
+            IcmError::DifferentTables => {
+                f.write_str("the stacks must list the same players and the same total of chips")
+            }
+            IcmError::NothingToWin => f.write_str("winning is worth nothing here"),
+        }
+    }
+}
+
+impl std::error::Error for IcmError {}
+
+/// ICM value of `player` (an index into `stacks`) as a share (0–1) of all the
+/// prizes in `payouts`, first place first. A zero stack busted in this hand,
+/// as in [`icm_equities`].
+pub fn icm_share(stacks: &[Chips], payouts: &[f64], player: usize) -> Result<f64, IcmError> {
+    let alive = stacks.iter().filter(|&&s| s > 0).count();
+    if alive > ICM_MAX_PLAYERS {
+        return Err(IcmError::TooManyPlayers(alive));
+    }
+    if alive == 0 {
+        return Err(IcmError::NoChips);
+    }
+    if player >= stacks.len() {
+        return Err(IcmError::NoSuchPlayer);
+    }
+    let total: f64 = payouts.iter().sum();
+    if !total.is_finite() || total <= 0.0 || payouts.iter().any(|&p| p < 0.0) {
+        return Err(IcmError::BadPayouts);
+    }
+    Ok(icm_equities(stacks, payouts)[player] / total)
+}
+
+/// Equity `player` needs to call an all-in in a tournament: the share of wins
+/// at which the ICM value of calling equals that of folding. `fold`, `win`
+/// and `lose` are everyone's stacks after each outcome, in the same order.
+pub fn icm_call_equity(
+    fold: &[Chips],
+    win: &[Chips],
+    lose: &[Chips],
+    payouts: &[f64],
+    player: usize,
+) -> Result<f64, IcmError> {
+    let table = |s: &[Chips]| (s.len(), s.iter().sum::<Chips>());
+    if table(fold) != table(win) || table(fold) != table(lose) {
+        return Err(IcmError::DifferentTables);
+    }
+    let value = |s: &[Chips]| icm_share(s, payouts, player);
+    let (fold, win, lose) = (value(fold)?, value(win)?, value(lose)?);
+    if win <= fold {
+        return Err(IcmError::NothingToWin);
+    }
+    Ok((fold - lose) / (win - lose))
+}
+
+/// Bubble factor of `player` against `villain`: what losing an all-in for the
+/// smaller of their stacks costs in ICM value, over what winning it gains
+/// (blinds and antes left out). 1 when chips are worth the same both ways.
+pub fn bubble_factor(
+    stacks: &[Chips],
+    payouts: &[f64],
+    player: usize,
+    villain: usize,
+) -> Result<f64, IcmError> {
+    if player == villain || player.max(villain) >= stacks.len() {
+        return Err(IcmError::NoSuchPlayer);
+    }
+    let bet = stacks[player].min(stacks[villain]);
+    if bet == 0 {
+        return Err(IcmError::NoChips);
+    }
+    let after = |winner: usize, loser: usize| {
+        let mut s = stacks.to_vec();
+        s[winner] += bet;
+        s[loser] -= bet;
+        icm_share(&s, payouts, player)
+    };
+    let (now, win, lose) = (
+        icm_share(stacks, payouts, player)?,
+        after(player, villain)?,
+        after(villain, player)?,
+    );
+    if win <= now {
+        return Err(IcmError::NothingToWin);
+    }
+    Ok((now - lose) / (win - now))
+}
+
+/// Chance that one opponent, who calls an all-in with `calls`, folds instead:
+/// hands that share a card with `hero` are left out of the count.
+pub fn push_folds(hero: Hand, calls: &Range) -> f64 {
+    let live: f64 = calls.live(hero.mask()).map(|(_, w)| f64::from(w)).sum();
+    // Two cards out of the 50 the opponent may hold.
+    1.0 - live / 1_225.0
+}
+
+/// EV of going all-in against one opponent, compared with folding. `pot` is
+/// what is in the middle before the push (blinds and antes, the pusher's
+/// too), `risk` what the pusher adds, `call` what the opponent adds to call,
+/// `folds` how often they fold and `equity` the pusher's when called.
+pub fn push_ev(pot: f64, risk: f64, call: f64, folds: f64, equity: f64) -> f64 {
+    folds * pot + (1.0 - folds) * (equity * (pot + risk + call) - risk)
+}
+
+/// Standard deviation of the result over `hands`, from `sd` per 100 hands.
+pub fn swing(sd: f64, hands: f64) -> f64 {
+    sd * (hands / 100.0).sqrt()
+}
+
+/// Chance of being behind after `hands` with a true win rate of `winrate` and
+/// a standard deviation of `sd`, both per 100 hands (normal approximation).
+pub fn loss_chance(winrate: f64, sd: f64, hands: f64) -> f64 {
+    normal_cdf(-winrate * hands / 100.0 / swing(sd, hands))
+}
+
+/// Chance of ever falling `depth` below where you start, with no end to the
+/// hands: `exp(−2 · winrate · depth / sd²)`, `winrate` and `sd` per 100 hands
+/// (results as a Brownian motion with drift). 1 for a player who does not win.
+///
+/// The same number is the share of the time a winning player spends at least
+/// `depth` below their best result so far, over a long career.
+pub fn downswing_chance(winrate: f64, sd: f64, depth: f64) -> f64 {
+    if winrate <= 0.0 {
+        return 1.0;
+    }
+    (-2.0 * winrate * depth / (sd * sd)).exp()
+}
+
+/// Chance that something that happens with `chance` each time does not happen
+/// in any of `tries` (tournaments without a prize).
+pub fn miss_all(chance: f64, tries: u32) -> f64 {
+    (1.0 - chance).powf(f64::from(tries))
+}
+
+/// Standard normal distribution function (Abramowitz & Stegun 26.2.17, error
+/// under 1e-7).
+fn normal_cdf(z: f64) -> f64 {
+    let t = 1.0 / (1.0 + 0.231_641_9 * z.abs());
+    let poly = t
+        * (0.319_381_530
+            + t * (-0.356_563_782
+                + t * (1.781_477_937 + t * (-1.821_255_978 + t * 1.330_274_429))));
+    let tail = (-z * z / 2.0).exp() / (2.0 * std::f64::consts::PI).sqrt() * poly;
+    if z > 0.0 { 1.0 - tail } else { tail }
 }
 
 /// Rule of 2 and 4 as a probability: `outs × 2%` with one card to come,
@@ -650,6 +823,111 @@ mod tests {
         assert_eq!(someone_has(0.3, 0), 0.0);
         // Aces against one other player: 6 of 1,326 hands.
         assert!((someone_has(6.0 / 1_326.0, 1) - 6.0 / 1_326.0).abs() < 1e-12);
+    }
+
+    #[test]
+    fn icm_shares_by_hand() {
+        // 50/30/20 with 5,000, 3,000 and 2,000 chips. The first player wins
+        // half the time; is second behind the other two 0.3 × 5/7 + 0.2 × 5/8
+        // of the time; and is third the rest.
+        let (first, second) = (0.5, 0.3 * 5.0 / 7.0 + 0.2 * 5.0 / 8.0);
+        let by_hand = 0.5 * first + 0.3 * second + 0.2 * (1.0 - first - second);
+        let s = [5_000, 3_000, 2_000];
+        let v = icm_share(&s, &[50.0, 30.0, 20.0], 0).unwrap();
+        assert!((v - by_hand).abs() < 1e-12);
+        // The prizes may be in any unit.
+        let money = icm_share(&s, &[500.0, 300.0, 200.0], 0).unwrap();
+        assert!((money - by_hand).abs() < 1e-12);
+
+        assert_eq!(
+            icm_share(&[1; 17], &[1.0], 0),
+            Err(IcmError::TooManyPlayers(17))
+        );
+        assert!((icm_share(&[1; 16], &[1.0], 0).unwrap() - 1.0 / 16.0).abs() < 1e-12);
+        assert_eq!(icm_share(&[0, 0], &[1.0], 0), Err(IcmError::NoChips));
+        assert_eq!(icm_share(&s, &[1.0], 3), Err(IcmError::NoSuchPlayer));
+        for bad in [&[][..], &[0.0], &[2.0, -1.0], &[f64::NAN]] {
+            assert_eq!(icm_share(&s, bad, 0), Err(IcmError::BadPayouts));
+        }
+    }
+
+    #[test]
+    fn icm_calls_and_bubble_factors_by_hand() {
+        // A satellite: four equal stacks, three equal seats. Now 3/4 of a
+        // seat; doubling up wins one for sure (+1/4), losing costs the 3/4.
+        let (s, seats) = ([1_000; 4], [1.0; 3]);
+        assert!((bubble_factor(&s, &seats, 0, 1).unwrap() - 3.0).abs() < 1e-12);
+        let call = icm_call_equity(
+            &s,
+            &[2_000, 0, 1_000, 1_000],
+            &[0, 2_000, 1_000, 1_000],
+            &seats,
+            0,
+        );
+        assert!((call.unwrap() - 0.75).abs() < 1e-12);
+
+        // Winner takes all, or two players left: chips are money.
+        assert!((bubble_factor(&s, &[1.0], 0, 1).unwrap() - 1.0).abs() < 1e-12);
+        let heads_up = bubble_factor(&[6_000, 3_000], &[50.0, 30.0], 1, 0).unwrap();
+        assert!((heads_up - 1.0).abs() < 1e-12);
+        // There the price is the pot odds: 9 to win a final pot of 21.
+        let call = icm_call_equity(&[9, 33], &[21, 21], &[0, 42], &[50.0, 30.0], 0);
+        assert!((call.unwrap() - 9.0 / 21.0).abs() < 1e-12);
+
+        // Four equal stacks, 50/30/20: 1/4 now, 0 after losing, and with half
+        // the chips 1/2 × 50 + 1/3 × 30 + 1/6 × 20 = 38.33 after winning.
+        let f = bubble_factor(&s, &[50.0, 30.0, 20.0], 0, 1).unwrap();
+        assert!((f - 25.0 / (115.0 / 3.0 - 25.0)).abs() < 1e-9);
+
+        assert_eq!(bubble_factor(&s, &seats, 1, 1), Err(IcmError::NoSuchPlayer));
+        assert_eq!(bubble_factor(&s, &seats, 0, 4), Err(IcmError::NoSuchPlayer));
+        assert_eq!(
+            bubble_factor(&[0, 5, 5], &seats, 0, 1),
+            Err(IcmError::NoChips)
+        );
+        // Three players, three equal prizes: nothing is left to play for.
+        assert_eq!(
+            bubble_factor(&[5; 3], &seats, 0, 1),
+            Err(IcmError::NothingToWin)
+        );
+        assert_eq!(
+            icm_call_equity(&[5, 5], &[10, 0], &[0, 9], &[1.0], 0),
+            Err(IcmError::DifferentTables)
+        );
+        assert_eq!(
+            bubble_factor(&[5; 17], &seats, 0, 1),
+            Err(IcmError::TooManyPlayers(17))
+        );
+    }
+
+    #[test]
+    fn pushes_by_hand() {
+        let ace_king: Hand = "AsKd".parse().unwrap();
+        // Called only by aces: 3 of the 1,225 hands left are aces.
+        let aces: Range = "AA".parse().unwrap();
+        assert!((push_folds(ace_king, &aces) - (1.0 - 3.0 / 1_225.0)).abs() < 1e-12);
+        assert_eq!(push_folds(ace_king, &Range::empty()), 1.0);
+        // 9.5 to win 1.5, called for 9 more half the time with 40% equity:
+        // 0.5 × 1.5 + 0.5 × (0.4 × 20 − 9.5) = 0.
+        assert!(push_ev(1.5, 9.5, 9.0, 0.5, 0.4).abs() < 1e-12);
+        // Without equity, the break-even share of folds is alpha.
+        assert!(push_ev(1.5, 9.5, 9.0, alpha(1.5, 9.5), 0.0).abs() < 1e-12);
+    }
+
+    #[test]
+    fn variance_by_hand() {
+        // 10,000 hands are 100 blocks of 100: ten times the deviation of one.
+        assert!((swing(90.0, 10_000.0) - 900.0).abs() < 1e-9);
+        // Winning exactly one deviation: behind 15.8655% of the time.
+        assert!((loss_chance(9.0, 90.0, 10_000.0) - 0.158_655_254).abs() < 1e-6);
+        assert!((loss_chance(-9.0, 90.0, 10_000.0) - 0.841_344_746).abs() < 1e-6);
+        assert!((loss_chance(0.0, 90.0, 500.0) - 0.5).abs() < 1e-6);
+        // 2 × 5 × 1,000 / 100² = 1.
+        assert!((downswing_chance(5.0, 100.0, 1_000.0) - (-1.0f64).exp()).abs() < 1e-12);
+        assert_eq!(downswing_chance(5.0, 100.0, 0.0), 1.0);
+        assert_eq!(downswing_chance(-1.0, 100.0, 1_000.0), 1.0);
+        assert!((miss_all(0.5, 3) - 0.125).abs() < 1e-12);
+        assert_eq!(miss_all(0.2, 0), 1.0);
     }
 
     #[test]

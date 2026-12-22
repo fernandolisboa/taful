@@ -13,6 +13,7 @@
 use std::fmt;
 
 use taful_core::cards::{Board, Hand};
+use taful_core::config::Chips;
 use taful_core::{calc, equity, range::Range};
 
 use crate::format::{self, Formatter};
@@ -393,6 +394,43 @@ impl Args<'_> {
         }
         t.parse().map_err(|e| ExprError(format!("`{k}`: {e}")))
     }
+    /// Space-separated numbers: prizes, first place first.
+    fn list(&self, k: &str) -> Result<Vec<f64>, ExprError> {
+        self.text(k)
+            .split_whitespace()
+            .map(|t| {
+                t.parse()
+                    .map_err(|_| ExprError(format!("`{k}`: bad number `{t}`")))
+            })
+            .collect()
+    }
+    /// Space-separated whole chip counts, one per player.
+    fn stacks(&self, k: &str) -> Result<Vec<Chips>, ExprError> {
+        self.text(k)
+            .split_whitespace()
+            .map(|t| {
+                t.parse::<u32>()
+                    .map(Chips::from)
+                    .map_err(|_| ExprError(format!("`{k}`: bad stack `{t}`")))
+            })
+            .collect()
+    }
+    /// A player by their place in the stacks, counted from 1.
+    fn player(&self, k: &str) -> Result<usize, ExprError> {
+        match self.count(k)? {
+            0 => err(format!("`{k}` counts from 1")),
+            n => Ok(n as usize - 1),
+        }
+    }
+    /// A chance or share, 0 to 1.
+    fn share(&self, k: &str) -> Result<f64, ExprError> {
+        let x = self.num(k);
+        if (0.0..=1.0).contains(&x) {
+            Ok(x)
+        } else {
+            err(format!("`{k}` must be in 0..=1, got {x}"))
+        }
+    }
     fn range(&self, k: &str) -> Result<Range, ExprError> {
         self.text(k)
             .parse()
@@ -430,6 +468,18 @@ fn unseen(cards: u32) -> Result<u32, ExprError> {
         2 => Ok(47),
         _ => err("`cards` (cards to come) must be 1 or 2"),
     }
+}
+
+/// Equity of `hero` against a range before the flop. Every runout against
+/// every hand is too slow for a lesson, so it is simulated, always with the
+/// same seed: the number is the same on every machine.
+fn preflop_equity(hero: Hand, villain: &Range) -> Result<f64, ExprError> {
+    let mut one = Range::empty();
+    one.set(hero, 1.0);
+    let empty = Board::new(&[]).expect("empty board");
+    equity::range_vs_range_mc(&one, villain, &empty, 100_000, 0)
+        .map(|e| e.equity)
+        .map_err(|e| ExprError(e.to_string()))
 }
 
 /// Every function a placeholder may call.
@@ -568,13 +618,132 @@ pub const FUNCTIONS: &[Function] = &[
     f(
         "equity_vs_range",
         &[("hero", Text), ("villain", Text), ("board", Text)],
-        "Exact equity (0–1) of `hero` vs the range `villain` on a flop, turn or river.",
+        "Equity (0–1) of `hero` vs the range `villain` on `board`: exact, or simulated to about 0.2 point preflop (\"\").",
         |a| {
-            let e =
-                equity::hand_vs_range(a.hand("hero")?, &a.range("villain")?, &a.board("board")?)
-                    .map_err(|e| ExprError(e.to_string()))?;
+            let (hero, villain, board) = (a.hand("hero")?, a.range("villain")?, a.board("board")?);
+            if board.is_empty() {
+                return num(preflop_equity(hero, &villain)?);
+            }
+            let e = equity::hand_vs_range(hero, &villain, &board)
+                .map_err(|e| ExprError(e.to_string()))?;
             num(e.equity)
         },
+    ),
+    f(
+        "icm",
+        &[("stacks", Text), ("payouts", Text), ("player", Num)],
+        "ICM value of a player (counted from 1) as a share (0–1) of all the prizes: stacks \"5000 3000 2000\", payouts \"50 30 20\". A stack of 0 busted in this hand.",
+        |a| {
+            calc::icm_share(
+                &a.stacks("stacks")?,
+                &a.list("payouts")?,
+                a.player("player")?,
+            )
+            .map_or_else(|e| err(e.to_string()), num)
+        },
+    ),
+    f(
+        "icm_call",
+        &[
+            ("fold", Text),
+            ("win", Text),
+            ("lose", Text),
+            ("payouts", Text),
+            ("player", Num),
+        ],
+        "Equity a player needs to call an all-in by ICM, from everyone's stacks after a fold, a win and a loss.",
+        |a| {
+            calc::icm_call_equity(
+                &a.stacks("fold")?,
+                &a.stacks("win")?,
+                &a.stacks("lose")?,
+                &a.list("payouts")?,
+                a.player("player")?,
+            )
+            .map_or_else(|e| err(e.to_string()), num)
+        },
+    ),
+    f(
+        "bubble_factor",
+        &[
+            ("stacks", Text),
+            ("payouts", Text),
+            ("player", Num),
+            ("villain", Num),
+        ],
+        "ICM value lost over ICM value won when `player` and `villain` play for the smaller of their stacks.",
+        |a| {
+            calc::bubble_factor(
+                &a.stacks("stacks")?,
+                &a.list("payouts")?,
+                a.player("player")?,
+                a.player("villain")?,
+            )
+            .map_or_else(|e| err(e.to_string()), num)
+        },
+    ),
+    f(
+        "push_folds",
+        &[("hero", Text), ("calls", Text)],
+        "How often one opponent who calls an all-in with the range `calls` folds, given `hero`'s cards.",
+        |a| num(calc::push_folds(a.hand("hero")?, &a.range("calls")?)),
+    ),
+    f(
+        "push_ev",
+        &[
+            ("hero", Text),
+            ("calls", Text),
+            ("pot", Num),
+            ("risk", Num),
+            ("call", Num),
+        ],
+        "EV, compared with folding, of a preflop all-in against one opponent who calls with the range `calls`: `pot` in the middle before it, `risk` added by hero, `call` by the opponent.",
+        |a| {
+            let (hero, calls) = (a.hand("hero")?, a.range("calls")?);
+            num(calc::push_ev(
+                a.positive("pot")?,
+                a.positive("risk")?,
+                a.positive("call")?,
+                calc::push_folds(hero, &calls),
+                preflop_equity(hero, &calls)?,
+            ))
+        },
+    ),
+    f(
+        "swing",
+        &[("sd", Num), ("hands", Num)],
+        "Standard deviation of the result over `hands`, from `sd` per 100 hands.",
+        |a| num(calc::swing(a.positive("sd")?, a.positive("hands")?)),
+    ),
+    f(
+        "loss_chance",
+        &[("winrate", Num), ("sd", Num), ("hands", Num)],
+        "Chance of being behind after `hands`, `winrate` and `sd` per 100 hands.",
+        |a| {
+            num(calc::loss_chance(
+                a.num("winrate"),
+                a.positive("sd")?,
+                a.positive("hands")?,
+            ))
+        },
+    ),
+    f(
+        "downswing_chance",
+        &[("winrate", Num), ("sd", Num), ("depth", Num)],
+        "Chance of ever being `depth` below the start, and the share of the time spent that far below the best result, `winrate` and `sd` per 100 hands.",
+        |a| {
+            num(calc::downswing_chance(
+                a.num("winrate"),
+                a.positive("sd")?,
+                a.positive("depth")?,
+            ))
+        },
+    ),
+    f(
+        "miss_all",
+        &[("chance", Num), ("tries", Num)],
+        "Chance that something with `chance` (0–1) each time never happens in `tries`.",
+        |a| num(calc::miss_all(a.share("chance")?, a.count("tries")?)),
     ),
     f(
         "combos",
@@ -726,6 +895,76 @@ mod tests {
 
     fn r(src: &str) -> Result<String, ExprError> {
         render(src, "en-US", None).map(|r| r.text)
+    }
+
+    #[test]
+    fn tournament_and_variance_functions() {
+        assert_eq!(
+            r("calc: icm(stacks=\"5000 3000 2000\", payouts=\"50 30 20\", player=1) | pct(1)")
+                .unwrap(),
+            "38.4%"
+        );
+        // Four equal stacks for three equal seats: 3/4 at risk to win 1/4.
+        assert_eq!(
+            r("calc: bubble_factor(stacks=\"10 10 10 10\", payouts=\"1 1 1\", player=1, villain=2)").unwrap(),
+            "3.00"
+        );
+        assert_eq!(
+            r("calc: icm_call(fold=\"10 10 10 10\", win=\"20 0 10 10\", lose=\"0 20 10 10\", payouts=\"1 1 1\", player=1) | pct(0)").unwrap(),
+            "75%"
+        );
+        // Simulated, and close to the exact 81.9% of aces over kings.
+        let kings = |f: &str| {
+            r(&format!(
+                "calc: {f}(hero=\"AhAd\", villain=\"KK\", board=\"\") | pct(0)"
+            ))
+        };
+        assert_eq!(kings("equity_vs_range").unwrap(), "82%");
+        assert_eq!(
+            r("calc: push_folds(hero=\"AsKd\", calls=\"AA\") | pct(1)").unwrap(),
+            "99.8%"
+        );
+        // Almost never called: the 1.5 in the middle.
+        assert_eq!(
+            r("calc: push_ev(hero=\"AsKd\", calls=\"AA\", pot=1.5, risk=9.5, call=9) | bb(1)")
+                .unwrap(),
+            "1.5 bb"
+        );
+        assert_eq!(
+            r("calc: swing(sd=90, hands=10000) | bb(0)").unwrap(),
+            "900 bb"
+        );
+        assert_eq!(
+            r("calc: loss_chance(winrate=9, sd=90, hands=10000) | pct(1)").unwrap(),
+            "15.9%"
+        );
+        assert_eq!(
+            r("calc: downswing_chance(winrate=5, sd=100, depth=1000) | pct(1)").unwrap(),
+            "36.8%"
+        );
+        assert_eq!(
+            r("calc: miss_all(chance=0.5, tries=3) | pct(1)").unwrap(),
+            "12.5%"
+        );
+
+        let many = vec!["5"; 17].join(" ");
+        let e = r(&format!(
+            "calc: icm(stacks=\"{many}\", payouts=\"1\", player=1)"
+        ))
+        .unwrap_err();
+        assert!(e.0.contains("16 players"), "{e}");
+        for bad in [
+            "calc: icm(stacks=\"5 5\", payouts=\"1\", player=0)",
+            "calc: icm(stacks=\"5 5\", payouts=\"1\", player=3)",
+            "calc: icm(stacks=\"5 -5\", payouts=\"1\", player=1)",
+            "calc: icm(stacks=\"5 5\", payouts=\"x\", player=1)",
+            "calc: icm_call(fold=\"5 5\", win=\"10 0\", lose=\"0 9\", payouts=\"1\", player=1)",
+            "calc: bubble_factor(stacks=\"5 5\", payouts=\"1\", player=1, villain=1)",
+            "calc: loss_chance(winrate=5, sd=0, hands=100)",
+            "calc: miss_all(chance=2, tries=3)",
+        ] {
+            assert!(r(bad).is_err(), "{bad}");
+        }
     }
 
     #[test]

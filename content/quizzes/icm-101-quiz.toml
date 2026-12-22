@@ -1,0 +1,48 @@
+id = "icm-101-quiz"
+version = 1
+lesson = "icm-101"
+pass = 0.75
+
+[[questions]]
+id = "double"
+kind = "choice"
+prompt = { en-US = "On the bubble you double your stack. The ICM value of your stack…", pt-BR = "Na bolha, você dobra o seu stack. O valor dele em ICM…" }
+choices = [
+    { en-US = "Doubles", pt-BR = "Dobra" },
+    { en-US = "Goes up, but less than double", pt-BR = "Sobe, mas menos que o dobro" },
+    { en-US = "Stays the same until someone busts", pt-BR = "Fica igual até alguém sair" },
+]
+answer = 1
+explanation = { en-US = "Each new chip is worth less than the ones you already had: nobody can win more than first prize.", pt-BR = "Cada ficha nova vale menos que as que você já tinha: ninguém ganha mais que o primeiro prêmio." }
+
+[[questions]]
+id = "first"
+kind = "numeric"
+prompt = { en-US = "You have 4,500 of the 13,500 chips in play. By ICM, what is your chance of finishing first (%)?", pt-BR = "Você tem 4.500 das 13.500 fichas em jogo. Pelo ICM, qual é a sua chance de ser primeiro (%)?" }
+answer = '{{ calc: icm(stacks="4500 4500 4500", payouts="1", player=1) | pct(1) }}'
+tolerance = 1
+explanation = { en-US = "It is your share of the chips.", pt-BR = "É a sua parte das fichas." }
+
+[[questions]]
+id = "watching"
+kind = "choice"
+prompt = { en-US = "On the bubble, two opponents go all-in against each other and you already folded. What happens to your ICM value if one of them busts?", pt-BR = "Na bolha, dois adversários vão all-in um contra o outro e você já foldou. O que acontece com o seu valor em ICM se um deles sair?" }
+choices = [
+    { en-US = "It goes up", pt-BR = "Sobe" },
+    { en-US = "Nothing, your stack is the same", pt-BR = "Nada, o seu stack é o mesmo" },
+    { en-US = "It goes down, because someone got a bigger stack", pt-BR = "Cai, porque alguém ficou com um stack maior" },
+]
+answer = 0
+explanation = { en-US = "You are now in the money without having risked a chip.", pt-BR = "Você passou a ter prêmio garantido sem arriscar nenhuma ficha." }
+
+[[questions]]
+id = "heads-up"
+kind = "choice"
+prompt = { en-US = "Where does ICM ask for the same call as chips do?", pt-BR = "Onde o ICM pede o mesmo call que as fichas?" }
+choices = [
+    { en-US = "On the bubble", pt-BR = "Na bolha" },
+    { en-US = "At a final table with six players", pt-BR = "Numa mesa final com seis jogadores" },
+    { en-US = "In the final heads-up", pt-BR = "No heads-up final" },
+]
+answer = 2
+explanation = { en-US = "Second prize is locked up for both, and the difference is split in proportion to the chips.", pt-BR = "O segundo prêmio já é dos dois, e a diferença se divide na proporção das fichas." }

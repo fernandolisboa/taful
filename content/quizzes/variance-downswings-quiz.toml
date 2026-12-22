@@ -1,0 +1,48 @@
+id = "variance-downswings-quiz"
+version = 1
+lesson = "variance-downswings"
+pass = 0.75
+
+[[questions]]
+id = "four-times"
+kind = "choice"
+prompt = { en-US = "You play four times as many hands. What happens?", pt-BR = "Você joga quatro vezes mais mãos. O que acontece?" }
+choices = [
+    { en-US = "The expected win and the swing both grow four times", pt-BR = "O ganho esperado e a oscilação crescem quatro vezes" },
+    { en-US = "The expected win grows four times and the swing doubles", pt-BR = "O ganho esperado cresce quatro vezes e a oscilação dobra" },
+    { en-US = "The swing disappears", pt-BR = "A oscilação desaparece" },
+]
+answer = 1
+explanation = { en-US = "The swing grows with the square root of the hands. That is why skill shows up in the long run.", pt-BR = "A oscilação cresce com a raiz quadrada das mãos. É por isso que a habilidade aparece no longo prazo." }
+
+[[questions]]
+id = "no-prize"
+kind = "numeric"
+prompt = { en-US = "You get paid in 20% of tournaments. What is the chance of no prize in the next 5 (%)?", pt-BR = "Você recebe em 20% dos torneios. Qual é a chance de ficar sem prêmio nos próximos 5 (%)?" }
+answer = '{{ calc: miss_all(chance=0.2, tries=5) | pct(0) }}'
+tolerance = 2
+explanation = { en-US = "0.8 five times over: 0.8 × 0.8 × 0.8 × 0.8 × 0.8.", pt-BR = "0,8 cinco vezes: 0,8 × 0,8 × 0,8 × 0,8 × 0,8." }
+
+[[questions]]
+id = "small-edge"
+kind = "choice"
+prompt = { en-US = "Two players swing the same. One wins 5 bb/100, the other 2 bb/100. Who needs the bigger bankroll?", pt-BR = "Dois jogadores oscilam igual. Um ganha 5 bb/100, o outro 2 bb/100. Quem precisa do bankroll maior?" }
+choices = [
+    { en-US = "The one who wins 5 bb/100", pt-BR = "O que ganha 5 bb/100" },
+    { en-US = "Both the same", pt-BR = "Os dois igual" },
+    { en-US = "The one who wins 2 bb/100", pt-BR = "O que ganha 2 bb/100" },
+]
+answer = 2
+explanation = { en-US = "With a smaller win rate, the drops are deeper and take longer to recover from.", pt-BR = "Com um win rate menor, as quedas são mais fundas e demoram mais para se recuperar." }
+
+[[questions]]
+id = "check"
+kind = "choice"
+prompt = { en-US = "You are 15 buy-ins down. What tells you the most about whether you are playing well?", pt-BR = "Você está 15 buy-ins abaixo. O que mais diz se você está jogando bem?" }
+choices = [
+    { en-US = "The EV your decisions lose", pt-BR = "O EV que as suas decisões perdem" },
+    { en-US = "The result of the next session", pt-BR = "O resultado da próxima sessão" },
+    { en-US = "How many bad beats you took", pt-BR = "Quantas bad beats você levou" },
+]
+answer = 0
+explanation = { en-US = "The result of one session is almost all luck. The EV of a decision does not depend on the next card.", pt-BR = "O resultado de uma sessão é quase todo sorte. O EV de uma decisão não depende da próxima carta." }
