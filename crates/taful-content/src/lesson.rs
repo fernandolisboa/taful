@@ -255,7 +255,7 @@ fn render_blocks(text: &str) -> (Document, Vec<String>) {
     let mut in_quote = false;
     let mut code: Option<String> = None;
     let opts = Options::ENABLE_STRIKETHROUGH;
-    for ev in Parser::new_ext(text, opts) {
+    for (ev, range) in Parser::new_ext(text, opts).into_offset_iter() {
         match ev {
             Event::Start(Tag::Emphasis) => style.italic += 1,
             Event::End(TagEnd::Emphasis) => style.italic = style.italic.saturating_sub(1),
@@ -307,8 +307,27 @@ fn render_blocks(text: &str) -> (Document, Vec<String>) {
                 fence = match kind {
                     CodeBlockKind::Fenced(info) => {
                         let info = info.trim();
-                        (picture::KINDS.contains(&info) || info == spot::KIND)
-                            .then(|| info.to_owned())
+                        let word = info
+                            .split(|c: char| !c.is_alphanumeric())
+                            .next()
+                            .unwrap_or_default();
+                        let kind = picture::KINDS
+                            .into_iter()
+                            .chain([spot::KIND])
+                            .find(|k| k.eq_ignore_ascii_case(word));
+                        if let Some(k) = kind
+                            && k != info
+                        {
+                            errors.push(format!("a {k} block opens with ```{k}, not ```{info}"));
+                        }
+                        // Without its end, the block takes the rest of the lesson.
+                        let closed = text[range].trim_end().lines().skip(1).last();
+                        if let Some(k) = kind
+                            && !closed.is_some_and(|l| l.ends_with("```") || l.ends_with("~~~"))
+                        {
+                            errors.push(format!("a {k} block has no closing ```"));
+                        }
+                        kind.filter(|k| *k == info).map(str::to_owned)
                     }
                     CodeBlockKind::Indented => None,
                 };
@@ -527,6 +546,18 @@ Facing a half-pot bet you need {{ calc: pot_odds(pot=100, bet=50) | pct(1) }} [e
         let bad = Lesson::parse("en-US", &format!("{head}```spot\nflop: Kd\n```\n")).unwrap();
         assert_eq!(bad.render(None).unwrap_err().len(), 1);
         assert!(bad.spots().is_empty());
+
+        // Fences that would show the source or swallow the text.
+        let spot = "config: btn-bb-srp\nflop: Kd7c2h\nhero: BB AsKc\nnote: Why.\n";
+        for (text, want) in [
+            (format!("```spot\n{spot}\n## More\n\nText.\n"), "no closing"),
+            (format!("```Spot\n{spot}```\n"), "not ```Spot"),
+            (format!("```spot (nit)\n{spot}```\n"), "not ```spot (nit)"),
+        ] {
+            let l = Lesson::parse("en-US", &format!("{head}{text}")).unwrap();
+            let e = l.render(None).unwrap_err();
+            assert!(e.len() == 1 && e[0].contains(want), "{e:?}");
+        }
     }
 
     #[test]

@@ -562,7 +562,9 @@ impl Shell {
             .map(|blocks| Document {
                 blocks: blocks.to_vec(),
             });
-        if let Some(first) = parts.next() {
+        let first = parts.next().filter(|d| !d.blocks.is_empty());
+        let opens_with_spot = first.is_none();
+        if let Some(first) = first {
             col = col.child(
                 card(&ui, &p)
                     .relative()
@@ -571,7 +573,14 @@ impl Shell {
             );
         }
         for (n, (spot, text)) in open.doc.spots().zip(parts).enumerate() {
-            col = col.child(self.lesson_spot_view(n, spot, cx));
+            col = col.child(
+                div()
+                    .relative()
+                    .when(n == 0 && opens_with_spot, |d| {
+                        d.child(crate::tour::anchor("lesson_doc"))
+                    })
+                    .child(self.lesson_spot_view(n, spot, cx)),
+            );
             if !text.blocks.is_empty() {
                 col = col.child(
                     div()

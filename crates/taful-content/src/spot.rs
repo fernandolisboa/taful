@@ -36,6 +36,11 @@ use taful_core::position::{Position, Seat};
 /// The info string of a spot block.
 pub const KIND: &str = "spot";
 
+/// The keys of a spot block.
+const KEYS: [&str; 8] = [
+    "config", "flop", "turn", "river", "line", "hero", "opponent", "note",
+];
+
 /// The postflop library's configurations and their preflop lines, pinned so
 /// content can be checked without the library. A test compares them with the
 /// build manifest.
@@ -134,11 +139,22 @@ impl SpotDraft {
                 "note" => {
                     // The rest of the block, as one paragraph; `#` is text.
                     let first = raw.split_once(':').map_or("", |(_, v)| v);
+                    let rest: Vec<&str> = lines.by_ref().collect();
+                    // A field down here would be read as note text.
+                    if let Some(k) = rest.iter().find_map(|l| {
+                        let k = l.split_once(':')?.0.trim();
+                        KEYS.contains(&k).then_some(k)
+                    }) {
+                        return Err(err(format!("`{k}` comes after the note, which is last")));
+                    }
                     note = std::iter::once(first)
-                        .chain(lines.by_ref())
+                        .chain(rest)
                         .flat_map(str::split_whitespace)
                         .collect::<Vec<_>>()
                         .join(" ");
+                    if let Some(m) = ["**", "](", "`"].iter().find(|m| note.contains(**m)) {
+                        return Err(err(format!("the note is plain text, without `{m}`")));
+                    }
                 }
                 _ => return Err(err(format!("unknown key `{key}`"))),
             }
@@ -171,9 +187,13 @@ impl SpotDraft {
     }
 
     /// Identifies the spot in storage: everything but the note, so editing
-    /// the spot makes it a new one and rewording the note does not.
+    /// the spot makes it a new one and rewording the note does not. The
+    /// flop's order does not matter.
     pub fn key(&self) -> String {
-        let cards: String = self.board.iter().map(ToString::to_string).collect();
+        let mut board = self.board.clone();
+        let flop = board.len().min(3);
+        board[..flop].sort_by_key(|&c| std::cmp::Reverse(c));
+        let cards: String = board.iter().map(ToString::to_string).collect();
         let line: Vec<String> = self
             .line
             .iter()
@@ -351,6 +371,8 @@ mod tests {
             "btn-bb-srp|Kd7c2h4s|BB:x,BTN:b180,BB:c/BB:x|BTN|AsKc|nit"
         );
         assert_eq!(s.shape().key(), s.key());
+        let reordered = SpotDraft::parse(&TURN.replace("Kd 7c 2h", "2h Kd 7c")).unwrap();
+        assert_eq!(reordered.key(), s.key());
         assert_eq!(errs(TURN), Vec::<String>::new());
         // No line: the first decision on the flop, out of position.
         assert!(errs("config: sb-bb-srp\nflop: Kd7c2h\nhero: SB AsKc").is_empty());
@@ -372,6 +394,9 @@ mod tests {
             ("hero: BB As", "two different cards"),
             ("hero: BB AsAs", "duplicate card"),
             ("line: BB:q", "line"),
+            ("note: Why.\nopponent: nit", "`opponent` comes after"),
+            ("note: See **this**", "plain text"),
+            ("note: See [equity](term:equity)", "plain text"),
             (
                 "config: x\nflop: Kd7c2h\nriver: 4s\nhero: BB AsKc",
                 "`turn`",

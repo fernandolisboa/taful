@@ -144,8 +144,16 @@ fn run() -> Result<bool, String> {
         eprintln!("{f}");
     }
     // A block that does not parse is not in the list of spots below.
-    let mut broken = findings.len();
-    for (id, by_locale) in &lib.lessons {
+    let picked = |id: &String| o.only.as_ref().is_none_or(|only| only.contains(id));
+    let mut broken = findings
+        .iter()
+        .map(ToString::to_string)
+        .filter(|f| match &o.only {
+            Some(only) => only.iter().any(|id| f.contains(&format!("/{id}.md"))),
+            None => true,
+        })
+        .count();
+    for (id, by_locale) in lib.lessons.iter().filter(|(id, _)| picked(id)) {
         if let Some(Err(errs)) = by_locale.get(SOURCE_LOCALE).map(|l| l.render(None)) {
             broken += errs.len();
             for e in errs {

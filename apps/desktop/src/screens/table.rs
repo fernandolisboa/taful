@@ -24,7 +24,7 @@ use taful_app::model::{
     DrillSpot, FullHand, HandEnd, LeakBucket, LeftReason, SpotContext, Street, Trainers,
 };
 use taful_app::next_step::Practice;
-use taful_app::postflop::{PostflopError, SpotRequest};
+use taful_app::postflop::SpotRequest;
 use taful_app::preflop::{Action, Chips, GameState, GradedDecision, Seat, SpotKind};
 use taful_app::story::{Story, StoryEvent};
 use taful_app::template::{street_id, texture_label_keys};
@@ -325,7 +325,7 @@ fn message(ui: &Ui, p: &Palette, text: String) -> Div {
 }
 
 /// The prompt before hero answers; against a profile, who the bot is.
-pub(crate) fn spot_prompt(ui: &Ui, p: &Palette, q: &DrillSpot) -> Div {
+pub(crate) fn spot_prompt(ui: &Ui, p: &Palette, q: &DrillSpot, ask: &str) -> Div {
     let (th, i18n) = (&ui.theme, &ui.i18n);
     let (opponent, fallback) = match q {
         DrillSpot::Preflop(s) => (s.opponent.as_deref(), None),
@@ -335,7 +335,7 @@ pub(crate) fn spot_prompt(ui: &Ui, p: &Palette, q: &DrillSpot) -> Div {
         .flex()
         .flex_col()
         .gap(px(th.spacing.md))
-        .child(message(ui, p, i18n.tr("table-spot-prompt")));
+        .child(message(ui, p, i18n.tr(ask)));
     if let Some(id) = fallback {
         d = d.child(message(
             ui,
@@ -1550,7 +1550,7 @@ impl TableScreen {
 
     /// [`spot_prompt`] for the question on the table.
     pub(crate) fn prompt(&self, q: &DrillSpot) -> Div {
-        spot_prompt(&self.ui, &self.palette, q)
+        spot_prompt(&self.ui, &self.palette, q, "table-spot-prompt")
     }
 
     /// The busy line while background work runs.
@@ -1567,14 +1567,10 @@ impl TableScreen {
         let i18n = &self.ui.i18n;
         match &t.postflop {
             Ok(_) => None,
-            Err(PostflopError::Library(_) | PostflopError::Empty)
-                if !t.library_dir.join("manifest.json").exists() =>
-            {
-                Some(i18n.tr_args(
-                    "table-postflop-missing",
-                    &[("dir", t.library_dir.display().to_string().into())],
-                ))
-            }
+            Err(_) if t.postflop_missing() => Some(i18n.tr_args(
+                "table-postflop-missing",
+                &[("dir", t.library_dir.display().to_string().into())],
+            )),
             Err(e) => {
                 Some(i18n.tr_args("table-postflop-error", &[("error", e.to_string().into())]))
             }

@@ -21,8 +21,10 @@ use crate::{App, Error, Result};
 /// Why a lesson's spot cannot be played.
 #[derive(Debug, Clone, PartialEq)]
 pub enum NoSpot {
-    /// No postflop library, or one that does not open.
+    /// No postflop library in the folder.
     NoLibrary(PostflopError),
+    /// The library, or the flop's file, cannot be read.
+    Unreadable(PostflopError),
     /// The library has not solved this configuration on this flop.
     NoFlop,
     /// The library has the flop, without this bot profile's data.
@@ -37,6 +39,7 @@ impl NoSpot {
     pub fn message_key(&self) -> &'static str {
         match self {
             NoSpot::NoLibrary(_) => "lesson-spot-no-library",
+            NoSpot::Unreadable(_) => "lesson-spot-unreadable",
             NoSpot::NoFlop => "lesson-spot-no-flop",
             NoSpot::NoProfile(_) => "lesson-spot-no-profile",
             NoSpot::NotInLibrary(_) => "lesson-spot-not-in-library",
@@ -47,7 +50,7 @@ impl NoSpot {
 impl std::fmt::Display for NoSpot {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
-            NoSpot::NoLibrary(e) => write!(f, "{e}"),
+            NoSpot::NoLibrary(e) | NoSpot::Unreadable(e) => write!(f, "{e}"),
             NoSpot::NoFlop => f.write_str("the library has no such configuration and flop"),
             NoSpot::NoProfile(p) => write!(f, "the library has no data for profile `{p}`"),
             NoSpot::NotInLibrary(m) => f.write_str(m),
@@ -56,13 +59,30 @@ impl std::fmt::Display for NoSpot {
 }
 
 impl Trainers {
+    /// Whether the postflop library failed to open because the folder has
+    /// none, rather than a broken one.
+    pub fn postflop_missing(&self) -> bool {
+        matches!(
+            self.postflop,
+            Err(PostflopError::Library(_) | PostflopError::Empty)
+        ) && !self.library_dir.join("manifest.json").exists()
+    }
+
     /// The authored spot as a question on the table.
     pub fn lesson_spot(&self, d: &SpotDraft) -> std::result::Result<DrillSpot, NoSpot> {
-        let post = self
-            .postflop
-            .as_ref()
-            .map_err(|e| NoSpot::NoLibrary(e.clone()))?;
-        let lib = |e: PostflopError| NoSpot::NotInLibrary(e.to_string());
+        let post = self.postflop.as_ref().map_err(|e| {
+            if self.postflop_missing() {
+                NoSpot::NoLibrary(e.clone())
+            } else {
+                NoSpot::Unreadable(e.clone())
+            }
+        })?;
+        let lib = |e: PostflopError| match e {
+            PostflopError::NotInTree(_) | PostflopError::NoData => {
+                NoSpot::NotInLibrary(e.to_string())
+            }
+            e => NoSpot::Unreadable(e),
+        };
         let not = |m: String| NoSpot::NotInLibrary(m);
         let flop = d
             .board
@@ -289,6 +309,11 @@ mod tests {
         let (_, t) = app("no-such-library");
         let d = draft("hero: SB AsAd");
         assert!(matches!(t.lesson_spot(&d), Err(NoSpot::NoLibrary(_))));
+
+        let broken = tempfile::tempdir().unwrap();
+        std::fs::write(broken.path().join("manifest.json"), "{").unwrap();
+        let t = Trainers::open(broken.path().to_owned()).unwrap();
+        assert!(matches!(t.lesson_spot(&d), Err(NoSpot::Unreadable(_))));
 
         let (_, t) = app("postflop");
         let other = |text: &str| t.lesson_spot(&SpotDraft::parse(text).unwrap()).unwrap_err();

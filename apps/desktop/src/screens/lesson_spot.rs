@@ -232,7 +232,7 @@ impl Shell {
                 ),
             );
         } else {
-            panel = panel.child(spot_prompt(&ui, &p, spot));
+            panel = panel.child(spot_prompt(&ui, &p, spot, "lesson-spot-prompt"));
         }
         panel = panel.children(self.spot_story(spot));
         div()
