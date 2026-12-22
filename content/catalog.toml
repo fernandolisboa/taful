@@ -74,4 +74,10 @@ lessons = [
     { id = "gto-vs-exploit", level = "intermediario", theme = "reading" },
     { id = "study-loop", level = "intermediario", theme = "mind" },
     { id = "bankroll-and-tilt", level = "intermediario", theme = "mind" },
+
+    # ---- Avançado: studies seriously; advanced 6-max cash, then the base of the other formats (D33) ----
+    { id = "polarized-linear-ranges", level = "avancado", theme = "postflop" },
+    { id = "overbets", level = "avancado", theme = "postflop" },
+    { id = "blockers", level = "avancado", theme = "reading", practice = "postflop" },
+    { id = "planning-three-streets", level = "avancado", theme = "postflop" },
 ]

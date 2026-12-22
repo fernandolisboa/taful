@@ -1,0 +1,56 @@
+id = "overbets-quiz"
+version = 1
+lesson = "overbets"
+pass = 0.75
+
+[[questions]]
+id = "alpha"
+kind = "numeric"
+prompt = { en-US = "How often must an overbet of 125% of the pot make the opponent fold for a bluff with no equity to break even (in %)?", pt-BR = "Com que frequência um overbet de 125% do pote precisa fazer o adversário foldar para um blefe sem equity empatar (em %)?" }
+answer = "{{ calc: alpha(pot=4, bet=5) | pct(1) }}"
+tolerance = 1.5
+explanation = { en-US = "Alpha = bet / (pot + bet) = 1.25 / 2.25.", pt-BR = "Alpha = aposta / (pote + aposta) = 1,25 / 2,25." }
+
+[[questions]]
+id = "when"
+kind = "choice"
+prompt = { en-US = "When does an overbet fit best?", pt-BR = "Quando um overbet encaixa melhor?" }
+choices = [
+    { en-US = "When the turn completes the caller's draws", pt-BR = "Quando o turn completa os projetos de quem pagou" },
+    { en-US = "When you want to protect a medium pair", pt-BR = "Quando você quer proteger um par médio" },
+    { en-US = "When you have the strongest hands and the opponent's range is capped", pt-BR = "Quando você tem as mãos mais fortes e o range do adversário é limitado" },
+]
+answer = 2
+explanation = { en-US = "Nut advantage against a capped range: they are left with bluff-catchers.", pt-BR = "Vantagem de nuts contra um range limitado: sobram bluff-catchers para ele." }
+
+[[questions]]
+id = "nuts"
+kind = "choice"
+prompt = { en-US = "With the nuts against an opponent who defends the minimum frequency, a bigger bet earns…", pt-BR = "Com o nuts contra um adversário que defende a frequência mínima, uma aposta maior rende…" }
+choices = [
+    { en-US = "More: fewer calls, but each is worth more", pt-BR = "Mais: menos calls, mas cada um vale mais" },
+    { en-US = "Less: they fold more", pt-BR = "Menos: ele folda mais" },
+    { en-US = "The same with any size", pt-BR = "O mesmo com qualquer tamanho" },
+]
+answer = 0
+explanation = { en-US = "Bet × call frequency grows with the size, as long as your hand stays ahead when called.", pt-BR = "Aposta × frequência de call cresce com o tamanho, desde que a sua mão continue na frente quando paga." }
+
+[[questions]]
+id = "defend"
+kind = "numeric"
+prompt = { en-US = "Facing 125% of the pot on the river, what share of your range is the minimum defense frequency (in %)?", pt-BR = "Contra 125% do pote no river, que parte do seu range é a frequência mínima de defesa (em %)?" }
+answer = "{{ calc: mdf(pot=4, bet=5) | pct(1) }}"
+tolerance = 1.5
+explanation = { en-US = "MDF = pot / (pot + bet) = 1 / 2.25. You can fold more than half.", pt-BR = "MDF = pote / (pote + aposta) = 1 / 2,25. Dá para foldar mais da metade." }
+
+[[questions]]
+id = "station"
+kind = "choice"
+prompt = { en-US = "The opponent almost never folds. What changes in your overbets?", pt-BR = "O adversário quase nunca folda. O que muda nos seus overbets?" }
+choices = [
+    { en-US = "Keep the bluffs and cut the value", pt-BR = "Mantenha os blefes e corte o valor" },
+    { en-US = "Keep the value and cut the bluffs", pt-BR = "Mantenha o valor e corte os blefes" },
+    { en-US = "Stop overbetting altogether", pt-BR = "Pare de dar overbet de vez" },
+]
+answer = 1
+explanation = { en-US = "A caller who pays everything pays your value too. Only the bluff needs the fold.", pt-BR = "Quem paga tudo paga o seu valor também. Só o blefe precisa do fold." }

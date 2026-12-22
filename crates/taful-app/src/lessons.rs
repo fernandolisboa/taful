@@ -1366,7 +1366,7 @@ mod tests {
         );
         assert!(app.submit_level_test(&t, &[], 1).is_err());
         assert!(
-            app.level_test("avancado", Locale::EnUs).is_err(),
+            app.level_test("pro", Locale::EnUs).is_err(),
             "no lessons yet"
         );
     }
@@ -1379,6 +1379,7 @@ mod tests {
             ("fundamentos", 10),
             ("iniciante", 12),
             ("intermediario", 12),
+            ("avancado", 10),
         ] {
             let lessons = lessons_of(&app, level);
             for _ in 0..5 {

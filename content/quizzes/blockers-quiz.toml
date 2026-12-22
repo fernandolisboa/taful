@@ -1,0 +1,48 @@
+id = "blockers-quiz"
+version = 1
+lesson = "blockers"
+pass = 0.75
+
+[[questions]]
+id = "ak-count"
+kind = "numeric"
+prompt = { en-US = "There is a king on the board and you hold a king. How many AK combos can the opponent have?", pt-BR = "Há um rei na mesa e você tem um rei. Quantos combos de AK o adversário pode ter?" }
+answer = "{{ calc: mul(a=4, b=2) | int }}"
+tolerance = 0.0
+explanation = { en-US = "4 aces × 2 kings left.", pt-BR = "4 ases × 2 reis que sobraram." }
+
+[[questions]]
+id = "bluff-pick"
+kind = "choice"
+prompt = { en-US = "Which is the better river bluff?", pt-BR = "Qual é o melhor blefe no river?" }
+choices = [
+    { en-US = "A hand that blocks the hands that fold", pt-BR = "Uma mão que bloqueia as mãos que foldam" },
+    { en-US = "A hand that blocks the hands that call and not the ones that fold", pt-BR = "Uma mão que bloqueia as mãos que pagam e não as que foldam" },
+    { en-US = "A medium pair that wins some showdowns", pt-BR = "Um par médio que ganha alguns showdowns" },
+]
+answer = 1
+explanation = { en-US = "Fewer calls, same folds. The medium pair already wins by checking.", pt-BR = "Menos calls, os mesmos folds. O par médio já ganha dando check." }
+
+[[questions]]
+id = "catch-pick"
+kind = "choice"
+prompt = { en-US = "Two of your hands lose to all their value and beat all their bluffs. Which one calls?", pt-BR = "Duas mãos suas perdem de todo o valor dele e ganham de todos os blefes. Qual paga?" }
+choices = [
+    { en-US = "The one with the higher kicker, always", pt-BR = "A de kicker maior, sempre" },
+    { en-US = "Either one, there is no difference", pt-BR = "Qualquer uma, não há diferença" },
+    { en-US = "The one that does not hold cards of their bluffs", pt-BR = "A que não tem cartas dos blefes dele" },
+]
+answer = 2
+explanation = { en-US = "The kicker beats nothing new. The cards you hold change how many bluffs are left.", pt-BR = "O kicker não ganha de nada novo. As suas cartas mudam quantos blefes sobram." }
+
+[[questions]]
+id = "street"
+kind = "choice"
+prompt = { en-US = "On which street do blockers matter most?", pt-BR = "Em que rodada os blockers pesam mais?" }
+choices = [
+    { en-US = "On the river: few hands are left", pt-BR = "No river: sobraram poucas mãos" },
+    { en-US = "Before the flop: everyone has every hand", pt-BR = "Antes do flop: todos têm todas as mãos" },
+    { en-US = "On the flop: there are more draws", pt-BR = "No flop: há mais projetos" },
+]
+answer = 0
+explanation = { en-US = "In a narrow range one card is a big share of the combos.", pt-BR = "Num range estreito, uma carta é uma parte grande dos combos." }
