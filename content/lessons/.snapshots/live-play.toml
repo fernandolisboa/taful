@@ -1,0 +1,36 @@
+# Rendered placeholder values, pinned (spec §12.3). Regenerate with
+# `cargo run -p taful-content-check -- --bless`; review the diff.
+
+[en-US]
+"calc: add(a=32, b=1.5) | bb(1)" = "33.5 bb"
+"calc: alpha(pot=10, bet=5) | pct(0)" = "33%"
+"calc: div(a=100000, b=600) | int" = "167"
+"calc: div(a=200, b=2) | int" = "100"
+"calc: div(a=200, b=4) | int" = "50"
+"calc: loss_chance(winrate=10, sd=90, hands=150) | pct(0)" = "45%"
+"calc: loss_chance(winrate=10, sd=90, hands=15000) | pct(0)" = "9%"
+"calc: miss_all(chance=0.5, tries=3) | pct(1)" = "12.5%"
+"calc: mul(a=10, b=1.5) | bb(0)" = "15 bb"
+"calc: mul(a=10, b=150) | bb(0)" = "1,500 bb"
+"calc: mul(a=30, b=5) | int" = "150"
+"calc: spr(stack=92, pot=33.5) | ratio" = "2.7:1"
+"calc: spr(stack=97.5, pot=5.5) | ratio" = "17.7:1"
+"calc: swing(sd=90, hands=150) | bb(0)" = "110 bb"
+"calc: swing(sd=90, hands=15000) | bb(0)" = "1,102 bb"
+
+[pt-BR]
+"calc: add(a=32, b=1.5) | bb(1)" = "33,5 bb"
+"calc: alpha(pot=10, bet=5) | pct(0)" = "33%"
+"calc: div(a=100000, b=600) | int" = "167"
+"calc: div(a=200, b=2) | int" = "100"
+"calc: div(a=200, b=4) | int" = "50"
+"calc: loss_chance(winrate=10, sd=90, hands=150) | pct(0)" = "45%"
+"calc: loss_chance(winrate=10, sd=90, hands=15000) | pct(0)" = "9%"
+"calc: miss_all(chance=0.5, tries=3) | pct(1)" = "12,5%"
+"calc: mul(a=10, b=1.5) | bb(0)" = "15 bb"
+"calc: mul(a=10, b=150) | bb(0)" = "1.500 bb"
+"calc: mul(a=30, b=5) | int" = "150"
+"calc: spr(stack=92, pot=33.5) | ratio" = "2,7:1"
+"calc: spr(stack=97.5, pot=5.5) | ratio" = "17,7:1"
+"calc: swing(sd=90, hands=150) | bb(0)" = "110 bb"
+"calc: swing(sd=90, hands=15000) | bb(0)" = "1.102 bb"

@@ -1,0 +1,68 @@
+id = "live-play-quiz"
+version = 1
+lesson = "live-play"
+pass = 0.75
+
+[[questions]]
+id = "straddle"
+kind = "numeric"
+prompt = { en-US = "You have $300 in a $1/$2 game, and someone puts in a $4 straddle. How many straddles deep are you?", pt-BR = "Você tem $300 num jogo de $1/$2, e alguém põe um straddle de $4. Quantos straddles você tem?" }
+answer = "{{ calc: div(a=300, b=4) | int }}"
+tolerance = 1
+explanation = { en-US = "300 / 4. Without the straddle it would be 150 big blinds.", pt-BR = "300 / 4. Sem o straddle, seriam 150 big blinds." }
+
+[[questions]]
+id = "limpers"
+kind = "choice"
+prompt = { en-US = "Three players limp and you have AQs on the button. What is usually best?", pt-BR = "Três jogadores entram de limp e você tem AQs no botão. O que costuma ser melhor?" }
+choices = [
+    { en-US = "Raise bigger than your normal raise", pt-BR = "Aumentar mais do que o seu raise normal" },
+    { en-US = "Raise your normal size", pt-BR = "Aumentar o tamanho normal" },
+    { en-US = "Limp too, to see a cheap flop", pt-BR = "Dar limp também, para ver o flop barato" },
+]
+answer = 0
+explanation = { en-US = "Worse hands call, so make them pay more. Your normal raise would offer everyone a great price.", pt-BR = "Mãos piores pagam, então cobre mais caro. O seu raise normal daria um preço ótimo para todos." }
+
+[[questions]]
+id = "crowd-bluff"
+kind = "numeric"
+prompt = { en-US = "Two opponents, and each folds to your bet 50% of the time, independently. How often do both fold (%)?", pt-BR = "Dois adversários, e cada um folda para a sua aposta 50% das vezes, de forma independente. Com que frequência os dois foldam (%)?" }
+answer = "{{ calc: miss_all(chance=0.5, tries=2) | pct(0) }}"
+tolerance = 1
+explanation = { en-US = "0.5 × 0.5. A half-pot bluff needs a third of folds, so it already loses.", pt-BR = "0,5 × 0,5. Um blefe de meio pote precisa de um terço de folds, então já perde." }
+
+[[questions]]
+id = "trust"
+kind = "choice"
+prompt = { en-US = "A stranger's hand shakes as they bet big on the river. What should weigh the most in your decision?", pt-BR = "A mão de um desconhecido treme quando ele aposta grande no river. O que deve pesar mais na sua decisão?" }
+choices = [
+    { en-US = "The shaking: it is nerves, so it is a bluff", pt-BR = "O tremor: é nervosismo, então é blefe" },
+    { en-US = "How your last hand went", pt-BR = "Como foi a sua última mão" },
+    { en-US = "The size and the story of the bet", pt-BR = "O tamanho e a história da aposta" },
+]
+answer = 2
+explanation = { en-US = "You do not know how this person normally acts. The bet itself says more than the behavior.", pt-BR = "Você não sabe como essa pessoa age normalmente. A própria aposta diz mais do que o comportamento." }
+
+[[questions]]
+id = "one-chip"
+kind = "choice"
+prompt = { en-US = "The bet is $10. You silently put in a single $25 chip. In most rooms, what did you do?", pt-BR = "A aposta é de $10. Você põe em silêncio uma única ficha de $25. Na maioria das salas, o que você fez?" }
+choices = [
+    { en-US = "A raise to $25", pt-BR = "Um raise para $25" },
+    { en-US = "A call", pt-BR = "Um call" },
+    { en-US = "Nothing: the hand is void", pt-BR = "Nada: a mão é anulada" },
+]
+answer = 1
+explanation = { en-US = "One bigger chip with no words is a call. Say \"raise\" before you move the chip.", pt-BR = "Uma ficha maior sem palavras é call. Diga \"raise\" antes de mover a ficha." }
+
+[[questions]]
+id = "log"
+kind = "choice"
+prompt = { en-US = "Which of these live hands can get grades in Taful?", pt-BR = "Qual destas mãos ao vivo pode receber nota no Taful?" }
+choices = [
+    { en-US = "Nine players, two limps, 100 bb", pt-BR = "Nove jogadores, dois limps, 100 bb" },
+    { en-US = "Six players, 105 bb, no limps", pt-BR = "Seis jogadores, 105 bb, sem limps" },
+    { en-US = "Six players with a straddle", pt-BR = "Seis jogadores com straddle" },
+]
+answer = 1
+explanation = { en-US = "The library covers six players with stacks near 100 bb, without limps. The others are kept with no grade or cannot be logged faithfully.", pt-BR = "A biblioteca cobre seis jogadores com stacks perto de 100 bb, sem limps. As outras ficam sem nota ou não podem ser registradas fielmente." }

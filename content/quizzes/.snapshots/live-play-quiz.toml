@@ -1,0 +1,10 @@
+# Rendered placeholder values, pinned (spec §12.3). Regenerate with
+# `cargo run -p taful-content-check -- --bless`; review the diff.
+
+[en-US]
+"calc: div(a=300, b=4) | int" = "75"
+"calc: miss_all(chance=0.5, tries=2) | pct(0)" = "25%"
+
+[pt-BR]
+"calc: div(a=300, b=4) | int" = "75"
+"calc: miss_all(chance=0.5, tries=2) | pct(0)" = "25%"

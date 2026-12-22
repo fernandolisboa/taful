@@ -1,0 +1,60 @@
+id = "mental-game-quiz"
+version = 1
+lesson = "mental-game"
+pass = 0.75
+
+[[questions]]
+id = "c-game"
+kind = "choice"
+prompt = { en-US = "What defines a C-game mistake?", pt-BR = "O que define um erro do C-game?" }
+choices = [
+    { en-US = "It costs a lot of money", pt-BR = "Ele custa muito dinheiro" },
+    { en-US = "You already know it is a mistake", pt-BR = "Você já sabe que é um erro" },
+    { en-US = "The solver disagrees with it", pt-BR = "O solver discorda dele" },
+]
+answer = 1
+explanation = { en-US = "You already have the knowledge. What is missing is noticing in time, or stopping.", pt-BR = "O conhecimento você já tem. Falta perceber a tempo, ou parar." }
+
+[[questions]]
+id = "cost"
+kind = "numeric"
+prompt = { en-US = "You play 20% of your hands in the C-game, at -15 bb/100. How much does that add to your win rate (in bb/100)?", pt-BR = "Você joga 20% das mãos no C-game, a -15 bb/100. Quanto isso soma ao seu win rate (em bb/100)?" }
+answer = "{{ calc: mul(a=0.2, b=-15) | bb(0) }}"
+tolerance = 0.2
+explanation = { en-US = "0.2 × (−15). Everything the rest of your game wins has to pay for this first.", pt-BR = "0,2 × (−15). Tudo o que o resto do seu jogo ganha tem que pagar isso primeiro." }
+
+[[questions]]
+id = "when"
+kind = "choice"
+prompt = { en-US = "When does a phrase you prepared against tilt work best?", pt-BR = "Quando uma frase preparada contra o tilt funciona melhor?" }
+choices = [
+    { en-US = "At the first sign", pt-BR = "No primeiro sinal" },
+    { en-US = "When you are already playing badly", pt-BR = "Quando você já está jogando mal" },
+    { en-US = "After the session", pt-BR = "Depois da sessão" },
+]
+answer = 0
+explanation = { en-US = "Once the emotion is high, it is too late to think. That is why you write down the first sign.", pt-BR = "Com a emoção alta, já é tarde para pensar. Por isso você anota o primeiro sinal." }
+
+[[questions]]
+id = "stop-loss"
+kind = "choice"
+prompt = { en-US = "Why does a stop-loss help?", pt-BR = "Por que um limite de perdas ajuda?" }
+choices = [
+    { en-US = "Bad cards come in streaks", pt-BR = "As cartas ruins vêm em sequência" },
+    { en-US = "It raises the EV of every hand", pt-BR = "Ele aumenta o EV de cada mão" },
+    { en-US = "Your play usually drops after big losses", pt-BR = "O seu jogo costuma cair depois de perdas grandes" },
+]
+answer = 2
+explanation = { en-US = "The next cards do not know you lost. What changes is how you play them.", pt-BR = "As próximas cartas não sabem que você perdeu. O que muda é como você as joga." }
+
+[[questions]]
+id = "euphoria"
+kind = "choice"
+prompt = { en-US = "You won five buy-ins and start opening any two cards. What is this?", pt-BR = "Você ganhou cinco buy-ins e começa a abrir com quaisquer duas cartas. O que é isso?" }
+choices = [
+    { en-US = "Tilt", pt-BR = "Tilt" },
+    { en-US = "The A-game", pt-BR = "O A-game" },
+    { en-US = "Taking advantage of a good day", pt-BR = "Aproveitar um dia bom" },
+]
+answer = 0
+explanation = { en-US = "Tilt is playing worse because of an emotion, and a good one counts too.", pt-BR = "Tilt é jogar pior por causa de uma emoção, e as boas também contam." }

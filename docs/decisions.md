@@ -938,3 +938,9 @@ The author: "quero o mais completo". Theory does not depend on the table; holdin
 - On the river, the frequencies shown against a profile come from an equilibrium re-solved with the range the bot brought there, so they differ from the reference's at the same node. The notes say so where the reader can notice it.
 - The bots scale the reference's fold share and look little at the bet size, so against the station and the maniac the best response can prefer an all-in of many times the pot. The node-locking lesson warns not to copy the size.
 - New calculation function: `bluff_ev`. The test of the last level has its own intro (`level-test-intro-last`): passing it opens nothing.
+
+### As built (2026-12-22, #133: live play, mental game, playing for a living)
+- Lessons: `live-play` (theme "formats", no practice: live tables are nine-handed, deeper and full of limps), then `mental-game` and `playing-for-a-living` (theme "mind"), last in the level.
+- The live lesson teaches the live logger and says what it cannot grade. A nine-handed hand folded to the LJ can be logged as six-handed, since the LJ then plays UTG's spot (as the full ring lesson says).
+- The living lesson treats the bills as a drain on the win rate, so the same formulas give the chance of a month that does not cover them and the risk of ruin. It opens by saying that nothing is guaranteed, gives example players and never a statistic, and names when to stop and look for help.
+- New calculation function: `bankroll_needed` (the bankroll that keeps the risk of ruin at a chosen value; works in big blinds or in money).
