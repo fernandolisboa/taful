@@ -714,7 +714,7 @@ The author picked all three: "texto curto + quiz + mão de treino guiada na mesa
 - The Home's hero shows **one thing to do now**, picked in this order:
   1. Reviews that are due.
   2. The lesson in progress (or the next one in the Jornada).
-  3. Practice at the table on the theme of the last lesson done.
+  3. Practice at the table on the theme of the last lesson done (amended by D33: the last one that has a practice).
 - The other cards stay on the Home as shortcuts; only the hero changes. Nothing is mandatory and nothing is tracked as a daily plan.
 
 ### Why
@@ -865,3 +865,42 @@ Cockpit draws different panels from the other styles (it has a hand line, and it
 - Smallest sizes: table and hand line 560 px wide, the table as tall as its stage at the smallest scale plus header and action bar, the hand line 124 px; evaluation and range 75% of the design (the evaluation with room for three actions; more rows scroll inside the panel).
 - The mockups the three questions were asked with are in the project files under `cockpit-layout/`.
 
+
+---
+
+## D33 — Avançado and Pró: every format, theory first
+
+**Date:** 2026-12-22 · **Ref:** D1, D23, issue #91, spec #84
+
+### Context
+Avançado and Pró are the two levels above the current 47 lessons (D23). The app's table today plays only 6-max cash at 100bb (the postflop library and the bot profiles); tournaments, heads-up, full ring and other stack depths are later waves. Asked for the syllabus, the author was offered cash 6-max only (everything practicable now), everything now as theory, or a split.
+
+### Decision
+- **Every format in D1 scope gets lessons now:** cash 6-max, full ring and heads-up, deep and short stacks, MTT (ICM, bubble, final tables) and SNG, alongside advanced cash 6-max play.
+- Lessons whose format the table cannot play yet are **text + quiz** (with pictures), no table practice; they count for progress and level tests like any other lesson.
+- When a format's mode ships, its lessons gain table practice (`practice` in the catalog) without being rewritten.
+- **Avançado is broad, Pró is deep.** Avançado = advanced 6-max cash plus the foundation of every other format (ICM, push/fold, heads-up, full ring, deep stacks). Pró = mastery of each (final tables, exploits, node locking, a study routine).
+
+### Avançado syllabus (approved 2026-12-22)
+18 lessons, in Jornada order:
+- Advanced 6-max cash: polarized and linear ranges; overbets; blockers; planning three streets; 3-bet pots after the flop; delayed c-bet and probe; protecting the checking range; geometric sizing.
+- Foundation of the other formats: deep stacks (150bb+); short stacks (40bb or less); full ring vs 6-max; heads-up basics; what ICM is (tournaments); push/fold and antes; SNG bubble and bubble factor; how rake changes decisions.
+- Study and mind: reading the solver (Taful's library); variance and downswings.
+
+### Pró syllabus (approved 2026-12-22)
+18 lessons, in Jornada order:
+- Exploits and study: mixed frequencies (why the solver mixes); node locking; population tendencies (low stakes); exploiting each profile (nit, TAG, station, maniac: Taful's bots); finding your leaks in imported hands; building a study routine.
+- Cash in depth: 4-bet pots after the flop (and why a 5-bet is all-in at 100bb); 200bb+ stacks; hard rivers (thin bluffs and calls with blockers); advanced heads-up; live play (dynamics and adjustments).
+- Tournaments: ICM pressure (covering and being covered); the bubble; final tables; bounties (PKO); SNG endgame and the final heads-up.
+- Mind and career: high-level mental game (A-game, tilt profile); bankroll and game selection for playing for a living.
+
+### Why
+The author: "quero o mais completo". Theory does not depend on the table; holding it back until each mode exists would leave the top levels thin for months. Basic ICM or basic heads-up is no harder than an overbet; putting every other format in Pró would make the step up from Intermediário too steep.
+
+### Implications
+- **Solver spots in the lesson.** Lessons on 6-max cash at 100bb carry a real spot from the postflop library: the reader picks the action, then sees the grade, the frequencies and the EVs. Lessons of every other format stay text + quiz.
+- Only what the library holds can be a spot: single-raised pots (BTN, CO and SB against BB) and 3-bet pots (SB against BTN, BTN against CO), with rivers solved in the app, against the reference or a bot profile. 4-bet pots are not solved after the flop, so that lesson is text + quiz.
+- The postflop library is optional, so a spot never decides whether a lesson is done: without the library (or that flop) the lesson says so, and passing the quiz is enough.
+- Level tests for Avançado and Pró draw from quizzes only; nothing in them needs the library or a mode the app lacks.
+- A lesson without a `practice` gets its theme's default at the table (D27), always 6-max cash. Lessons of the other formats need a way to say "none", and a theme of their own ("Outros formatos"). The Home's table step then follows the last lesson done **that has a practice** (amends D27).
+- ICM, bubble factor and the like enter as calculation functions, since lesson numbers are computed, never typed (D5).
