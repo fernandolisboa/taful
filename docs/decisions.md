@@ -915,4 +915,5 @@ The author: "quero o mais completo". Theory does not depend on the table; holdin
 - The seventh theme is `formats` ("Outros formatos"), between reading and mind. A catalog entry says `practice = "none"` when the table cannot practice it; the theme's default is none too, so a lesson that forgets the field never sends the reader to an unrelated drill.
 - The Home's table step takes the last lesson done **that has a practice**, and names that lesson. With none, it suggests full hands and names no lesson.
 - The rake lesson sits in this theme with no practice: the table plays without rake.
+- Baralho gives the seventh theme's row a mark of its own (a poker chip), and Cockpit's progress strip shrinks its blocks so any number of lessons fits.
 - New calculation functions: `flop_hit`, `someone_has`, `rake`, `pot_odds_raked`.
