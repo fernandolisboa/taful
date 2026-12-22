@@ -1,0 +1,44 @@
+id = "short-stacks-quiz"
+version = 1
+lesson = "short-stacks"
+pass = 0.75
+
+[[questions]]
+id = "spr"
+kind = "numeric"
+prompt = { en-US = "With 40 bb, a 3-bet to 8 bb is called. Pot 16.5 bb, 32 bb behind. SPR?", pt-BR = "Com 40 bb, um 3-bet para 8 bb é pago. Pote de 16,5 bb, 32 bb atrás. SPR?" }
+answer = "{{ calc: spr(stack=32, pot=16.5) | ratio }}"
+tolerance = 0.2
+explanation = { en-US = "32 / 16.5: low enough for top pair to go all-in most of the time.", pt-BR = "32 / 16,5: baixo o bastante para top pair ir all-in na maioria das vezes." }
+
+[[questions]]
+id = "loses"
+kind = "choice"
+prompt = { en-US = "Which hand loses the most value when stacks go from 100 to 25 bb?", pt-BR = "Que mão perde mais valor quando os stacks vão de 100 para 25 bb?" }
+choices = [
+    { en-US = "AQo", pt-BR = "AQo" },
+    { en-US = "65s", pt-BR = "65s" },
+    { en-US = "TT", pt-BR = "TT" },
+]
+answer = 1
+explanation = { en-US = "It lives on winning big pots when it hits, and there is no big pot to win.", pt-BR = "Ela vive de ganhar potes grandes quando acerta, e não há pote grande para ganhar." }
+
+[[questions]]
+id = "call-off"
+kind = "numeric"
+prompt = { en-US = "With 10 bb you open to 2.5 bb and the big blind goes all-in. The small blind folded. What equity do you need to call (%)?", pt-BR = "Com 10 bb, você abre para 2,5 bb e o big blind vai all-in. O small blind foldou. De quanta equity você precisa para pagar (%)?" }
+answer = "{{ calc: pot_odds(pot=5.5, bet=7.5) | pct(1) }}"
+tolerance = 1.5
+explanation = { en-US = "You call 7.5 bb and the final pot is 20.5 bb.", pt-BR = "Você paga 7,5 bb e o pote final tem 20,5 bb." }
+
+[[questions]]
+id = "jam-hand"
+kind = "choice"
+prompt = { en-US = "Why is a hand with equity when called better for an all-in 3-bet than a random one?", pt-BR = "Por que uma mão com equity quando é paga serve melhor para um 3-bet all-in do que uma qualquer?" }
+choices = [
+    { en-US = "Because the opponent can tell it is strong and folds more", pt-BR = "Porque o adversário percebe que ela é forte e folda mais" },
+    { en-US = "Because it never loses", pt-BR = "Porque ela nunca perde" },
+    { en-US = "Because it needs far fewer folds to break even", pt-BR = "Porque ela precisa de bem menos folds para empatar" },
+]
+answer = 2
+explanation = { en-US = "The opponent does not see your cards. Blockers change the folds a little, but what weighs most is how much you lose when called.", pt-BR = "O adversário não vê as suas cartas. Os blockers mudam um pouco os folds, mas o que mais pesa é quanto você perde quando é pago." }

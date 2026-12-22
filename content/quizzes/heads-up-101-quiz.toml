@@ -1,0 +1,48 @@
+id = "heads-up-101-quiz"
+version = 1
+lesson = "heads-up-101"
+pass = 0.75
+
+[[questions]]
+id = "order"
+kind = "choice"
+prompt = { en-US = "Heads-up, who acts first before and after the flop?", pt-BR = "No heads-up, quem fala primeiro antes e depois do flop?" }
+choices = [
+    { en-US = "The button in both", pt-BR = "O botão nos dois" },
+    { en-US = "The button before the flop, the big blind after it", pt-BR = "O botão antes do flop, o big blind depois" },
+    { en-US = "The big blind in both", pt-BR = "O big blind nos dois" },
+]
+answer = 1
+explanation = { en-US = "The button posts the small blind and has position after the flop.", pt-BR = "O botão paga o small blind e tem posição depois do flop." }
+
+[[questions]]
+id = "steal"
+kind = "numeric"
+prompt = { en-US = "Heads-up, the button raises to 2.5 bb (2 bb more than the small blind). How often must the big blind fold for the raise to profit right away (%)?", pt-BR = "No heads-up, o botão aumenta para 2,5 bb (2 bb além do small blind). Com que frequência o big blind precisa foldar para o raise lucrar na hora (%)?" }
+answer = "{{ calc: alpha(pot=1.5, bet=2) | pct(1) }}"
+tolerance = 2.0
+explanation = { en-US = "It risks 2 bb to win 1.5 bb: 2 / 3.5.", pt-BR = "Arrisca 2 bb para ganhar 1,5 bb: 2 / 3,5." }
+
+[[questions]]
+id = "ace-high"
+kind = "choice"
+prompt = { en-US = "Why does ace-high win more often at showdown heads-up than at a six-handed table?", pt-BR = "Por que ás alto ganha mais no showdown no heads-up do que numa mesa de seis?" }
+choices = [
+    { en-US = "Both ranges are wide, and both players often miss", pt-BR = "Os dois ranges são largos, e os dois jogadores erram muitas vezes" },
+    { en-US = "Because an ace is worth more points", pt-BR = "Porque o ás vale mais pontos" },
+    { en-US = "Because nobody bluffs heads-up", pt-BR = "Porque ninguém blefa no heads-up" },
+]
+answer = 0
+explanation = { en-US = "A hand without a pair misses the flop about two times in three.", pt-BR = "Uma mão sem par erra o flop em cerca de duas a cada três vezes." }
+
+[[questions]]
+id = "chart"
+kind = "choice"
+prompt = { en-US = "Can you use the 6-max small blind chart on the heads-up button?", pt-BR = "Dá para usar o chart do small blind do 6-max no botão do heads-up?" }
+choices = [
+    { en-US = "Yes: both post the small blind", pt-BR = "Sim: os dois pagam o small blind" },
+    { en-US = "Yes, but only with suited hands", pt-BR = "Sim, mas só com mãos suited" },
+    { en-US = "No: there the small blind is out of position, here it has position", pt-BR = "Não: lá o small blind está fora de posição, aqui ele tem posição" },
+]
+answer = 2
+explanation = { en-US = "With position the button can play more hands.", pt-BR = "Com posição, o botão pode jogar mais mãos." }

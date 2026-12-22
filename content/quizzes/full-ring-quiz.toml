@@ -1,0 +1,48 @@
+id = "full-ring-quiz"
+version = 1
+lesson = "full-ring"
+pass = 0.75
+
+[[questions]]
+id = "lojack"
+kind = "choice"
+prompt = { en-US = "Nine-handed, the first three players fold. The LJ is in the same situation as which 6-max seat?", pt-BR = "Numa mesa de nove, os três primeiros foldam. O LJ está na mesma situação de qual lugar do 6-max?" }
+choices = [
+    { en-US = "UTG", pt-BR = "UTG" },
+    { en-US = "CO", pt-BR = "CO" },
+    { en-US = "BTN", pt-BR = "BTN" },
+]
+answer = 0
+explanation = { en-US = "Six players are left, and the LJ is the first of them.", pt-BR = "Sobram seis jogadores, e o LJ é o primeiro deles." }
+
+[[questions]]
+id = "utg-range"
+kind = "choice"
+prompt = { en-US = "Compared with UTG in 6-max, UTG at a nine-handed table opens…", pt-BR = "Comparado ao UTG do 6-max, o UTG de uma mesa de nove abre…" }
+choices = [
+    { en-US = "More hands, because the blinds matter less", pt-BR = "Mais mãos, porque os blinds pesam menos" },
+    { en-US = "The same hands", pt-BR = "As mesmas mãos" },
+    { en-US = "Fewer hands, because more players are left to act", pt-BR = "Menos mãos, porque há mais jogadores para agir" },
+]
+answer = 2
+explanation = { en-US = "Eight players behind instead of five: someone has a strong hand more often.", pt-BR = "São oito jogadores atrás em vez de cinco: mais vezes alguém tem uma mão forte." }
+
+[[questions]]
+id = "blinds"
+kind = "numeric"
+prompt = { en-US = "How much do the blinds cost per hand, on average, at a nine-handed table (in bb)?", pt-BR = "Quanto custam os blinds por mão, em média, numa mesa de nove (em bb)?" }
+answer = "{{ calc: div(a=1.5, b=9) | bb(2) }}"
+tolerance = 0.02
+explanation = { en-US = "1.5 bb per orbit, over nine hands. In 6-max it is 0.25 bb.", pt-BR = "1,5 bb por volta, em nove mãos. No 6-max são 0,25 bb." }
+
+[[questions]]
+id = "kjo"
+kind = "choice"
+prompt = { en-US = "UTG opens at a nine-handed table and you have KJo on the button. The best plan?", pt-BR = "O UTG abre numa mesa de nove e você tem KJo no botão. O melhor plano?" }
+choices = [
+    { en-US = "Call: you have position", pt-BR = "Pagar: você tem posição" },
+    { en-US = "Fold: too many of their hands dominate yours", pt-BR = "Foldar: muitas mãos dele dominam a sua" },
+    { en-US = "Always 3-bet as a bluff", pt-BR = "Dar 3-bet de blefe sempre" },
+]
+answer = 1
+explanation = { en-US = "AK, AJ, KQ and the high pairs are a large part of that range. Position does not make up for being dominated.", pt-BR = "AK, AJ, KQ e os pares altos são boa parte desse range. A posição não compensa estar dominado." }

@@ -10,7 +10,7 @@ use super::paint::{self, Tex};
 use super::{Bx, Tone, typo, u};
 use crate::theme::{Palette, alpha};
 
-/// The four suits and the star of the last track.
+/// The four suits and the marks of the lesson groups after them.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Pip {
     Spade,
@@ -18,19 +18,21 @@ pub enum Pip {
     Diamond,
     Club,
     Star,
-    /// The sixth group's mark (the deck has five).
     Crown,
+    /// A poker chip.
+    Chip,
 }
 
 impl Pip {
     /// The marks in the order lesson groups take them.
-    pub const TRACKS: [Pip; 6] = [
+    pub const TRACKS: [Pip; 7] = [
         Pip::Spade,
         Pip::Diamond,
         Pip::Club,
         Pip::Heart,
         Pip::Star,
         Pip::Crown,
+        Pip::Chip,
     ];
 
     pub fn of(s: Suit) -> Pip {
@@ -50,6 +52,7 @@ impl Pip {
             Pip::Club => "baralho/icons/club.svg",
             Pip::Star => "baralho/icons/star.svg",
             Pip::Crown => "baralho/icons/crown.svg",
+            Pip::Chip => "baralho/icons/chip.svg",
         }
     }
 
@@ -61,6 +64,7 @@ impl Pip {
             Pip::Club => p.suit_clubs,
             Pip::Star => bx.joker,
             Pip::Crown => bx.amber,
+            Pip::Chip => bx.back,
         }
     }
 }

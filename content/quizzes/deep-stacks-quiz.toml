@@ -1,0 +1,48 @@
+id = "deep-stacks-quiz"
+version = 1
+lesson = "deep-stacks"
+pass = 0.75
+
+[[questions]]
+id = "spr"
+kind = "numeric"
+prompt = { en-US = "Pot 5.5 bb on the flop, 197.5 bb behind. SPR?", pt-BR = "Pote de 5,5 bb no flop, 197,5 bb atrás. SPR?" }
+answer = "{{ calc: spr(stack=197.5, pot=5.5) | ratio }}"
+tolerance = 0.5
+explanation = { en-US = "197.5 / 5.5. At 100 bb the same pot has about half that SPR.", pt-BR = "197,5 / 5,5. Com 100 bb, o mesmo pote tem cerca de metade desse SPR." }
+
+[[questions]]
+id = "effective"
+kind = "choice"
+prompt = { en-US = "You have 300 bb. The only opponent in the hand has 80 bb. How should you play?", pt-BR = "Você tem 300 bb. O único adversário na mão tem 80 bb. Como jogar?" }
+choices = [
+    { en-US = "As a deep-stack hand: you have 300 bb", pt-BR = "Como uma mão de stack fundo: você tem 300 bb" },
+    { en-US = "As an 80 bb hand", pt-BR = "Como uma mão de 80 bb" },
+    { en-US = "As a 190 bb hand, the average", pt-BR = "Como uma mão de 190 bb, a média" },
+]
+answer = 1
+explanation = { en-US = "Only the smaller stack can be won or lost.", pt-BR = "Só dá para ganhar ou perder o menor dos dois stacks." }
+
+[[questions]]
+id = "gains"
+kind = "choice"
+prompt = { en-US = "Which hand gains the most when stacks go from 100 to 200 bb?", pt-BR = "Que mão ganha mais valor quando os stacks vão de 100 para 200 bb?" }
+choices = [
+    { en-US = "KQo", pt-BR = "KQo" },
+    { en-US = "AJo", pt-BR = "AJo" },
+    { en-US = "A5s", pt-BR = "A5s" },
+]
+answer = 2
+explanation = { en-US = "It can make the nut flush. The other two mostly make one pair, which rarely wants to play for 200 bb.", pt-BR = "Ela pode fazer o maior flush possível. As outras duas fazem quase sempre um par, que raramente quer jogar por 200 bb." }
+
+[[questions]]
+id = "river-raise"
+kind = "choice"
+prompt = { en-US = "200 bb deep, you bet the river with a queen-high flush on an unpaired board and get a very large raise. What matters most?", pt-BR = "Com 200 bb, você aposta no river com um flush de dama numa mesa sem par e recebe um raise muito grande. O que mais pesa?" }
+choices = [
+    { en-US = "How many better flushes the opponent can have, and how many bluffs", pt-BR = "Quantos flushes melhores o adversário pode ter, e quantos blefes" },
+    { en-US = "That a flush is always enough to go all-in", pt-BR = "Que flush sempre basta para ir all-in" },
+    { en-US = "How much you already put in the pot", pt-BR = "Quanto você já colocou no pote" },
+]
+answer = 0
+explanation = { en-US = "Deep, the raise is a decision for many more chips, and strong hands that are not the nuts are often only bluff-catchers.", pt-BR = "Com stacks fundos, o raise decide muito mais fichas, e mãos fortes que não são o nuts muitas vezes são só bluff-catchers." }

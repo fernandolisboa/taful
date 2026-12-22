@@ -17,7 +17,9 @@ pub mod spot;
 use std::fmt;
 use std::path::{Path, PathBuf};
 
-pub use library::{CATALOG, Catalog, Entry, Files, LOCALES, Library, PRACTICES, SOURCE_LOCALE};
+pub use library::{
+    CATALOG, Catalog, Entry, Files, LOCALES, Library, NO_PRACTICE, PRACTICES, SOURCE_LOCALE,
+};
 
 /// One problem found by a content check.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -260,6 +262,17 @@ mod tests {
         assert_eq!(f.len(), 1, "{f:?}");
         assert!(f[0].contains("snapshot missing"));
         assert_eq!(run(&with_snapshots(valid()), I18N), Vec::<String>::new());
+    }
+
+    #[test]
+    fn a_lesson_may_have_no_table_practice() {
+        let mut c = valid();
+        c[0].1 = CATALOG_OK.replace(
+            "{ id = \"b\", level = \"l1\", theme = \"t\" }",
+            "{ id = \"b\", level = \"l1\", theme = \"t\", practice = \"none\" }",
+        );
+        assert_ne!(c[0].1, CATALOG_OK);
+        assert_eq!(run(&with_snapshots(c), I18N), Vec::<String>::new());
     }
 
     /// `valid()` with a solver spot at the end of lesson b, per locale.

@@ -1,0 +1,30 @@
+# Rendered placeholder values, pinned (spec §12.3). Regenerate with
+# `cargo run -p taful-content-check -- --bless`; review the diff.
+
+[en-US]
+"calc: add(a=197.5, b=-71.5) | bb(0)" = "126 bb"
+"calc: add(a=97.5, b=-71.5) | bb(0)" = "26 bb"
+"calc: call_ev(equity=0.1176, pot=5.5, bet=7) | bb(1)" = "-4.7 bb"
+"calc: div(a=4.71, b=0.1176) | bb(0)" = "40 bb"
+"calc: div(a=40, b=190.5) | pct(0)" = "21%"
+"calc: div(a=40, b=90.5) | pct(0)" = "44%"
+"calc: flop_hit(outs=2) | pct(1)" = "11.8%"
+"calc: min(a=250, b=100) | bb(0)" = "100 bb"
+"calc: mul(a=5.5, b=13) | bb(1)" = "71.5 bb"
+"calc: spr(stack=147.5, pot=5.5) | ratio" = "26.8:1"
+"calc: spr(stack=197.5, pot=5.5) | ratio" = "35.9:1"
+"calc: spr(stack=97.5, pot=5.5) | ratio" = "17.7:1"
+
+[pt-BR]
+"calc: add(a=197.5, b=-71.5) | bb(0)" = "126 bb"
+"calc: add(a=97.5, b=-71.5) | bb(0)" = "26 bb"
+"calc: call_ev(equity=0.1176, pot=5.5, bet=7) | bb(1)" = "-4,7 bb"
+"calc: div(a=4.71, b=0.1176) | bb(0)" = "40 bb"
+"calc: div(a=40, b=190.5) | pct(0)" = "21%"
+"calc: div(a=40, b=90.5) | pct(0)" = "44%"
+"calc: flop_hit(outs=2) | pct(1)" = "11,8%"
+"calc: min(a=250, b=100) | bb(0)" = "100 bb"
+"calc: mul(a=5.5, b=13) | bb(1)" = "71,5 bb"
+"calc: spr(stack=147.5, pot=5.5) | ratio" = "26,8:1"
+"calc: spr(stack=197.5, pot=5.5) | ratio" = "35,9:1"
+"calc: spr(stack=97.5, pot=5.5) | ratio" = "17,7:1"

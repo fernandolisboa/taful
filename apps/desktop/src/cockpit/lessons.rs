@@ -282,6 +282,21 @@ fn per_row(w: f32, n: usize) -> usize {
     n.div_ceil(n.div_ceil(fit))
 }
 
+/// The progress strip's block width, the gap between blocks and the gap
+/// between tracks, for `n` lessons in `tracks` tracks to fit `room` pixels:
+/// the design's 10, 2 and 8 while they fit, then tighter.
+fn blocks(room: f32, n: usize, tracks: usize) -> (f32, f32, f32) {
+    let (n, tracks) = (n.max(1), tracks.max(1));
+    let fit = |gap: f32, track_gap: f32| {
+        let gaps = n.saturating_sub(tracks) as f32 * gap + (tracks - 1) as f32 * track_gap;
+        (room - gaps) / n as f32
+    };
+    match fit(2., 8.) {
+        w if w >= 4. => (w.min(10.), 2., 8.),
+        _ => (fit(1., 4.).clamp(1., 10.), 1., 4.),
+    }
+}
+
 /// The next lesson with its button, or that none is left.
 fn next_lesson(ui: &Ui, pal: &Pal, data: &Lessons, meta: bool, cx: &mut Context<Shell>) -> Div {
     let i18n = &ui.i18n;
@@ -425,31 +440,25 @@ fn summary(
         w - 2. - FIXED_CELLS
     };
     let next_w = w - 2. - progress_w - FIXED_CELLS;
-    let narrow = progress_w < 520.;
     // Every lesson as a block, one group per track.
-    let all = div().flex().gap(px(8.)).mt(px(10.)).children(
+    let tracks = data.summary.list.groups.iter();
+    let (block_w, gap, track_gap) = blocks(
+        progress_w - 33.,
+        data.summary.list.total(),
+        tracks.filter(|t| !t.lessons.is_empty()).count(),
+    );
+    let all = div().flex().gap(px(track_gap)).mt(px(10.)).children(
         data.summary
             .list
             .groups
             .iter()
             .filter(|t| !t.lessons.is_empty())
             .map(|t| {
-                div()
-                    .flex()
-                    .gap(px(2.))
-                    .children(
-                        kit::steps(&t.lessons, s.next.as_ref().map(|n| n.id.as_str()), pal)
-                            .into_iter()
-                            .map(|b| {
-                                let b = b.h(px(12.)).rounded(px(1.5));
-                                if narrow {
-                                    b.flex_1().max_w(px(10.))
-                                } else {
-                                    b.flex_none().w(px(10.))
-                                }
-                            }),
-                    )
-                    .when(narrow, |d| d.flex_1().min_w(px(0.)))
+                div().flex().gap(px(gap)).children(
+                    kit::steps(&t.lessons, s.next.as_ref().map(|n| n.id.as_str()), pal)
+                        .into_iter()
+                        .map(|b| b.h(px(12.)).rounded(px(1.5)).flex_none().w(px(block_w))),
+                )
             }),
     );
     let (hours, minutes) = (s.minutes_left / 60, s.minutes_left % 60);
@@ -887,11 +896,28 @@ mod tests {
     use super::*;
 
     #[test]
+    fn progress_blocks_fit_their_cell() {
+        // As designed while there is room.
+        assert_eq!(blocks(487., 30, 5), (10., 2., 8.));
+        // Today's lessons and the two full levels to come (D33), in the
+        // widest and the narrowest cell.
+        for room in [487., PROGRESS_MIN - 33.] {
+            for n in [56, 83] {
+                let (w, gap, track_gap) = blocks(room, n, 7);
+                let used = n as f32 * w + (n - 7) as f32 * gap + 6. * track_gap;
+                assert!(used <= room + 0.1, "{n} in {room}: {used}");
+            }
+        }
+    }
+
+    #[test]
     fn columns_wrap_into_even_rows() {
         // Five tracks: one row from the 1280 px design up.
         assert_eq!(per_row(super::super::frame::WIDE_ROOM, 5), 5);
         // Six themes wrap into two even rows at 1280, not five and one.
         assert_eq!(per_row(super::super::frame::WIDE_ROOM, 6), 3);
+        // Seven: four and three.
+        assert_eq!(per_row(super::super::frame::WIDE_ROOM, 7), 4);
         assert_eq!(per_row(1484., 5), 5);
         // The smallest window: three and two, not four and one.
         let least = crate::MIN_WINDOW.0 - super::super::frame::RAIL - 2. * kit::EDGE;

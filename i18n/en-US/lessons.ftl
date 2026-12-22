@@ -20,6 +20,7 @@ theme-math = Math
 theme-preflop = Preflop
 theme-postflop = Postflop
 theme-reading = Reading the game
+theme-formats = Other formats
 theme-mind = Mind and bankroll
 
 ## "View by" switch on the lessons screen

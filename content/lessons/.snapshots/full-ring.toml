@@ -1,0 +1,18 @@
+# Rendered placeholder values, pinned (spec §12.3). Regenerate with
+# `cargo run -p taful-content-check -- --bless`; review the diff.
+
+[en-US]
+"calc: div(a=1.5, b=6) | bb(2)" = "0.25 bb"
+"calc: div(a=1.5, b=9) | bb(2)" = "0.17 bb"
+'calc: equity_vs_hand(hero="KhJc", villain="AsKd", board="") | pct(0)' = "26%"
+'calc: someone_has(range="QQ+,AKs,AKo", players=2) | pct(0)' = "5%"
+'calc: someone_has(range="QQ+,AKs,AKo", players=5) | pct(0)' = "12%"
+'calc: someone_has(range="QQ+,AKs,AKo", players=8) | pct(0)' = "19%"
+
+[pt-BR]
+"calc: div(a=1.5, b=6) | bb(2)" = "0,25 bb"
+"calc: div(a=1.5, b=9) | bb(2)" = "0,17 bb"
+'calc: equity_vs_hand(hero="KhJc", villain="AsKd", board="") | pct(0)' = "26%"
+'calc: someone_has(range="QQ+,AKs,AKo", players=2) | pct(0)' = "5%"
+'calc: someone_has(range="QQ+,AKs,AKo", players=5) | pct(0)' = "12%"
+'calc: someone_has(range="QQ+,AKs,AKo", players=8) | pct(0)' = "19%"

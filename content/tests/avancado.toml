@@ -13,4 +13,9 @@ pool = [
     "overbets-quiz/alpha", "overbets-quiz/when", "overbets-quiz/nuts", "overbets-quiz/defend", "overbets-quiz/station",
     "blockers-quiz/ak-count", "blockers-quiz/bluff-pick", "blockers-quiz/catch-pick", "blockers-quiz/street",
     "planning-three-streets-quiz/growth", "planning-three-streets-quiz/value-count", "planning-three-streets-quiz/bluff-turns", "planning-three-streets-quiz/give-up",
+    "deep-stacks-quiz/spr", "deep-stacks-quiz/effective", "deep-stacks-quiz/gains", "deep-stacks-quiz/river-raise",
+    "short-stacks-quiz/spr", "short-stacks-quiz/loses", "short-stacks-quiz/call-off", "short-stacks-quiz/jam-hand",
+    "full-ring-quiz/lojack", "full-ring-quiz/utg-range", "full-ring-quiz/blinds", "full-ring-quiz/kjo",
+    "heads-up-101-quiz/order", "heads-up-101-quiz/steal", "heads-up-101-quiz/ace-high", "heads-up-101-quiz/chart",
+    "rake-101-quiz/amount", "rake-101-quiz/price", "rake-101-quiz/first-out", "rake-101-quiz/taful",
 ]
