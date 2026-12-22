@@ -879,9 +879,10 @@ Avançado and Pró are the two levels above the current 46 lessons (D23). The ap
 - **Every format in D1 scope gets lessons now:** cash 6-max, full ring and heads-up, deep and short stacks, MTT (ICM, bubble, final tables) and SNG, alongside advanced cash 6-max play.
 - Lessons whose format the table cannot play yet are **text + quiz** (with pictures), no table practice; they count for progress and level tests like any other lesson.
 - When a format's mode ships, its lessons gain table practice (`practice` in the catalog) without being rewritten.
+- **Avançado is broad, Pró is deep.** Avançado = advanced 6-max cash plus the foundation of every other format (ICM, push/fold, heads-up, full ring, deep stacks). Pró = mastery of each (final tables, exploits, node locking, a study routine).
 
 ### Why
-The author: "quero o mais completo". Theory does not depend on the table; holding it back until each mode exists would leave the top levels thin for months.
+The author: "quero o mais completo". Theory does not depend on the table; holding it back until each mode exists would leave the top levels thin for months. Basic ICM or basic heads-up is no harder than an overbet; putting every other format in Pró would make the step up from Intermediário too steep.
 
 ### Implications
 - Level tests for Avançado and Pró draw from quizzes only; nothing in them needs a mode the app lacks.
