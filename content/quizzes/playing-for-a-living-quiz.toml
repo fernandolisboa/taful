@@ -1,0 +1,72 @@
+id = "playing-for-a-living-quiz"
+version = 1
+lesson = "playing-for-a-living"
+pass = 0.75
+
+[[questions]]
+id = "drain"
+kind = "numeric"
+prompt = { en-US = "You win 6 bb/100 and your bills cost 4 bb/100. For the bankroll, what is your win rate (in bb/100)?", pt-BR = "Você ganha 6 bb/100 e as suas contas custam 4 bb/100. Para o bankroll, qual é o seu win rate (em bb/100)?" }
+answer = "{{ calc: add(a=6, b=-4) | bb(0) }}"
+tolerance = 0.2
+explanation = { en-US = "6 − 4. The swing stays the same, so the bankroll has to be much bigger.", pt-BR = "6 − 4. A oscilação continua a mesma, então o bankroll precisa ser muito maior." }
+
+[[questions]]
+id = "zero"
+kind = "choice"
+prompt = { en-US = "Your win rate pays exactly your bills and nothing is left. If you never change stakes, what happens to the bankroll in the long run?", pt-BR = "O seu win rate paga exatamente as contas e não sobra nada. Se você nunca mudar de limite, o que acontece com o bankroll no longo prazo?" }
+choices = [
+    { en-US = "It stays the same", pt-BR = "Ele fica igual" },
+    { en-US = "It grows slowly", pt-BR = "Ele cresce devagar" },
+    { en-US = "It runs out one day", pt-BR = "Ele acaba um dia" },
+]
+answer = 2
+explanation = { en-US = "With no growth, the swings reach zero sooner or later.", pt-BR = "Sem crescimento, a oscilação chega ao zero mais cedo ou mais tarde." }
+
+[[questions]]
+id = "reserve"
+kind = "choice"
+prompt = { en-US = "What is the living reserve for?", pt-BR = "Para que serve a reserva de vida?" }
+choices = [
+    { en-US = "Taking shots at higher stakes", pt-BR = "Tentar limites mais altos" },
+    { en-US = "Paying the bills in bad months", pt-BR = "Pagar as contas nos meses ruins" },
+    { en-US = "Winning back a downswing faster", pt-BR = "Recuperar um downswing mais rápido" },
+]
+answer = 1
+explanation = { en-US = "It keeps a bad month away from the bankroll. It never goes to the table.", pt-BR = "Ela impede que um mês ruim chegue ao bankroll. Ela nunca vai para a mesa." }
+
+[[questions]]
+id = "hourly"
+kind = "choice"
+prompt = { en-US = "You win 6 bb/100 at $1/$2, or 2 bb/100 at $2/$4, with the same swing in bb and the same number of hands. Which is better?", pt-BR = "Você ganha 6 bb/100 em $1/$2, ou 2 bb/100 em $2/$4, com a mesma oscilação em bb e o mesmo número de mãos. Qual é melhor?" }
+choices = [
+    { en-US = "$1/$2", pt-BR = "$1/$2" },
+    { en-US = "$2/$4: the stakes are higher", pt-BR = "$2/$4: o limite é mais alto" },
+    { en-US = "They are the same", pt-BR = "São iguais" },
+]
+answer = 0
+explanation = { en-US = "${{ calc: mul(a=6, b=2) | int }} per 100 hands against ${{ calc: mul(a=2, b=4) | int }}, and with half the swing in dollars.", pt-BR = "${{ calc: mul(a=6, b=2) | int }} a cada 100 mãos contra ${{ calc: mul(a=2, b=4) | int }}, e com metade da oscilação em dólares." }
+
+[[questions]]
+id = "table"
+kind = "choice"
+prompt = { en-US = "The weak player left, and five good regulars remain. You have no edge over them. What do you do?", pt-BR = "O jogador fraco saiu e restaram cinco bons regulares. Você não tem vantagem sobre eles. O que fazer?" }
+choices = [
+    { en-US = "Stay and bluff more", pt-BR = "Ficar e blefar mais" },
+    { en-US = "Look for another table", pt-BR = "Procurar outra mesa" },
+    { en-US = "Buy in for more", pt-BR = "Comprar mais fichas" },
+]
+answer = 1
+explanation = { en-US = "Your win rate depends on the table. Without a reason to be there, you only pay rake.", pt-BR = "O seu win rate depende da mesa. Sem um motivo para estar ali, você só paga rake." }
+
+[[questions]]
+id = "guarantee"
+kind = "choice"
+prompt = { en-US = "You won 5 bb/100 over 100 thousand hands. What does that guarantee for next year?", pt-BR = "Você ganhou 5 bb/100 em 100 mil mãos. O que isso garante para o ano que vem?" }
+choices = [
+    { en-US = "The same win rate", pt-BR = "O mesmo win rate" },
+    { en-US = "At least a small profit", pt-BR = "Pelo menos um pequeno lucro" },
+    { en-US = "Nothing", pt-BR = "Nada" },
+]
+answer = 2
+explanation = { en-US = "Your real win rate may be well below what the graph shows, and the games change.", pt-BR = "O seu win rate real pode ser bem menor do que o gráfico mostra, e os jogos mudam." }

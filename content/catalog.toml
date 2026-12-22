@@ -106,10 +106,15 @@ lessons = [
     { id = "exploiting-profiles", level = "pro", theme = "reading" },
     { id = "finding-leaks", level = "pro", theme = "mind" },
     { id = "study-routine", level = "pro", theme = "mind" },
+    # Live tables: deep, nine-handed and full of limps, none of which the table plays.
+    { id = "live-play", level = "pro", theme = "formats", practice = "none" },
     # Tournaments.
     { id = "icm-pressure", level = "pro", theme = "formats", practice = "none" },
     { id = "mtt-bubble", level = "pro", theme = "formats", practice = "none" },
     { id = "final-tables", level = "pro", theme = "formats", practice = "none" },
     { id = "bounties-pko", level = "pro", theme = "formats", practice = "none" },
     { id = "sng-endgame", level = "pro", theme = "formats", practice = "none" },
+    # Mind and career.
+    { id = "mental-game", level = "pro", theme = "mind" },
+    { id = "playing-for-a-living", level = "pro", theme = "mind" },
 ]

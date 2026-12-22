@@ -945,3 +945,9 @@ The author: "quero o mais completo". Theory does not depend on the table; holdin
 - The big-tournament bubble is shown with 16 players and 15 prizes, the most the exact ICM reaches; the lesson says a larger field usually weighs less, as a tendency.
 - Prize splits, stacks and the ranges of whoever pushes or calls are example inputs, stated as such. As in Avançado, no push/fold chart.
 - Other new calculation functions: `icm_push_folds` (how often the opponent must fold for a push to break even by ICM) and `chip_chop` (a deal by chips, compared with ICM).
+
+### As built (2026-12-22, #133: live play, mental game, playing for a living)
+- Lessons: `live-play` (theme "formats", no practice: live tables are nine-handed, deeper and full of limps), then `mental-game` and `playing-for-a-living` (theme "mind"), last in the level.
+- The live lesson teaches the live logger and says what it cannot grade. A nine-handed hand folded to the LJ can be logged as six-handed, since the LJ then plays UTG's spot (as the full ring lesson says).
+- The living lesson treats the bills as a drain on the win rate, so the same formulas give the chance of a month that does not cover them and the risk of ruin. It opens by saying that nothing is guaranteed, gives example players and never a statistic, and names when to stop and look for help.
+- New calculation function: `bankroll_needed` (the bankroll that keeps the risk of ruin at a chosen value; works in big blinds or in money).

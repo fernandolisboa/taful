@@ -860,6 +860,22 @@ pub const FUNCTIONS: &[Function] = &[
         },
     ),
     f(
+        "bankroll_needed",
+        &[("winrate", Num), ("sd", Num), ("risk", Num)],
+        "Bankroll that keeps the chance of ever losing it all at `risk` (0–1) without moving down, `winrate` (above 0) and `sd` per 100 hands.",
+        |a| {
+            let risk = a.positive("risk")?;
+            if risk > 1.0 {
+                return err("`risk` must be in 0..1");
+            }
+            num(calc::bankroll_needed(
+                a.positive("winrate")?,
+                a.positive("sd")?,
+                risk,
+            ))
+        },
+    ),
+    f(
         "downswing_hands",
         &[("winrate", Num), ("sd", Num), ("depth", Num)],
         "Thousands of hands, on average, until the first fall of `depth` from the best result, `winrate` (above 0) and `sd` per 100 hands.",
@@ -1109,6 +1125,8 @@ mod tests {
             "calc: loss_chance(winrate=5, sd=0, hands=100)",
             "calc: downswing_hands(winrate=0, sd=90, depth=1000)",
             "calc: miss_all(chance=2, tries=3)",
+            "calc: bankroll_needed(winrate=0, sd=90, risk=0.05)",
+            "calc: bankroll_needed(winrate=5, sd=90, risk=5)",
         ] {
             assert!(r(bad).is_err(), "{bad}");
         }
