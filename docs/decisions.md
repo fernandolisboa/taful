@@ -887,6 +887,13 @@ Avançado and Pró are the two levels above the current 46 lessons (D23). The ap
 - Foundation of the other formats: deep stacks (150bb+); short stacks (40bb or less); full ring vs 6-max; heads-up basics; what ICM is (tournaments); push/fold and antes; SNG bubble and bubble factor; how rake changes decisions.
 - Study and mind: reading the solver (Taful's library); variance and downswings.
 
+### Pró syllabus (approved 2026-12-22)
+18 lessons, in Jornada order:
+- Exploits and study: mixed frequencies (why the solver mixes); node locking; population tendencies (low stakes); exploiting each profile (nit, TAG, station, maniac: Taful's bots); finding your leaks in imported hands; building a study routine.
+- Cash in depth: 4-bet and 5-bet pots after the flop; 200bb+ stacks; hard rivers (thin bluffs and calls with blockers); advanced heads-up; live play (dynamics and adjustments).
+- Tournaments: ICM pressure (covering and being covered); the bubble; final tables; bounties (PKO); SNG endgame and the final heads-up.
+- Mind and career: high-level mental game (A-game, tilt profile); bankroll and game selection for playing for a living.
+
 ### Why
 The author: "quero o mais completo". Theory does not depend on the table; holding it back until each mode exists would leave the top levels thin for months. Basic ICM or basic heads-up is no harder than an overbet; putting every other format in Pró would make the step up from Intermediário too steep.
 
