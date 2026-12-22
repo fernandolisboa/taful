@@ -36,13 +36,15 @@ With a win rate of 2 bb/100, the chance of being behind after 100 thousand hands
 
 ## Downswings
 
-A [downswing](term:downswing) is the drop from your best moment to the bottom. A buy-in here is 100 bb. The chance that, at some point in a career, you are below where you started by:
+A [downswing](term:downswing) is the drop from your best moment to the bottom. A buy-in here is 100 bb. Take the worst case first, falling below where you started. The chance of that happening at some point in a very long career, by a distance of:
 
 - **10 buy-ins:** {{ calc: downswing_chance(winrate=5, sd=90, depth=1000) | pct(0) }} for someone who wins 5 bb/100, {{ calc: downswing_chance(winrate=2, sd=90, depth=1000) | pct(0) }} for someone who wins 2 bb/100;
 - **20 buy-ins:** {{ calc: downswing_chance(winrate=5, sd=90, depth=2000) | pct(0) }} and {{ calc: downswing_chance(winrate=2, sd=90, depth=2000) | pct(0) }};
 - **30 buy-ins:** {{ calc: downswing_chance(winrate=5, sd=90, depth=3000) | pct(0) }} and {{ calc: downswing_chance(winrate=2, sd=90, depth=3000) | pct(0) }}.
 
-The same numbers answer another question: how much of the time are you at least that far below your record? Someone who wins 5 bb/100 spends {{ calc: downswing_chance(winrate=5, sd=90, depth=1000) | pct(0) }} of the time 10 buy-ins or more below their best moment. **Being in a downswing is a normal part of winning.**
+This is **not** the chance of a downswing. Falling from your record is far more common, because the record climbs with you, and over a long career it will happen. On average, the first 20 buy-in drop comes after {{ calc: downswing_hands(winrate=5, sd=90, depth=2000) | int }} thousand hands for someone who wins 5 bb/100, and after {{ calc: downswing_hands(winrate=2, sd=90, depth=2000) | int }} thousand for someone who wins 2 bb/100.
+
+The percentages in the list also answer another question: how much of the time are you at least that far below your record? Someone who wins 5 bb/100 spends {{ calc: downswing_chance(winrate=5, sd=90, depth=1000) | pct(0) }} of the time 10 buy-ins or more below their best moment. **Being in a downswing is a normal part of winning.**
 
 The smaller the win rate, the deeper and longer the drops. That is why someone who wins a little needs more buy-ins in reserve, not fewer.
 
@@ -60,7 +62,7 @@ These are the chances for a run that starts today. Over hundreds of tournaments 
 - **Look at the decisions, not the balance.** The [EV](term:ev) lost in each decision does not depend on the card that came. If your play has not gotten worse, carry on.
 - **Check whether it has.** Part of the long drops is [tilt](term:tilt), and the numbers above assume that you keep playing the same way.
 - **Move down when the bankroll asks for it.** Decide beforehand, calmly, at what point that happens.
-- **Do not use variance as an excuse.** Losing over 100 thousand hands is possible for a winner, but rare. It is a good reason to review your game.
+- **Do not use variance as an excuse.** Losing over 100 thousand hands is rare for someone who wins well, and not rare at all for someone who wins a little. Either way, it is a good reason to review your game.
 
 ## In Taful
 

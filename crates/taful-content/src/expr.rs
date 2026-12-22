@@ -740,6 +740,18 @@ pub const FUNCTIONS: &[Function] = &[
         },
     ),
     f(
+        "downswing_hands",
+        &[("winrate", Num), ("sd", Num), ("depth", Num)],
+        "Thousands of hands, on average, until the first fall of `depth` from the best result, `winrate` (above 0) and `sd` per 100 hands.",
+        |a| {
+            num(calc::downswing_hands(
+                a.positive("winrate")?,
+                a.positive("sd")?,
+                a.positive("depth")?,
+            ) / 1000.0)
+        },
+    ),
+    f(
         "miss_all",
         &[("chance", Num), ("tries", Num)],
         "Chance that something with `chance` (0–1) each time never happens in `tries`.",
@@ -947,6 +959,20 @@ mod tests {
             "12.5%"
         );
 
+        assert_eq!(
+            r("calc: downswing_hands(winrate=5, sd=100, depth=1000) | int").unwrap(),
+            "14"
+        );
+        // Uneven stacks: who is `player` and who is `villain` matters.
+        let bubble = |p, v| {
+            r(&format!("calc: bubble_factor(stacks=\"6000 3500 3000 1000\", payouts=\"50 30 20\", player={p}, villain={v})")).unwrap()
+        };
+        assert_eq!((bubble(1, 2), bubble(2, 1)), ("1.39".into(), "2.84".into()));
+        // A push that is called often.
+        assert_eq!(
+            r("calc: push_ev(hero=\"Kh8c\", calls=\"22+,A2s+,A2o+,K2s+,K4o+,Q6s+,Q9o+,J8s+,JTo,T8s+,98s\", pot=2.5, risk=9.5, call=9) | bb(1)").unwrap(),
+            "1.4 bb"
+        );
         let many = vec!["5"; 17].join(" ");
         let e = r(&format!(
             "calc: icm(stacks=\"{many}\", payouts=\"1\", player=1)"
@@ -961,6 +987,7 @@ mod tests {
             "calc: icm_call(fold=\"5 5\", win=\"10 0\", lose=\"0 9\", payouts=\"1\", player=1)",
             "calc: bubble_factor(stacks=\"5 5\", payouts=\"1\", player=1, villain=1)",
             "calc: loss_chance(winrate=5, sd=0, hands=100)",
+            "calc: downswing_hands(winrate=0, sd=90, depth=1000)",
             "calc: miss_all(chance=2, tries=3)",
         ] {
             assert!(r(bad).is_err(), "{bad}");

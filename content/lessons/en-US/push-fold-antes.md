@@ -37,7 +37,7 @@ out: UTG UTG1 UTG2 LJ HJ CO BTN
 blinds: yes
 ```
 
-You are in the small blind, with an ante. To do the math you have to **assume** which hands the big blind calls with. Assume they call with {{ calc: someone_has(range="22+,A2s+,A2o+,K8s+,K9o+,QTs+,QJo,JTs", players=1) | pct(0) }} of hands: every pair, every ace, the good kings and the best broadways. Compared with folding, the all-in earns:
+You are in the small blind with 10 bb, there is an ante, and the big blind has more chips than you. To do the math you have to **assume** which hands the big blind calls with. Assume they call with {{ calc: someone_has(range="22+,A2s+,A2o+,K8s+,K9o+,QTs+,QJo,JTs", players=1) | pct(0) }} of hands: every pair, every ace, the good kings and the best broadways. Compared with folding, the all-in earns:
 
 - **K8o:** {{ calc: push_ev(hero="Kh8c", calls="22+,A2s+,A2o+,K8s+,K9o+,QTs+,QJo,JTs", pot=2.5, risk=9.5, call=9) | bb(1) }};
 - **T5o:** {{ calc: push_ev(hero="Th5c", calls="22+,A2s+,A2o+,K8s+,K9o+,QTs+,QJo,JTs", pot=2.5, risk=9.5, call=9) | bb(1) }};
@@ -51,6 +51,8 @@ Now assume they notice, add almost every king and more connected hands, and call
 - **T5o:** {{ calc: push_ev(hero="Th5c", calls="22+,A2s+,A2o+,K2s+,K4o+,Q6s+,Q9o+,J8s+,JTo,T8s+,98s", pot=2.5, risk=9.5, call=9) | bb(1) }};
 - **72o:** {{ calc: push_ev(hero="7h2c", calls="22+,A2s+,A2o+,K2s+,K4o+,Q6s+,Q9o+,J8s+,JTo,T8s+,98s", pot=2.5, risk=9.5, call=9) | bb(1) }}.
 
+T5o and 72o lose much of their profit. K8o does not, because they now also call with worse kings and lower hands, which K8o beats.
+
 And against that same big blind, without the ante:
 
 - **K8o:** {{ calc: push_ev(hero="Kh8c", calls="22+,A2s+,A2o+,K2s+,K4o+,Q6s+,Q9o+,J8s+,JTo,T8s+,98s", pot=1.5, risk=9.5, call=9) | bb(1) }};
@@ -63,7 +65,7 @@ And against that same big blind, without the ante:
 
 - **Aces.** Even with a small card, the ace is a [blocker](term:blocker): it removes combos from the hands that call. And A2o still has {{ calc: equity_vs_range(hero="As2c", villain="22+,A2s+,A2o+,K2s+,K4o+,Q6s+,Q9o+,J8s+,JTo,T8s+,98s", board="") | pct(0) }} equity against the second range above.
 - **Pairs.** They hold up best when two high cards call.
-- **High cards and suited connected hands.** Against someone who calls with aces and pairs, 98s has {{ calc: equity_vs_range(hero="9h8h", villain="22+,A2s+,A2o+,K8s+,K9o+,QTs+,QJo,JTs", board="") | pct(0) }}, more than the {{ calc: equity_vs_range(hero="Kh8c", villain="22+,A2s+,A2o+,K8s+,K9o+,QTs+,QJo,JTs", board="") | pct(0) }} of K8o.
+- **High cards and suited connected hands.** Against the first range above, 98s has {{ calc: equity_vs_range(hero="9h8h", villain="22+,A2s+,A2o+,K8s+,K9o+,QTs+,QJo,JTs", board="") | pct(0) }}, more than the {{ calc: equity_vs_range(hero="Kh8c", villain="22+,A2s+,A2o+,K8s+,K9o+,QTs+,QJo,JTs", board="") | pct(0) }} of K8o.
 
 ## How many players are left to act
 
@@ -77,7 +79,7 @@ That is why a push from early position needs a hand that can stand a call. On th
 
 ## On the other side: calling
 
-A call has no fold equity: only your equity against their range counts. In the big blind, with an ante, facing the small blind's all-in, the [pot odds](term:pot-odds) ask for:
+A call has no fold equity: only your equity against their range counts. In the big blind, with an ante, facing the small blind's all-in, the [pot odds](term:pot-odds) depend on their stack:
 
 - **10 bb:** {{ calc: pot_odds(pot=3, bet=9) | pct(0) }};
 - **5 bb:** {{ calc: pot_odds(pot=3, bet=4) | pct(0) }}.
@@ -90,7 +92,7 @@ With 4 bb in the small blind, your all-in no longer scares anyone: the big blind
 
 ## What about ICM?
 
-The math in this lesson is in chips. Near the prizes, [ICM](term:icm) makes calling more expensive than pushing. The next lesson shows by how much.
+The math in this lesson is in chips. Near the prizes, [ICM](term:icm) raises the price of calling more than the price of pushing. The next lesson shows the price of the call.
 
 ## In Taful
 

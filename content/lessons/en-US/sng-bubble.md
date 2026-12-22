@@ -53,7 +53,7 @@ The leader knows this. If you call only with 99 or better, you fold {{ calc: pus
 
 - **Leader: attack the medium stacks.** They have the most to lose. Push a lot against them, especially when everyone has folded to you.
 - **Medium: do not take on the leader without a very strong hand.** You can still be the aggressor, above all against the other medium stack and the short one. Whoever pushes leaves the expensive decision to the other player.
-- **Short: you have no time.** The blinds eat your stack, and your bubble factor is lower than the medium stacks'. Look for a push with fold equity before you are down to 1 or 2 bb.
+- **Short: you have no time.** The blinds eat your stack, and your bubble factor is lower than the medium stacks'. With 2.5 bb hardly anyone folds to your all-in: push the first reasonable hand, before the blinds take the rest. It is better to act earlier, while your stack still makes someone fold.
 - **Against the short stack the math is almost normal.** Losing 1,000 chips does not knock the others out. Call close to what the pot odds ask for, but remember that doubling up the short stack makes the bubble longer.
 
 And look at the table before each hand. If the short stack is about to pay the big blind, your fold is worth more than ICM shows.

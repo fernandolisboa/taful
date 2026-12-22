@@ -29,11 +29,11 @@ kind = "choice"
 prompt = { en-US = "Two players swing the same. One wins 5 bb/100, the other 2 bb/100. Who needs the bigger bankroll?", pt-BR = "Dois jogadores oscilam igual. Um ganha 5 bb/100, o outro 2 bb/100. Quem precisa do bankroll maior?" }
 choices = [
     { en-US = "The one who wins 5 bb/100", pt-BR = "O que ganha 5 bb/100" },
-    { en-US = "Both the same", pt-BR = "Os dois igual" },
+    { en-US = "They need the same", pt-BR = "Os dois precisam do mesmo" },
     { en-US = "The one who wins 2 bb/100", pt-BR = "O que ganha 2 bb/100" },
 ]
 answer = 2
-explanation = { en-US = "With a smaller win rate, the drops are deeper and take longer to recover from.", pt-BR = "Com um win rate menor, as quedas são mais fundas e demoram mais para se recuperar." }
+explanation = { en-US = "With a smaller win rate, the drops are deeper and take longer to recover from.", pt-BR = "Com um win rate menor, as quedas são mais fundas e leva mais tempo para se recuperar delas." }
 
 [[questions]]
 id = "check"

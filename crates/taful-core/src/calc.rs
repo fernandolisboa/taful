@@ -92,6 +92,8 @@ pub enum IcmError {
     BadPayouts,
     /// The stacks compared do not list the same players and chips.
     DifferentTables,
+    /// Losing is worth more than folding, which no real call does.
+    LosingPays,
     /// Winning is worth no more than the alternative, so no equity is enough.
     NothingToWin,
 }
@@ -109,6 +111,7 @@ impl std::fmt::Display for IcmError {
             IcmError::DifferentTables => {
                 f.write_str("the stacks must list the same players and the same total of chips")
             }
+            IcmError::LosingPays => f.write_str("losing is worth more than folding here"),
             IcmError::NothingToWin => f.write_str("winning is worth nothing here"),
         }
     }
@@ -155,6 +158,9 @@ pub fn icm_call_equity(
     let (fold, win, lose) = (value(fold)?, value(win)?, value(lose)?);
     if win <= fold {
         return Err(IcmError::NothingToWin);
+    }
+    if lose > fold {
+        return Err(IcmError::LosingPays);
     }
     Ok((fold - lose) / (win - lose))
 }
@@ -230,6 +236,15 @@ pub fn downswing_chance(winrate: f64, sd: f64, depth: f64) -> f64 {
         return 1.0;
     }
     (-2.0 * winrate * depth / (sd * sd)).exp()
+}
+
+/// Hands, on average, until the first fall of `depth` from the best result so
+/// far, for a winning player: `(eᵏ − 1 − k) · sd² / (2 · winrate²)` blocks of
+/// 100 hands with `k = 2 · winrate · depth / sd²`, the model of
+/// [`downswing_chance`].
+pub fn downswing_hands(winrate: f64, sd: f64, depth: f64) -> f64 {
+    let k = 2.0 * winrate * depth / (sd * sd);
+    100.0 * (k.exp_m1() - k) * sd * sd / (2.0 * winrate * winrate)
 }
 
 /// Chance that something that happens with `chance` each time does not happen
@@ -890,6 +905,27 @@ mod tests {
             bubble_factor(&[5; 3], &seats, 0, 1),
             Err(IcmError::NothingToWin)
         );
+        // Uneven stacks, winner takes all but a second prize: with 6, 3 and 1
+        // chips for 1 and 1 (two equal seats), a player's value is the chance
+        // of not being last. Leader against second plays for 3 chips: from
+        // 1 − (0.3 × 1/7 + 0.1 × 3/9) to 1, or down to
+        // 1 − (0.6 × 1/4 + 0.1 × 6/9).
+        let (now, lose) = (
+            1.0 - (0.3 / 7.0 + 0.1 * 3.0 / 9.0),
+            1.0 - (0.6 / 4.0 + 0.1 * 6.0 / 9.0),
+        );
+        let leader = bubble_factor(&[6, 3, 1], &[1.0, 1.0], 0, 1).unwrap();
+        assert!((leader - (now - lose) / (1.0 - now)).abs() < 1e-9);
+        // Second against the leader risks everything they have: from
+        // 1 − (0.6 × 1/4 + 0.1 × 6/9) to 1 − (0.3 × 1/7 + 0.1 × 3/9), or 0.
+        let second = bubble_factor(&[6, 3, 1], &[1.0, 1.0], 1, 0).unwrap();
+        assert!((second - lose / (now - lose)).abs() < 1e-9);
+
+        // Stacks after losing that beat folding are a mistake in the question.
+        assert_eq!(
+            icm_call_equity(&[4, 6], &[8, 2], &[5, 5], &[1.0], 0),
+            Err(IcmError::LosingPays)
+        );
         assert_eq!(
             icm_call_equity(&[5, 5], &[10, 0], &[0, 9], &[1.0], 0),
             Err(IcmError::DifferentTables)
@@ -926,6 +962,11 @@ mod tests {
         assert!((downswing_chance(5.0, 100.0, 1_000.0) - (-1.0f64).exp()).abs() < 1e-12);
         assert_eq!(downswing_chance(5.0, 100.0, 0.0), 1.0);
         assert_eq!(downswing_chance(-1.0, 100.0, 1_000.0), 1.0);
+        // k = 1: (e − 2) × 100² / (2 × 5²) = 200 (e − 2) blocks of 100.
+        let first = 20_000.0 * (std::f64::consts::E - 2.0);
+        assert!((downswing_hands(5.0, 100.0, 1_000.0) - first).abs() < 1e-6);
+        // With hardly any drift, depth² / sd² blocks.
+        assert!((downswing_hands(1e-3, 100.0, 1_000.0) - 10_000.0).abs() < 10.0);
         assert!((miss_all(0.5, 3) - 0.125).abs() < 1e-12);
         assert_eq!(miss_all(0.2, 0), 1.0);
     }

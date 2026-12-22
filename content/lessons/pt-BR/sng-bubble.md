@@ -53,7 +53,7 @@ O líder sabe disso. Se você paga só com 99 ou melhor, folda {{ calc: push_fol
 
 - **Líder: ataque os stacks médios.** São eles que mais têm a perder. Empurre muito contra eles, principalmente quando todos foldaram até você.
 - **Médio: não enfrente o líder sem uma mão muito forte.** Você ainda pode ser o agressor, sobretudo contra o outro médio e contra o curto. Quem empurra faz o outro tomar a decisão cara.
-- **Curto: você não tem tempo.** Os blinds comem o seu stack, e o seu bubble factor é menor que o dos médios. Procure um push com fold equity antes de chegar a 1 ou 2 bb.
+- **Curto: você não tem tempo.** Os blinds comem o seu stack, e o seu bubble factor é menor que o dos médios. Com 2,5 bb, quase ninguém folda para o seu all-in: empurre a primeira mão razoável, antes que os blinds levem o resto. O melhor é agir mais cedo, enquanto o seu stack ainda faz alguém foldar.
 - **Contra o curto, a conta é quase normal.** Perder 1.000 fichas não elimina os outros. Pague perto do que as pot odds pedem, mas lembre que dobrar o curto prolonga a bolha.
 
 E olhe a mesa antes de cada mão. Se o curto vai pagar o big blind em seguida, um fold seu vale mais do que o ICM mostra.

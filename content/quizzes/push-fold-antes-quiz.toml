@@ -33,7 +33,7 @@ choices = [
     { en-US = "Because with 10 bb any push is right", pt-BR = "Porque com 10 bb qualquer push é certo" },
 ]
 answer = 0
-explanation = { en-US = "If the big blind called more, the same push would lose. The math depends on who calls.", pt-BR = "Se o big blind pagasse mais, o mesmo push perderia. A conta depende de quem paga." }
+explanation = { en-US = "If the big blind called often enough, the same push would lose. The math depends on who calls.", pt-BR = "Se o big blind pagasse com mãos o bastante, o mesmo push perderia. A conta depende de quem paga." }
 
 [[questions]]
 id = "call"

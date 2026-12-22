@@ -36,13 +36,15 @@ Com um win rate de 2 bb/100, a chance de estar perdendo depois de 100 mil mãos 
 
 ## Downswings
 
-Um [downswing](term:downswing) é a queda desde o seu melhor momento até o fundo. Um buy-in aqui é 100 bb. A chance de, em algum momento da carreira, ficar abaixo do ponto de partida em:
+Um [downswing](term:downswing) é a queda desde o seu melhor momento até o fundo. Um buy-in aqui é 100 bb. Comece pelo pior caso, cair abaixo de onde você começou. A chance de isso acontecer em algum momento de uma carreira muito longa, numa distância de:
 
 - **10 buy-ins:** {{ calc: downswing_chance(winrate=5, sd=90, depth=1000) | pct(0) }} para quem ganha 5 bb/100, {{ calc: downswing_chance(winrate=2, sd=90, depth=1000) | pct(0) }} para quem ganha 2 bb/100;
 - **20 buy-ins:** {{ calc: downswing_chance(winrate=5, sd=90, depth=2000) | pct(0) }} e {{ calc: downswing_chance(winrate=2, sd=90, depth=2000) | pct(0) }};
 - **30 buy-ins:** {{ calc: downswing_chance(winrate=5, sd=90, depth=3000) | pct(0) }} e {{ calc: downswing_chance(winrate=2, sd=90, depth=3000) | pct(0) }}.
 
-Os mesmos números respondem outra pergunta: em que parte do tempo você está pelo menos essa distância abaixo do seu recorde? Quem ganha 5 bb/100 passa {{ calc: downswing_chance(winrate=5, sd=90, depth=1000) | pct(0) }} do tempo 10 buy-ins ou mais abaixo do melhor momento. **Estar em downswing é uma parte normal de ganhar.**
+Essa **não** é a chance de um downswing. Cair a partir do recorde é bem mais comum, porque o recorde sobe com você, e numa carreira longa acaba acontecendo. Em média, a primeira queda de 20 buy-ins chega depois de {{ calc: downswing_hands(winrate=5, sd=90, depth=2000) | int }} mil mãos para quem ganha 5 bb/100, e de {{ calc: downswing_hands(winrate=2, sd=90, depth=2000) | int }} mil para quem ganha 2 bb/100.
+
+As porcentagens da lista também respondem outra pergunta: em que parte do tempo você está pelo menos essa distância abaixo do seu recorde? Quem ganha 5 bb/100 passa {{ calc: downswing_chance(winrate=5, sd=90, depth=1000) | pct(0) }} do tempo 10 buy-ins ou mais abaixo do melhor momento. **Estar em downswing é uma parte normal de ganhar.**
 
 Quanto menor o win rate, maiores e mais longas as quedas. Por isso quem ganha pouco precisa de mais buy-ins de reserva, e não de menos.
 
@@ -60,8 +62,8 @@ São as chances para uma sequência que começa hoje. Em centenas de torneios h�
 - **Olhe as decisões, não o saldo.** O [EV](term:ev) perdido em cada decisão não depende da carta que veio. Se o seu jogo não piorou, siga.
 - **Confira se ele piorou.** Parte das quedas longas é [tilt](term:tilt), e os números acima supõem que você continua jogando igual.
 - **Desça de limite quando o bankroll pedir.** Decida antes em que ponto isso acontece, com calma.
-- **Não use a variância como desculpa.** Perder ao longo de 100 mil mãos é possível para um vencedor, mas é raro. É um bom motivo para revisar o seu jogo.
+- **Não use a variância como desculpa.** Perder ao longo de 100 mil mãos é raro para quem ganha bem, e nada raro para quem ganha pouco. Nos dois casos, é um bom motivo para revisar o seu jogo.
 
 ## No Taful
 
-As notas da mesa medem o EV que cada decisão perde contra a referência. Isso não oscila com as cartas que viriam depois, e mostra se você está melhorando muito antes do saldo.
+As notas da mesa medem o EV que cada decisão perde contra a referência. Isso não oscila com as cartas que viriam depois, e mostra, bem antes do saldo, se você está melhorando.

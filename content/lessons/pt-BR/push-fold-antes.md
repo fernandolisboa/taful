@@ -37,7 +37,7 @@ out: UTG UTG1 UTG2 LJ HJ CO BTN
 blinds: yes
 ```
 
-Você está no small blind, com ante. Para calcular, é preciso **supor** com que mãos o big blind paga. Suponha que ele pague com {{ calc: someone_has(range="22+,A2s+,A2o+,K8s+,K9o+,QTs+,QJo,JTs", players=1) | pct(0) }} das mãos: todos os pares, todos os ases, os reis bons e as melhores broadways. O all-in, comparado com o fold, rende:
+Você está no small blind com 10 bb, há ante, e o big blind tem mais fichas que você. Para calcular, é preciso **supor** com que mãos o big blind paga. Suponha que ele pague com {{ calc: someone_has(range="22+,A2s+,A2o+,K8s+,K9o+,QTs+,QJo,JTs", players=1) | pct(0) }} das mãos: todos os pares, todos os ases, os reis bons e as melhores broadways. O all-in, comparado com o fold, rende:
 
 - **K8o:** {{ calc: push_ev(hero="Kh8c", calls="22+,A2s+,A2o+,K8s+,K9o+,QTs+,QJo,JTs", pot=2.5, risk=9.5, call=9) | bb(1) }};
 - **T5o:** {{ calc: push_ev(hero="Th5c", calls="22+,A2s+,A2o+,K8s+,K9o+,QTs+,QJo,JTs", pot=2.5, risk=9.5, call=9) | bb(1) }};
@@ -51,6 +51,8 @@ Agora suponha que ele perceba, inclua quase todos os reis e mais mãos conectada
 - **T5o:** {{ calc: push_ev(hero="Th5c", calls="22+,A2s+,A2o+,K2s+,K4o+,Q6s+,Q9o+,J8s+,JTo,T8s+,98s", pot=2.5, risk=9.5, call=9) | bb(1) }};
 - **72o:** {{ calc: push_ev(hero="7h2c", calls="22+,A2s+,A2o+,K2s+,K4o+,Q6s+,Q9o+,J8s+,JTo,T8s+,98s", pot=2.5, risk=9.5, call=9) | bb(1) }}.
 
+T5o e 72o perdem boa parte do lucro. K8o não perde, porque agora ele também paga com reis piores e mãos mais baixas, que K8o vence.
+
 E contra esse mesmo big blind, sem o ante:
 
 - **K8o:** {{ calc: push_ev(hero="Kh8c", calls="22+,A2s+,A2o+,K2s+,K4o+,Q6s+,Q9o+,J8s+,JTo,T8s+,98s", pot=1.5, risk=9.5, call=9) | bb(1) }};
@@ -63,7 +65,7 @@ E contra esse mesmo big blind, sem o ante:
 
 - **Ases.** Mesmo pequeno, o ás é um [blocker](term:blocker): tira combos das mãos que pagam. E A2o ainda tem {{ calc: equity_vs_range(hero="As2c", villain="22+,A2s+,A2o+,K2s+,K4o+,Q6s+,Q9o+,J8s+,JTo,T8s+,98s", board="") | pct(0) }} de equity contra o segundo range acima.
 - **Pares.** São os que melhor aguentam ser pagos por duas cartas altas.
-- **Cartas altas e mãos suited conectadas.** Contra quem paga com ases e pares, 98s tem {{ calc: equity_vs_range(hero="9h8h", villain="22+,A2s+,A2o+,K8s+,K9o+,QTs+,QJo,JTs", board="") | pct(0) }}, mais que os {{ calc: equity_vs_range(hero="Kh8c", villain="22+,A2s+,A2o+,K8s+,K9o+,QTs+,QJo,JTs", board="") | pct(0) }} de K8o.
+- **Cartas altas e mãos suited conectadas.** Contra o primeiro range acima, 98s tem {{ calc: equity_vs_range(hero="9h8h", villain="22+,A2s+,A2o+,K8s+,K9o+,QTs+,QJo,JTs", board="") | pct(0) }}, mais que os {{ calc: equity_vs_range(hero="Kh8c", villain="22+,A2s+,A2o+,K8s+,K9o+,QTs+,QJo,JTs", board="") | pct(0) }} de K8o.
 
 ## Quanta gente falta falar
 
@@ -77,7 +79,7 @@ Por isso, no começo da mesa o push pede uma mão que aguente ser paga. No botã
 
 ## Do outro lado: pagar
 
-Pagar não tem fold equity: só conta a equity contra o range dele. No big blind, com ante, contra o all-in do small blind, as [pot odds](term:pot-odds) pedem:
+Pagar não tem fold equity: só conta a equity contra o range dele. No big blind, com ante, contra o all-in do small blind, as [pot odds](term:pot-odds) dependem do stack dele:
 
 - **10 bb:** {{ calc: pot_odds(pot=3, bet=9) | pct(0) }};
 - **5 bb:** {{ calc: pot_odds(pot=3, bet=4) | pct(0) }}.
@@ -90,7 +92,7 @@ Com 4 bb no small blind, o seu all-in já não assusta: o big blind paga mais 3 
 
 ## E o ICM?
 
-As contas desta lição são em fichas. Perto dos prêmios, o [ICM](term:icm) encarece o call mais do que o push. A próxima lição mostra quanto.
+As contas desta lição são em fichas. Perto dos prêmios, o [ICM](term:icm) encarece o call mais do que o push. A próxima lição mostra o preço do call.
 
 ## No Taful
 

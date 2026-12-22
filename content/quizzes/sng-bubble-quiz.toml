@@ -18,7 +18,7 @@ prompt = { en-US = "Bubble, four left: 6,000, 3,500, 3,000 and 1,000 chips. Who 
 choices = [
     { en-US = "The 3,500 stack", pt-BR = "O stack de 3.500" },
     { en-US = "The 1,000 stack", pt-BR = "O stack de 1.000" },
-    { en-US = "Both the same", pt-BR = "Os dois igual" },
+    { en-US = "Both the same", pt-BR = "Igual para os dois" },
 ]
 answer = 0
 explanation = { en-US = "They bust with a big share of the prizes almost locked up, while the short stack had little to lose.", pt-BR = "Ele sai quando já tinha boa parte dos prêmios quase garantida; o curto tinha pouco a perder." }
