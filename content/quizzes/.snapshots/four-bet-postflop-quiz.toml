@@ -1,0 +1,10 @@
+# Rendered placeholder values, pinned (spec §12.3). Regenerate with
+# `cargo run -p taful-content-check -- --bless`; review the diff.
+
+[en-US]
+"calc: geometric_bet(pot=42.5, stack=79, streets=3) | pct(0)" = "34%"
+"calc: pot_odds(pot=90.5, bet=55) | pct(1)" = "27.4%"
+
+[pt-BR]
+"calc: geometric_bet(pot=42.5, stack=79, streets=3) | pct(0)" = "34%"
+"calc: pot_odds(pot=90.5, bet=55) | pct(1)" = "27,4%"

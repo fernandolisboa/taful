@@ -1,0 +1,60 @@
+id = "hard-rivers-quiz"
+version = 1
+lesson = "hard-rivers"
+pass = 0.75
+
+[[questions]]
+id = "all-in-price"
+kind = "numeric"
+prompt = { en-US = "27.42 bb in the pot, and the opponent goes all-in for 86.54 bb. What equity do you need to call (%)?", pt-BR = "27,42 bb no pote, e o adversário vai all-in de 86,54 bb. De quanta equity você precisa para pagar (%)?" }
+answer = "{{ calc: pot_odds(pot=27.42, bet=86.54) | pct(1) }}"
+tolerance = 2.0
+explanation = { en-US = "86.54 / (27.42 + 2 × 86.54).", pt-BR = "86,54 / (27,42 + 2 × 86,54)." }
+
+[[questions]]
+id = "thin"
+kind = "choice"
+prompt = { en-US = "When is a thin value bet good?", pt-BR = "Quando uma aposta de valor fino é boa?" }
+choices = [
+    { en-US = "When your hand beats most of the hands that call that size", pt-BR = "Quando a sua mão ganha da maioria das mãos que pagam aquele tamanho" },
+    { en-US = "When your hand is probably the best one", pt-BR = "Quando a sua mão provavelmente é a melhor" },
+    { en-US = "When only better hands call", pt-BR = "Quando só mãos melhores pagam" },
+]
+answer = 0
+explanation = { en-US = "Being ahead of the whole range is not enough: what counts is the part of it that calls.", pt-BR = "Estar na frente do range inteiro não basta: conta a parte dele que paga." }
+
+[[questions]]
+id = "bluff-card"
+kind = "choice"
+prompt = { en-US = "On Q-8-2-5-3 you want to bluff all-in. Which hand without a pair is best?", pt-BR = "Em Q-8-2-5-3 você quer blefar all-in. Que mão sem par é a melhor?" }
+choices = [
+    { en-US = "K7", pt-BR = "K7" },
+    { en-US = "J9", pt-BR = "J9" },
+    { en-US = "K4", pt-BR = "K4" },
+]
+answer = 2
+explanation = { en-US = "The four blocks A4 and 64, the straights that always call.", pt-BR = "O quatro bloqueia A4 e 64, as sequências que sempre pagam." }
+
+[[questions]]
+id = "pair-vs-card"
+kind = "choice"
+prompt = { en-US = "Facing a polarized all-in, second pair can be a better call than top pair. Why?", pt-BR = "Contra um all-in polarizado, o segundo par pode ser um call melhor que top pair. Por quê?" }
+choices = [
+    { en-US = "Second pair improves more often", pt-BR = "O segundo par melhora mais vezes" },
+    { en-US = "Both only beat bluffs, and its cards remove more value", pt-BR = "Os dois só ganham dos blefes, e as cartas dele tiram mais valor" },
+    { en-US = "Top pair always folds on the river", pt-BR = "Top pair sempre folda no river" },
+]
+answer = 1
+explanation = { en-US = "When both are bluff-catchers, the strength of the pair adds almost nothing. The cards you hold decide.", pt-BR = "Quando os dois são bluff-catchers, a força do par não acrescenta quase nada. As suas cartas decidem." }
+
+[[questions]]
+id = "no-bluffs"
+kind = "choice"
+prompt = { en-US = "You have the perfect blocker, but this opponent never goes all-in without a huge hand. What do you do?", pt-BR = "Você tem o blocker perfeito, mas este adversário nunca vai all-in sem uma mão enorme. O que fazer?" }
+choices = [
+    { en-US = "Fold", pt-BR = "Foldar" },
+    { en-US = "Call: the blocker decides", pt-BR = "Pagar: o blocker decide" },
+    { en-US = "Call half of the time", pt-BR = "Pagar metade das vezes" },
+]
+answer = 0
+explanation = { en-US = "Removing some value does not help when there are no bluffs to beat.", pt-BR = "Tirar um pouco do valor não ajuda quando não há blefes para vencer." }

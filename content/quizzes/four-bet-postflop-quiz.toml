@@ -1,0 +1,56 @@
+id = "four-bet-postflop-quiz"
+version = 1
+lesson = "four-bet-postflop"
+pass = 0.75
+
+[[questions]]
+id = "five-bet"
+kind = "choice"
+prompt = { en-US = "At 100 bb, why does a 5-bet to 45 bb make little sense?", pt-BR = "Com 100 bb, por que um 5-bet para 45 bb faz pouco sentido?" }
+choices = [
+    { en-US = "The rules do not allow it", pt-BR = "As regras não permitem" },
+    { en-US = "After it you can no longer fold to the all-in", pt-BR = "Depois dele você não consegue mais foldar para o all-in" },
+    { en-US = "It always makes the opponent fold", pt-BR = "Ele sempre faz o adversário foldar" },
+]
+answer = 1
+explanation = { en-US = "With 45 bb in, the price to call the rest is so good that almost any hand has to pay.", pt-BR = "Com 45 bb no pote, o preço para pagar o resto é tão bom que quase toda mão precisa pagar." }
+
+[[questions]]
+id = "price"
+kind = "numeric"
+prompt = { en-US = "You 5-bet to 45 bb and the opponent goes all-in. Calling costs 55 bb and the final pot will be 200.5 bb. What equity do you need (%)?", pt-BR = "Você deu 5-bet para 45 bb e o adversário foi all-in. Pagar custa 55 bb e o pote final será de 200,5 bb. De quanta equity você precisa (%)?" }
+answer = "{{ calc: pot_odds(pot=90.5, bet=55) | pct(1) }}"
+tolerance = 2.0
+explanation = { en-US = "55 / 200.5.", pt-BR = "55 / 200,5." }
+
+[[questions]]
+id = "capped"
+kind = "choice"
+prompt = { en-US = "The big blind calls a 4-bet at 100 bb. Which hands are usually missing from their range?", pt-BR = "O big blind paga um 4-bet com 100 bb. Que mãos costumam faltar no range dele?" }
+choices = [
+    { en-US = "AA, KK and AK", pt-BR = "AA, KK e AK" },
+    { en-US = "Pairs from 55 to 99", pt-BR = "Pares de 55 a 99" },
+    { en-US = "AQ and KQs", pt-BR = "AQ e KQs" },
+]
+answer = 0
+explanation = { en-US = "Those hands go all-in before the flop. That is why ace-high and king-high flops belong to the 4-bettor.", pt-BR = "Essas mãos vão all-in antes do flop. Por isso os flops de ás e de rei são de quem deu 4-bet." }
+
+[[questions]]
+id = "low-flop"
+kind = "choice"
+prompt = { en-US = "In a 4-bet pot, the flop is 9-7-4. Who has more sets?", pt-BR = "Num pote de 4-bet, o flop é 9-7-4. Quem tem mais trincas?" }
+choices = [
+    { en-US = "The player who 4-bet", pt-BR = "Quem deu 4-bet" },
+    { en-US = "Both the same", pt-BR = "Os dois igual" },
+    { en-US = "The player who called", pt-BR = "Quem pagou" },
+]
+answer = 2
+explanation = { en-US = "The caller has 99, 77 and 44. The 4-bettor has the best overpairs, AA and KK.", pt-BR = "Quem pagou tem 99, 77 e 44. Quem deu 4-bet tem os melhores overpairs, AA e KK." }
+
+[[questions]]
+id = "geometric"
+kind = "numeric"
+prompt = { en-US = "42.5 bb in the pot, 79 bb behind, three streets left. What is the geometric size (in % of the pot)?", pt-BR = "42,5 bb no pote, 79 bb atrás, três rodadas pela frente. Qual é o tamanho geométrico (em % do pote)?" }
+answer = "{{ calc: geometric_bet(pot=42.5, stack=79, streets=3) | pct(0) }}"
+tolerance = 5
+explanation = { en-US = "About a third of the pot on each street already puts the stack in.", pt-BR = "Cerca de um terço do pote em cada rodada já coloca o stack inteiro." }

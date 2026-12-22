@@ -391,7 +391,7 @@ mod tests {
             found(&en, "check-raise and check-raise"),
             vec![("check-raise", "check-raise")]
         );
-        assert!(found(&en, "a 5-bet, a re-raise, pot-limit").is_empty());
+        assert!(found(&en, "a 6-bet, a re-raise, pot-limit").is_empty());
         assert!(found(&en, "Your turn. Pass your turn.").is_empty());
         let pt = glossary(Locale::PtBr);
         assert_eq!(

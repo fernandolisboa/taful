@@ -1,0 +1,36 @@
+# Rendered placeholder values, pinned (spec §12.3). Regenerate with
+# `cargo run -p taful-content-check -- --bless`; review the diff.
+
+[en-US]
+"calc: alpha(pot=1.5, bet=1.5) | pct(0)" = "50%"
+"calc: alpha(pot=1.5, bet=2) | pct(0)" = "57%"
+'calc: equity_vs_range(hero="As5d", villain="22+,A2s+,K2s+,Q2s+,J4s+,T6s+,96s+,85s+,75s+,64s+,53s+,A2o+,K2o+,Q5o+,J7o+,T7o+,97o+,87o", board="Kc8d3h") | pct(0)' = "39%"
+'calc: equity_vs_range(hero="As5d", villain="66+,A8s+,A5s-A4s,KTs+,QTs+,JTs,T9s,AJo+,KQo", board="Kc8d3h") | pct(0)' = "21%"
+'calc: equity_vs_range(hero="Ks4d", villain="22+,A2s+,K2s+,Q2s+,J4s+,T6s+,96s+,85s+,75s+,64s+,53s+,A2o+,K2o+,Q5o+,J7o+,T7o+,97o+,87o", board="Kc8d3h") | pct(0)' = "79%"
+'calc: equity_vs_range(hero="Ks4d", villain="66+,A8s+,A5s-A4s,KTs+,QTs+,JTs,T9s,AJo+,KQo", board="Kc8d3h") | pct(0)' = "71%"
+'calc: equity_vs_range(hero="Ts8s", villain="22+,A2s+,K2s+,Q2s+,J4s+,T6s+,96s+,85s+,75s+,64s+,53s+,A2o+,K2o+,Q5o+,J7o+,T7o+,97o+,87o", board="Kc8d3h") | pct(0)' = "63%"
+'calc: equity_vs_range(hero="Ts8s", villain="66+,A8s+,A5s-A4s,KTs+,QTs+,JTs,T9s,AJo+,KQo", board="Kc8d3h") | pct(0)' = "50%"
+"calc: flop_hit(outs=6) | pct(0)" = "32%"
+"calc: mdf(pot=3, bet=1) | pct(0)" = "75%"
+"calc: miss_all(chance=0.33333333, tries=3) | pct(0)" = "30%"
+"calc: miss_all(chance=0.5, tries=3) | pct(1)" = "12.5%"
+"calc: miss_all(chance=0.5, tries=4) | pct(0)" = "6%"
+"calc: pot_odds(pot=2, bet=1) | pct(0)" = "25%"
+"calc: pot_odds(pot=2, bet=1.5) | pct(0)" = "30%"
+
+[pt-BR]
+"calc: alpha(pot=1.5, bet=1.5) | pct(0)" = "50%"
+"calc: alpha(pot=1.5, bet=2) | pct(0)" = "57%"
+'calc: equity_vs_range(hero="As5d", villain="22+,A2s+,K2s+,Q2s+,J4s+,T6s+,96s+,85s+,75s+,64s+,53s+,A2o+,K2o+,Q5o+,J7o+,T7o+,97o+,87o", board="Kc8d3h") | pct(0)' = "39%"
+'calc: equity_vs_range(hero="As5d", villain="66+,A8s+,A5s-A4s,KTs+,QTs+,JTs,T9s,AJo+,KQo", board="Kc8d3h") | pct(0)' = "21%"
+'calc: equity_vs_range(hero="Ks4d", villain="22+,A2s+,K2s+,Q2s+,J4s+,T6s+,96s+,85s+,75s+,64s+,53s+,A2o+,K2o+,Q5o+,J7o+,T7o+,97o+,87o", board="Kc8d3h") | pct(0)' = "79%"
+'calc: equity_vs_range(hero="Ks4d", villain="66+,A8s+,A5s-A4s,KTs+,QTs+,JTs,T9s,AJo+,KQo", board="Kc8d3h") | pct(0)' = "71%"
+'calc: equity_vs_range(hero="Ts8s", villain="22+,A2s+,K2s+,Q2s+,J4s+,T6s+,96s+,85s+,75s+,64s+,53s+,A2o+,K2o+,Q5o+,J7o+,T7o+,97o+,87o", board="Kc8d3h") | pct(0)' = "63%"
+'calc: equity_vs_range(hero="Ts8s", villain="66+,A8s+,A5s-A4s,KTs+,QTs+,JTs,T9s,AJo+,KQo", board="Kc8d3h") | pct(0)' = "50%"
+"calc: flop_hit(outs=6) | pct(0)" = "32%"
+"calc: mdf(pot=3, bet=1) | pct(0)" = "75%"
+"calc: miss_all(chance=0.33333333, tries=3) | pct(0)" = "30%"
+"calc: miss_all(chance=0.5, tries=3) | pct(1)" = "12,5%"
+"calc: miss_all(chance=0.5, tries=4) | pct(0)" = "6%"
+"calc: pot_odds(pot=2, bet=1) | pct(0)" = "25%"
+"calc: pot_odds(pot=2, bet=1.5) | pct(0)" = "30%"
