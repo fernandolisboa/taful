@@ -1,0 +1,24 @@
+# Rendered placeholder values, pinned (spec §12.3). Regenerate with
+# `cargo run -p taful-content-check -- --bless`; review the diff.
+
+[en-US]
+"calc: add(a=4, b=0.6) | bb(1)" = "4.6 bb"
+"calc: add(a=6, b=-2) | bb(0)" = "4 bb"
+"calc: add(a=6, b=-2) | bb(1)" = "4.0 bb"
+"calc: add(a=6, b=0.4) | bb(1)" = "6.4 bb"
+"calc: div(a=6, b=0.9) | bb(1)" = "6.7 bb"
+"calc: mul(a=0.1, b=-20) | bb(1)" = "-2.0 bb"
+"calc: mul(a=0.3, b=4) | bb(1)" = "1.2 bb"
+"calc: mul(a=0.6, b=8) | bb(1)" = "4.8 bb"
+"calc: mul(a=0.9, b=6.6667) | bb(0)" = "6 bb"
+
+[pt-BR]
+"calc: add(a=4, b=0.6) | bb(1)" = "4,6 bb"
+"calc: add(a=6, b=-2) | bb(0)" = "4 bb"
+"calc: add(a=6, b=-2) | bb(1)" = "4,0 bb"
+"calc: add(a=6, b=0.4) | bb(1)" = "6,4 bb"
+"calc: div(a=6, b=0.9) | bb(1)" = "6,7 bb"
+"calc: mul(a=0.1, b=-20) | bb(1)" = "-2,0 bb"
+"calc: mul(a=0.3, b=4) | bb(1)" = "1,2 bb"
+"calc: mul(a=0.6, b=8) | bb(1)" = "4,8 bb"
+"calc: mul(a=0.9, b=6.6667) | bb(0)" = "6 bb"

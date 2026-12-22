@@ -15,4 +15,7 @@ pool = [
     "exploiting-profiles-quiz/nit-bet", "exploiting-profiles-quiz/maniac", "exploiting-profiles-quiz/station-value", "exploiting-profiles-quiz/tag", "exploiting-profiles-quiz/label",
     "finding-leaks-quiz/total", "finding-leaks-quiz/order", "finding-leaks-quiz/ungraded", "finding-leaks-quiz/on-purpose", "finding-leaks-quiz/import-size",
     "study-routine-quiz/first", "study-routine-quiz/minutes", "study-routine-quiz/theme", "study-routine-quiz/measure", "study-routine-quiz/bad-session",
+    "live-play-quiz/straddle", "live-play-quiz/limpers", "live-play-quiz/crowd-bluff", "live-play-quiz/trust", "live-play-quiz/one-chip", "live-play-quiz/log",
+    "mental-game-quiz/c-game", "mental-game-quiz/cost", "mental-game-quiz/when", "mental-game-quiz/stop-loss", "mental-game-quiz/euphoria",
+    "playing-for-a-living-quiz/drain", "playing-for-a-living-quiz/zero", "playing-for-a-living-quiz/reserve", "playing-for-a-living-quiz/hourly", "playing-for-a-living-quiz/table", "playing-for-a-living-quiz/guarantee",
 ]
