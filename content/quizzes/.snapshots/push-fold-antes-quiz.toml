@@ -1,0 +1,10 @@
+# Rendered placeholder values, pinned (spec §12.3). Regenerate with
+# `cargo run -p taful-content-check -- --bless`; review the diff.
+
+[en-US]
+"calc: alpha(pot=2.5, bet=9.5) | pct(0)" = "79%"
+"calc: pot_odds(pot=3, bet=9) | pct(0)" = "43%"
+
+[pt-BR]
+"calc: alpha(pot=2.5, bet=9.5) | pct(0)" = "79%"
+"calc: pot_odds(pot=3, bet=9) | pct(0)" = "43%"

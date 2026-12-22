@@ -1,0 +1,44 @@
+id = "push-fold-antes-quiz"
+version = 1
+lesson = "push-fold-antes"
+pass = 0.75
+
+[[questions]]
+id = "ante"
+kind = "numeric"
+prompt = { en-US = "Small blind, 10 bb, ante of 1 bb: 2.5 bb in the middle and you risk 9.5 bb. If you never won when called, how often would the big blind have to fold (%)?", pt-BR = "Small blind, 10 bb, ante de 1 bb: há 2,5 bb no meio e você arrisca 9,5 bb. Se você nunca ganhasse quando é pago, quantas vezes o big blind precisaria foldar (%)?" }
+answer = '{{ calc: alpha(pot=2.5, bet=9.5) | pct(0) }}'
+tolerance = 1.5
+explanation = { en-US = "9.5 / (2.5 + 9.5). Without the ante it would be more.", pt-BR = "9,5 / (2,5 + 9,5). Sem o ante, seria mais." }
+
+[[questions]]
+id = "position"
+kind = "choice"
+prompt = { en-US = "You have 8 bb and everyone before you folded. Where can you push with the most hands?", pt-BR = "Você tem 8 bb e todos antes de você foldaram. Onde dá para empurrar com mais mãos?" }
+choices = [
+    { en-US = "UTG", pt-BR = "No UTG" },
+    { en-US = "In the small blind", pt-BR = "No small blind" },
+    { en-US = "The same everywhere", pt-BR = "Igual em todos os lugares" },
+]
+answer = 1
+explanation = { en-US = "Only one player is left who can wake up with a hand.", pt-BR = "Só falta um jogador que pode ter uma mão boa." }
+
+[[questions]]
+id = "answer"
+kind = "choice"
+prompt = { en-US = "You push 72o from the small blind and it makes a profit. Why?", pt-BR = "Você empurra 72o do small blind e isso dá lucro. Por quê?" }
+choices = [
+    { en-US = "Because the big blind folds often enough", pt-BR = "Porque o big blind folda o bastante" },
+    { en-US = "Because 72o has good equity when called", pt-BR = "Porque 72o tem boa equity quando é pago" },
+    { en-US = "Because with 10 bb any push is right", pt-BR = "Porque com 10 bb qualquer push é certo" },
+]
+answer = 0
+explanation = { en-US = "If the big blind called often enough, the same push would lose. The math depends on who calls.", pt-BR = "Se o big blind pagasse com mãos o bastante, o mesmo push perderia. A conta depende de quem paga." }
+
+[[questions]]
+id = "call"
+kind = "numeric"
+prompt = { en-US = "Big blind with an ante. The small blind goes all-in for 10 bb: you call 9 bb for a final pot of 21 bb. What equity do you need, in chips (%)?", pt-BR = "Big blind, com ante. O small blind vai all-in por 10 bb: você paga 9 bb por um pote final de 21 bb. De quanta equity você precisa, em fichas (%)?" }
+answer = '{{ calc: pot_odds(pot=3, bet=9) | pct(0) }}'
+tolerance = 1.5
+explanation = { en-US = "9 / 21.", pt-BR = "9 / 21." }

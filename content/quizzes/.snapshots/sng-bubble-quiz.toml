@@ -1,0 +1,8 @@
+# Rendered placeholder values, pinned (spec §12.3). Regenerate with
+# `cargo run -p taful-content-check -- --bless`; review the diff.
+
+[en-US]
+"calc: div(a=2, b=3) | pct(0)" = "67%"
+
+[pt-BR]
+"calc: div(a=2, b=3) | pct(0)" = "67%"

@@ -91,7 +91,11 @@ lessons = [
     { id = "short-stacks", level = "avancado", theme = "formats", practice = "none" },
     { id = "full-ring", level = "avancado", theme = "formats", practice = "none" },
     { id = "heads-up-101", level = "avancado", theme = "formats", practice = "none" },
+    { id = "icm-101", level = "avancado", theme = "formats", practice = "none" },
+    { id = "push-fold-antes", level = "avancado", theme = "formats", practice = "none" },
+    { id = "sng-bubble", level = "avancado", theme = "formats", practice = "none" },
     { id = "rake-101", level = "avancado", theme = "formats", practice = "none" },
     # Study and mind.
     { id = "reading-the-solver", level = "avancado", theme = "mind", practice = "postflop" },
+    { id = "variance-downswings", level = "avancado", theme = "mind" },
 ]

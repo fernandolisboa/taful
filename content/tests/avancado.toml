@@ -22,5 +22,9 @@ pool = [
     "short-stacks-quiz/spr", "short-stacks-quiz/loses", "short-stacks-quiz/call-off", "short-stacks-quiz/jam-hand",
     "full-ring-quiz/lojack", "full-ring-quiz/utg-range", "full-ring-quiz/blinds", "full-ring-quiz/kjo",
     "heads-up-101-quiz/order", "heads-up-101-quiz/steal", "heads-up-101-quiz/ace-high", "heads-up-101-quiz/chart",
+    "icm-101-quiz/double", "icm-101-quiz/first", "icm-101-quiz/watching", "icm-101-quiz/heads-up",
+    "push-fold-antes-quiz/ante", "push-fold-antes-quiz/position", "push-fold-antes-quiz/answer", "push-fold-antes-quiz/call",
+    "sng-bubble-quiz/factor-2", "sng-bubble-quiz/who", "sng-bubble-quiz/leader", "sng-bubble-quiz/burst",
     "rake-101-quiz/amount", "rake-101-quiz/price", "rake-101-quiz/first-out", "rake-101-quiz/taful",
+    "variance-downswings-quiz/four-times", "variance-downswings-quiz/no-prize", "variance-downswings-quiz/small-edge", "variance-downswings-quiz/check",
 ]
