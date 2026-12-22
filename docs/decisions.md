@@ -881,6 +881,12 @@ Avançado and Pró are the two levels above the current 46 lessons (D23). The ap
 - When a format's mode ships, its lessons gain table practice (`practice` in the catalog) without being rewritten.
 - **Avançado is broad, Pró is deep.** Avançado = advanced 6-max cash plus the foundation of every other format (ICM, push/fold, heads-up, full ring, deep stacks). Pró = mastery of each (final tables, exploits, node locking, a study routine).
 
+### Avançado syllabus (approved 2026-12-22)
+18 lessons, in Jornada order:
+- Advanced 6-max cash: polarized and linear ranges; overbets; blockers; planning three streets; 3-bet pots after the flop; delayed c-bet and probe; protecting the checking range; geometric sizing.
+- Foundation of the other formats: deep stacks (150bb+); short stacks (40bb or less); full ring vs 6-max; heads-up basics; what ICM is (tournaments); push/fold and antes; SNG bubble and bubble factor; how rake changes decisions.
+- Study and mind: reading the solver (Taful's library); variance and downswings.
+
 ### Why
 The author: "quero o mais completo". Theory does not depend on the table; holding it back until each mode exists would leave the top levels thin for months. Basic ICM or basic heads-up is no harder than an overbet; putting every other format in Pró would make the step up from Intermediário too steep.
 
