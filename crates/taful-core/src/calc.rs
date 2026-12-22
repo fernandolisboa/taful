@@ -253,6 +253,13 @@ pub fn downswing_chance(winrate: f64, sd: f64, depth: f64) -> f64 {
     (-2.0 * winrate * depth / (sd * sd)).exp()
 }
 
+/// Bankroll that keeps the chance of ever losing it all at `risk` (0–1), for
+/// a winning player who never moves down: [`downswing_chance`] solved for
+/// `depth`, in the unit of `winrate` and `sd` (big blinds or money).
+pub fn bankroll_needed(winrate: f64, sd: f64, risk: f64) -> f64 {
+    -risk.ln() * sd * sd / (2.0 * winrate)
+}
+
 /// Hands, on average, until the first fall of `depth` from the best result so
 /// far, for a winning player: `(eᵏ − 1 − k) · sd² / (2 · winrate²)` blocks of
 /// 100 hands with `k = 2 · winrate · depth / sd²`, the model of
@@ -986,6 +993,9 @@ mod tests {
         assert!((downswing_chance(5.0, 100.0, 1_000.0) - (-1.0f64).exp()).abs() < 1e-12);
         assert_eq!(downswing_chance(5.0, 100.0, 0.0), 1.0);
         assert_eq!(downswing_chance(-1.0, 100.0, 1_000.0), 1.0);
+        // The way back: a risk of 1/e needs those same 1,000.
+        assert!((bankroll_needed(5.0, 100.0, (-1.0f64).exp()) - 1_000.0).abs() < 1e-9);
+        assert_eq!(bankroll_needed(5.0, 100.0, 1.0), 0.0);
         // k = 1: (e − 2) × 100² / (2 × 5²) = 200 (e − 2) blocks of 100.
         let first = 20_000.0 * (std::f64::consts::E - 2.0);
         assert!((downswing_hands(5.0, 100.0, 1_000.0) - first).abs() < 1e-6);

@@ -19,4 +19,7 @@ pool = [
     "very-deep-stacks-quiz/four-bet-spr", "very-deep-stacks-quiz/five-bet", "very-deep-stacks-quiz/raise-early", "very-deep-stacks-quiz/overpair", "very-deep-stacks-quiz/cooler",
     "hard-rivers-quiz/all-in-price", "hard-rivers-quiz/thin", "hard-rivers-quiz/bluff-card", "hard-rivers-quiz/pair-vs-card", "hard-rivers-quiz/no-bluffs",
     "heads-up-advanced-quiz/min-raise", "heads-up-advanced-quiz/defense", "heads-up-advanced-quiz/three-streets", "heads-up-advanced-quiz/adjust", "heads-up-advanced-quiz/second-pair",
+    "live-play-quiz/straddle", "live-play-quiz/limpers", "live-play-quiz/crowd-bluff", "live-play-quiz/trust", "live-play-quiz/one-chip", "live-play-quiz/log",
+    "mental-game-quiz/c-game", "mental-game-quiz/cost", "mental-game-quiz/when", "mental-game-quiz/stop-loss", "mental-game-quiz/euphoria",
+    "playing-for-a-living-quiz/drain", "playing-for-a-living-quiz/zero", "playing-for-a-living-quiz/reserve", "playing-for-a-living-quiz/hourly", "playing-for-a-living-quiz/table", "playing-for-a-living-quiz/guarantee",
 ]

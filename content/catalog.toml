@@ -111,4 +111,9 @@ lessons = [
     { id = "very-deep-stacks", level = "pro", theme = "formats", practice = "none" },
     { id = "hard-rivers", level = "pro", theme = "postflop" },
     { id = "heads-up-advanced", level = "pro", theme = "formats", practice = "none" },
+    # Live tables: deep, nine-handed and full of limps, none of which the table plays.
+    { id = "live-play", level = "pro", theme = "formats", practice = "none" },
+    # Mind and career.
+    { id = "mental-game", level = "pro", theme = "mind" },
+    { id = "playing-for-a-living", level = "pro", theme = "mind" },
 ]

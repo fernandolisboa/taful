@@ -944,3 +944,9 @@ The author: "quero o mais completo". Theory does not depend on the table; holdin
 - The 4-bet lesson takes both ranges from Taful's own preflop chart (button 4-bet against the big blind): the caller has no AA or KK and almost no AK, because the chart goes all-in with them. Equities use those ranges as authored inputs, so they do not follow a rebuilt chart.
 - The hard-rivers lesson plays one board (Q-8-2-5-3) four times, from both seats. Its point is a pair of hands the reference splits against intuition: facing an all-in of three times the pot, Q6 folds and 84 calls.
 - 3-bet, 4-bet and 5-bet sizes at 200 bb are stated as examples for the math, not as solver output.
+
+### As built (2026-12-22, #133: live play, mental game, playing for a living)
+- Lessons: `live-play` (theme "formats", no practice: live tables are nine-handed, deeper and full of limps), then `mental-game` and `playing-for-a-living` (theme "mind"), last in the level.
+- The live lesson teaches the live logger and says what it cannot grade. A nine-handed hand folded to the LJ can be logged as six-handed, since the LJ then plays UTG's spot (as the full ring lesson says).
+- The living lesson treats the bills as a drain on the win rate, so the same formulas give the chance of a month that does not cover them and the risk of ruin. It opens by saying that nothing is guaranteed, gives example players and never a statistic, and names when to stop and look for help.
+- New calculation function: `bankroll_needed` (the bankroll that keeps the risk of ruin at a chosen value; works in big blinds or in money).
