@@ -1,0 +1,48 @@
+id = "planning-three-streets-quiz"
+version = 1
+lesson = "planning-three-streets"
+pass = 0.75
+
+[[questions]]
+id = "growth"
+kind = "numeric"
+prompt = { en-US = "The pot is 10 bb. You bet 75% of the pot and are called. How big is the pot now (in bb)?", pt-BR = "O pote tem 10 bb. Você aposta 75% do pote e é pago. De quanto fica o pote (em bb)?" }
+answer = "{{ calc: mul(a=10, b=2.5) | bb(0) }}"
+tolerance = 0.5
+explanation = { en-US = "The bet goes in twice: 10 + 7.5 + 7.5.", pt-BR = "A aposta entra duas vezes: 10 + 7,5 + 7,5." }
+
+[[questions]]
+id = "value-count"
+kind = "choice"
+prompt = { en-US = "\"How many streets of value\" counts…", pt-BR = "\"Quantas rodadas de valor\" conta…" }
+choices = [
+    { en-US = "How strong your hand looks", pt-BR = "Quanto a sua mão parece forte" },
+    { en-US = "How many cards are still to come", pt-BR = "Quantas cartas ainda vêm" },
+    { en-US = "How many bets worse hands still call", pt-BR = "Quantas apostas ainda são pagas por mãos piores" },
+]
+answer = 2
+explanation = { en-US = "Value comes from worse hands calling. The same top pair is worth more streets on a dry board.", pt-BR = "Valor vem de mãos piores pagando. O mesmo top pair vale mais rodadas numa mesa seca." }
+
+[[questions]]
+id = "bluff-turns"
+kind = "choice"
+prompt = { en-US = "Which hand is the better flop bluff?", pt-BR = "Qual mão é o melhor blefe no flop?" }
+choices = [
+    { en-US = "One with many turns it can bet again", pt-BR = "Uma com muitos turns em que dá para apostar de novo" },
+    { en-US = "One that never improves", pt-BR = "Uma que nunca melhora" },
+    { en-US = "A medium pair with showdown value", pt-BR = "Um par médio com valor de showdown" },
+]
+answer = 0
+explanation = { en-US = "A good bluff has a plan for the next card.", pt-BR = "Um bom blefe tem plano para a próxima carta." }
+
+[[questions]]
+id = "give-up"
+kind = "choice"
+prompt = { en-US = "Your draw bet the flop and turn and missed on the river. What decides whether you bet again?", pt-BR = "O seu projeto apostou flop e turn e não fechou no river. O que decide se você aposta de novo?" }
+choices = [
+    { en-US = "How much you already put in", pt-BR = "Quanto você já colocou" },
+    { en-US = "Whether it is a good bluff: which calls and folds it blocks", pt-BR = "Se é um bom blefe: que calls e que folds ela bloqueia" },
+    { en-US = "Nothing: after two barrels you always fire the third", pt-BR = "Nada: depois de dois barris o terceiro é obrigatório" },
+]
+answer = 1
+explanation = { en-US = "Money in the pot is no longer yours. The river is a new decision with the hand you have.", pt-BR = "O dinheiro do pote não é mais seu. O river é uma decisão nova com a mão que você tem." }

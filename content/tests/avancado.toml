@@ -1,0 +1,16 @@
+# Level test of Avançado (D24): optional in every study mode. Passing it
+# opens the next level in the Prova mode; it never marks lessons done (D25).
+# Each attempt draws `draw` questions spread over the level's lessons (one
+# per lesson, in a random order, before a second from any). Format:
+# crates/taful-content/src/level_test.rs.
+
+level = "avancado"
+version = 1
+pass = 0.8
+draw = 10
+pool = [
+    "polarized-linear-ranges-quiz/shape", "polarized-linear-ranges-quiz/medium", "polarized-linear-ranges-quiz/bluff-share", "polarized-linear-ranges-quiz/facing", "polarized-linear-ranges-quiz/small-often",
+    "overbets-quiz/alpha", "overbets-quiz/when", "overbets-quiz/nuts", "overbets-quiz/defend", "overbets-quiz/station",
+    "blockers-quiz/ak-count", "blockers-quiz/bluff-pick", "blockers-quiz/catch-pick", "blockers-quiz/street",
+    "planning-three-streets-quiz/growth", "planning-three-streets-quiz/value-count", "planning-three-streets-quiz/bluff-turns", "planning-three-streets-quiz/give-up",
+]

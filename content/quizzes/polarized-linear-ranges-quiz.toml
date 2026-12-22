@@ -1,0 +1,60 @@
+id = "polarized-linear-ranges-quiz"
+version = 1
+lesson = "polarized-linear-ranges"
+pass = 0.75
+
+[[questions]]
+id = "shape"
+kind = "choice"
+prompt = { en-US = "Which betting range is polarized?", pt-BR = "Qual range de aposta é polarizado?" }
+choices = [
+    { en-US = "Every pair and every ace", pt-BR = "Todos os pares e todos os ases" },
+    { en-US = "Two pair or better, plus missed draws", pt-BR = "Dois pares ou melhor, mais projetos que não fecharam" },
+    { en-US = "The best 40% of hands, from the top down", pt-BR = "Os melhores 40% das mãos, de cima para baixo" },
+]
+answer = 1
+explanation = { en-US = "Very strong hands and bluffs, with the medium hands left in the check. The other two are linear: they include the middle.", pt-BR = "Mãos muito fortes e blefes, com as médias no check. Os outros dois são lineares: incluem o meio." }
+
+[[questions]]
+id = "medium"
+kind = "choice"
+prompt = { en-US = "Why does a medium hand usually not bet big?", pt-BR = "Por que uma mão média normalmente não aposta grande?" }
+choices = [
+    { en-US = "Worse hands fold and better hands call", pt-BR = "As piores foldam e as melhores pagam" },
+    { en-US = "Because it has no equity", pt-BR = "Porque não tem equity" },
+    { en-US = "Because it cannot win at showdown", pt-BR = "Porque não ganha no showdown" },
+]
+answer = 0
+explanation = { en-US = "It has equity and showdown value: that is exactly what the big bet throws away.", pt-BR = "Ela tem equity e valor de showdown: é justamente isso que a aposta grande joga fora." }
+
+[[questions]]
+id = "bluff-share"
+kind = "numeric"
+prompt = { en-US = "On the river you bet 125% of the pot. What share of bluffs in your betting range makes a bluff-catcher break even (in %)?", pt-BR = "No river você aposta 125% do pote. Que parte de blefes no seu range de aposta deixa um bluff-catcher no zero a zero (em %)?" }
+answer = "{{ calc: pot_odds(pot=4, bet=5) | pct(1) }}"
+tolerance = 1.5
+explanation = { en-US = "It equals the caller's pot odds: bet / (pot + 2 × bet) = 1.25 / 3.5.", pt-BR = "É igual às pot odds de quem paga: aposta / (pote + 2 × aposta) = 1,25 / 3,5." }
+
+[[questions]]
+id = "facing"
+kind = "choice"
+prompt = { en-US = "Against a polarized river bet, your top pair and your second pair both beat only bluffs. They are…", pt-BR = "Contra uma aposta polarizada no river, o seu top pair e o seu segundo par só ganham de blefes. Eles são…" }
+choices = [
+    { en-US = "A value hand and a fold", pt-BR = "Uma mão de valor e um fold" },
+    { en-US = "Two raises", pt-BR = "Dois raises" },
+    { en-US = "Two bluff-catchers", pt-BR = "Dois bluff-catchers" },
+]
+answer = 2
+explanation = { en-US = "If neither beats any value bet, the stronger one has no extra strength where it counts. Blockers decide between them.", pt-BR = "Se nenhum ganha de aposta de valor, o mais forte não tem força a mais onde importa. Quem decide entre eles são os blockers." }
+
+[[questions]]
+id = "small-often"
+kind = "choice"
+prompt = { en-US = "Your range is ahead with almost every hand and the opponent still has many weak hands on the flop. The plan is…", pt-BR = "O seu range está na frente com quase todas as mãos e o adversário ainda tem muita mão fraca no flop. O plano é…" }
+choices = [
+    { en-US = "Bet big with few hands", pt-BR = "Apostar grande com poucas mãos" },
+    { en-US = "Bet small and often", pt-BR = "Apostar pequeno e com frequência" },
+    { en-US = "Always check", pt-BR = "Dar sempre check" },
+]
+answer = 1
+explanation = { en-US = "A linear range bets small: many hands gain a little.", pt-BR = "Range linear aposta pequeno: muitas mãos ganham um pouco." }
