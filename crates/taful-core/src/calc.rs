@@ -165,12 +165,23 @@ pub fn icm_call_equity(
     payouts: &[f64],
     player: usize,
 ) -> Result<f64, IcmError> {
-    let table = |s: &[Chips]| (s.len(), s.iter().sum::<Chips>());
-    if table(fold) != table(win) || table(fold) != table(lose) {
-        return Err(IcmError::DifferentTables);
-    }
+    icm_bounty_call_equity(fold, win, lose, payouts, player, 0.0)
+}
+
+/// [`icm_call_equity`] when winning also pays `bounty` in cash, in the same
+/// unit as `payouts`.
+pub fn icm_bounty_call_equity(
+    fold: &[Chips],
+    win: &[Chips],
+    lose: &[Chips],
+    payouts: &[f64],
+    player: usize,
+    bounty: f64,
+) -> Result<f64, IcmError> {
+    same_table(&[fold, win, lose])?;
     let value = |s: &[Chips]| icm_share(s, payouts, player);
     let (fold, win, lose) = (value(fold)?, value(win)?, value(lose)?);
+    let win = win + bounty / payouts.iter().sum::<f64>();
     if win <= fold {
         return Err(IcmError::NothingToWin);
     }
@@ -178,6 +189,73 @@ pub fn icm_call_equity(
         return Err(IcmError::LosingPays);
     }
     Ok((fold - lose) / (win - lose))
+}
+
+/// How often one opponent must fold for `player`'s all-in to be worth as much
+/// as folding, by ICM: 0 when it is worth it even if always called. `equity`
+/// is the player's when called; `fold`, `steal`, `win` and `lose` are
+/// everyone's stacks if the player folds, if the opponent does, and after a
+/// call won and lost. In chips with no equity it is [`alpha`].
+pub fn icm_push_folds(
+    equity: f64,
+    [fold, steal, win, lose]: [&[Chips]; 4],
+    payouts: &[f64],
+    player: usize,
+) -> Result<f64, IcmError> {
+    same_table(&[fold, steal, win, lose])?;
+    let value = |s: &[Chips]| icm_share(s, payouts, player);
+    let (fold, steal) = (value(fold)?, value(steal)?);
+    let called = equity * value(win)? + (1.0 - equity) * value(lose)?;
+    if steal <= fold {
+        return Err(IcmError::NothingToWin);
+    }
+    if called >= fold {
+        return Ok(0.0);
+    }
+    Ok((fold - called) / (steal - called))
+}
+
+fn same_table(outcomes: &[&[Chips]]) -> Result<(), IcmError> {
+    let table = |s: &[Chips]| (s.len(), s.iter().sum::<Chips>());
+    if outcomes.iter().all(|s| table(s) == table(outcomes[0])) {
+        Ok(())
+    } else {
+        Err(IcmError::DifferentTables)
+    }
+}
+
+/// What `player` takes in a final-table deal by chips ("chip chop"), as a
+/// share (0–1) of the prizes left: everyone gets the smallest one, and the
+/// rest is split in proportion to the chips. `payouts` has one prize per
+/// player, the smallest last.
+pub fn chip_chop(stacks: &[Chips], payouts: &[f64], player: usize) -> Result<f64, IcmError> {
+    // The checks, and the player's share of the chips.
+    let chips = icm_share(stacks, &[1.0], player)?;
+    icm_share(stacks, payouts, player)?;
+    if payouts.len() != stacks.len() {
+        return Err(IcmError::BadPayouts);
+    }
+    if stacks.contains(&0) {
+        return Err(IcmError::NoChips);
+    }
+    let total: f64 = payouts.iter().sum();
+    let least = payouts.iter().copied().fold(f64::INFINITY, f64::min);
+    Ok((least + chips * (total - least * payouts.len() as f64)) / total)
+}
+
+/// A bounty paid in cash, in chips: `cash` at the price of the buy-in, where
+/// `prize` (the part that goes to the prizes, bounties left out) bought a
+/// starting stack of `stack` chips.
+pub fn bounty_chips(cash: f64, prize: f64, stack: f64) -> f64 {
+    cash / prize * stack
+}
+
+/// Equity needed to call an all-in of `bet` into `pot` (pot before the bet)
+/// when winning also pays a bounty worth `bounty` chips:
+/// `bet / (pot + 2·bet + bounty)`. Only a player who covers the opponent can
+/// win the bounty.
+pub fn bounty_call(pot: f64, bet: f64, bounty: f64) -> f64 {
+    bet / (pot + 2.0 * bet + bounty)
 }
 
 /// Bubble factor of `player` against `villain`: what losing an all-in for the
@@ -895,6 +973,86 @@ mod tests {
         for bad in [&[][..], &[0.0], &[2.0, -1.0], &[f64::NAN]] {
             assert_eq!(icm_share(&s, bad, 0), Err(IcmError::BadPayouts));
         }
+    }
+
+    #[test]
+    fn icm_pushes_by_hand() {
+        // Winner takes all: chips are money. Heads-up in half blinds, 20 each:
+        // the push risks 19 to win the 3 in the middle, so with no equity it
+        // needs alpha = 19/22, and with 1/4: (19 − 10) / (22 − 10).
+        let hu: [&[Chips]; 4] = [&[19, 21], &[22, 18], &[40, 0], &[0, 40]];
+        let folds =
+            |equity, outcomes, payouts: &[f64]| icm_push_folds(equity, outcomes, payouts, 0);
+        assert!((folds(0.0, hu, &[1.0]).unwrap() - alpha(3.0, 19.0)).abs() < 1e-12);
+        assert!((folds(0.25, hu, &[1.0]).unwrap() - 9.0 / 12.0).abs() < 1e-12);
+        // Worth it even when always called.
+        for equity in [0.5, 0.56, 0.8, 1.0] {
+            assert_eq!(folds(equity, hu, &[1.0]), Ok(0.0));
+        }
+
+        // Three players, 4, 4 and 2 chips, two equal seats: a player's value
+        // is the chance of not being last. Folding (3, 5, 2): last with
+        // 0.5 × 2/5 + 0.2 × 5/8. Stealing (5, 3, 2): 0.3 × 2/7 + 0.2 × 3/8.
+        // Called and lost: 0; called and won: a sure seat.
+        let seats = [1.0, 1.0];
+        let three: [&[Chips]; 4] = [&[3, 5, 2], &[5, 3, 2], &[8, 0, 2], &[0, 8, 2]];
+        let fold = 1.0 - (0.5 * 2.0 / 5.0 + 0.2 * 5.0 / 8.0);
+        let steal = 1.0 - (0.3 * 2.0 / 7.0 + 0.2 * 3.0 / 8.0);
+        for equity in [0.0, 0.4] {
+            let want = (fold - equity) / (steal - equity);
+            // Shares are of both seats, so every value above is halved.
+            assert!((folds(equity, three, &seats).unwrap() - want).abs() < 1e-9);
+        }
+
+        let still: [&[Chips]; 4] = [&[20, 20], &[20, 20], &[40, 0], &[0, 40]];
+        assert_eq!(folds(0.0, still, &[1.0]), Err(IcmError::NothingToWin));
+        let lost_chip: [&[Chips]; 4] = [&[19, 21], &[22, 18], &[39, 0], &[0, 40]];
+        assert_eq!(
+            folds(0.0, lost_chip, &[1.0]),
+            Err(IcmError::DifferentTables)
+        );
+    }
+
+    #[test]
+    fn chip_chop_by_hand() {
+        // 50/30/20 with 6, 3 and 1 of 10 chips: 20 each, and the 40 left split
+        // 24/12/4.
+        let s = [6, 3, 1];
+        for (player, want) in [(0, 0.44), (1, 0.32), (2, 0.24)] {
+            let got = chip_chop(&s, &[50.0, 30.0, 20.0], player).unwrap();
+            assert!((got - want).abs() < 1e-12);
+        }
+        // Heads-up it is the ICM value.
+        let (hu, prizes) = ([7, 3], [50.0, 30.0]);
+        let chop = chip_chop(&hu, &prizes, 0).unwrap();
+        assert!((chop - icm_share(&hu, &prizes, 0).unwrap()).abs() < 1e-12);
+        assert_eq!(chip_chop(&s, &[1.0], 0), Err(IcmError::BadPayouts));
+        assert_eq!(chip_chop(&s, &[1.0; 3], 3), Err(IcmError::NoSuchPlayer));
+        assert_eq!(chip_chop(&[6, 4, 0], &[1.0; 3], 0), Err(IcmError::NoChips));
+    }
+
+    #[test]
+    fn bounties_by_hand() {
+        // A 20 buy-in: 10 to the prizes, 10 on your head. Busting a player
+        // who never busted anyone pays 5 in cash; 10 bought 10,000 chips.
+        let chips = bounty_chips(5.0, 10.0, 10_000.0);
+        assert!((chips - 5_000.0).abs() < 1e-9);
+        // 2,000 in the middle, an all-in of 9,000: 9,000 / 20,000 without the
+        // bounty and 9,000 / 25,000 with it.
+        assert!((bounty_call(2_000.0, 9_000.0, 0.0) - 0.45).abs() < 1e-12);
+        assert!((bounty_call(2_000.0, 9_000.0, chips) - 0.36).abs() < 1e-12);
+        assert_eq!(bounty_call(7.0, 5.0, 0.0), pot_odds(7.0, 5.0));
+
+        // Four equal stacks, three equal seats: 3/4 of a seat now, one seat
+        // after winning. A bounty of 1/4 of a seat doubles what a win adds:
+        // 0.75 / 1.25 instead of 0.75.
+        let (fold, win, lose) = ([5; 4], [10, 0, 5, 5], [0, 10, 5, 5]);
+        let call = |b| icm_bounty_call_equity(&fold, &win, &lose, &[1.0; 3], 0, b).unwrap();
+        assert!((call(0.25) - 0.6).abs() < 1e-12);
+        assert!((call(0.0) - 0.75).abs() < 1e-12);
+        // In other units: seats worth 200, a bounty of 50.
+        let money = icm_bounty_call_equity(&fold, &win, &lose, &[200.0; 3], 0, 50.0);
+        assert!((money.unwrap() - 0.6).abs() < 1e-12);
     }
 
     #[test]
