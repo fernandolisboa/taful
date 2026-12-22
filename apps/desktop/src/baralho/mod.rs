@@ -66,6 +66,10 @@ pub const ASSETS: &[(&str, &[u8])] = &[
         include_bytes!("../../assets/baralho/icons/crown.svg"),
     ),
     (
+        "baralho/icons/chip.svg",
+        include_bytes!("../../assets/baralho/icons/chip.svg"),
+    ),
+    (
         "baralho/icons/lock.svg",
         include_bytes!("../../assets/baralho/icons/lock.svg"),
     ),

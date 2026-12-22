@@ -1,0 +1,32 @@
+# Rendered placeholder values, pinned (spec §12.3). Regenerate with
+# `cargo run -p taful-content-check -- --bless`; review the diff.
+
+[en-US]
+"calc: alpha(pot=4, bet=19) | pct(0)" = "83%"
+"calc: alpha(pot=4, bet=2.8) | pct(0)" = "41%"
+"calc: call_ev(equity=0.4, pot=2.5, bet=19) | bb(1)" = "-2.8 bb"
+"calc: div(a=1.736, b=0.1176) | bb(0)" = "15 bb"
+"calc: flop_hit(outs=2) | pct(1)" = "11.8%"
+"calc: mul(a=5.5, b=3.5) | bb(1)" = "19.2 bb"
+"calc: mul(a=5.5, b=7.3125) | bb(1)" = "40.2 bb"
+"calc: pot_odds(pot=5.5, bet=17.5) | pct(0)" = "43%"
+"calc: pot_odds(pot=5.5, bet=7.5) | pct(0)" = "37%"
+"calc: spr(stack=17.5, pot=5.5) | ratio" = "3.2:1"
+"calc: spr(stack=32, pot=16.5) | ratio" = "1.9:1"
+"calc: spr(stack=37.5, pot=5.5) | ratio" = "6.8:1"
+"calc: spr(stack=97.5, pot=5.5) | ratio" = "17.7:1"
+
+[pt-BR]
+"calc: alpha(pot=4, bet=19) | pct(0)" = "83%"
+"calc: alpha(pot=4, bet=2.8) | pct(0)" = "41%"
+"calc: call_ev(equity=0.4, pot=2.5, bet=19) | bb(1)" = "-2,8 bb"
+"calc: div(a=1.736, b=0.1176) | bb(0)" = "15 bb"
+"calc: flop_hit(outs=2) | pct(1)" = "11,8%"
+"calc: mul(a=5.5, b=3.5) | bb(1)" = "19,2 bb"
+"calc: mul(a=5.5, b=7.3125) | bb(1)" = "40,2 bb"
+"calc: pot_odds(pot=5.5, bet=17.5) | pct(0)" = "43%"
+"calc: pot_odds(pot=5.5, bet=7.5) | pct(0)" = "37%"
+"calc: spr(stack=17.5, pot=5.5) | ratio" = "3,2:1"
+"calc: spr(stack=32, pot=16.5) | ratio" = "1,9:1"
+"calc: spr(stack=37.5, pot=5.5) | ratio" = "6,8:1"
+"calc: spr(stack=97.5, pot=5.5) | ratio" = "17,7:1"

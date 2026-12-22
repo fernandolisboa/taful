@@ -370,6 +370,17 @@ impl Args<'_> {
             err(format!("`{k}` must be > 0, got {x}"))
         }
     }
+    /// `rate` (0 up to, not including, 1) and `cap` (≥ 0).
+    fn rake(&self) -> Result<(f64, f64), ExprError> {
+        let (rate, cap) = (self.num("rate"), self.num("cap"));
+        if !(0.0..1.0).contains(&rate) {
+            return err(format!("`rate` must be in 0..1, got {rate}"));
+        }
+        if cap < 0.0 {
+            return err(format!("`cap` must be ≥ 0, got {cap}"));
+        }
+        Ok((rate, cap))
+    }
     fn hand(&self, k: &str) -> Result<Hand, ExprError> {
         self.text(k)
             .parse()
@@ -487,6 +498,50 @@ pub const FUNCTIONS: &[Function] = &[
                 return err("more outs than unseen cards");
             }
             num(calc::hit_probability(o, c, u))
+        },
+    ),
+    f(
+        "flop_hit",
+        &[("outs", Num)],
+        "Exact chance the flop brings at least one of `outs` cards (a pair's set: 2).",
+        |a| {
+            let o = a.count("outs")?;
+            if o > 50 {
+                return err("more outs than unseen cards");
+            }
+            num(calc::flop_hit_probability(o))
+        },
+    ),
+    f(
+        "someone_has",
+        &[("range", Text), ("players", Num)],
+        "Chance that at least one of `players` holds a hand of `range`, each taken on their own.",
+        |a| {
+            let share = a.range("range")?.combos() / 1326.0;
+            num(calc::someone_has(share, a.count("players")?))
+        },
+    ),
+    f(
+        "rake",
+        &[("pot", Num), ("rate", Num), ("cap", Num)],
+        "Rake taken from a final `pot`: `rate` (0–1) of it, at most `cap`.",
+        |a| {
+            let (rate, cap) = a.rake()?;
+            num(calc::rake(a.positive("pot")?, rate, cap))
+        },
+    ),
+    f(
+        "pot_odds_raked",
+        &[("pot", Num), ("bet", Num), ("rate", Num), ("cap", Num)],
+        "Equity needed to call `bet` into `pot` (pot before the bet) when the winner pays rake.",
+        |a| {
+            let (rate, cap) = a.rake()?;
+            num(calc::pot_odds_raked(
+                a.positive("pot")?,
+                a.positive("bet")?,
+                rate,
+                cap,
+            ))
         },
     ),
     f(
@@ -732,6 +787,20 @@ mod tests {
             r("calc: hit_probability(outs=9, cards=2) | pct(1)").unwrap(),
             "35.0%"
         );
+        assert_eq!(r("calc: flop_hit(outs=2) | pct(1)").unwrap(), "11.8%");
+        // 34 of 1,326 hands, eight players: 1 − (1 − 34/1326)^8.
+        assert_eq!(
+            r("calc: someone_has(range=\"QQ+, AKs, AKo\", players=8) | pct(1)").unwrap(),
+            "18.8%"
+        );
+        assert_eq!(
+            r("calc: rake(pot=200, rate=0.05, cap=3) | bb(0)").unwrap(),
+            "3 bb"
+        );
+        assert_eq!(
+            r("calc: pot_odds_raked(pot=10, bet=5, rate=0.05, cap=3) | pct(1)").unwrap(),
+            "26.3%"
+        );
         assert_eq!(
             r("calc: rule_of_2_and_4(outs=15, cards=2) | pct(0)").unwrap(),
             "53%"
@@ -770,6 +839,9 @@ mod tests {
             "calc: hit_probability(outs=9, cards=3)",
             "calc: geometric_bet(pot=10, stack=40, streets=0)",
             "calc: geometric_bet(pot=10, stack=40, streets=4)",
+            "calc: flop_hit(outs=51)",
+            "calc: rake(pot=20, rate=5, cap=3)",
+            "calc: rake(pot=20, rate=0.05, cap=-1)",
             "calc: outs(hero=\"AhAh\", villain=\"KsKc\", board=\"Kh7h2d\")",
             "calc: cards(c=\"Zz\")",
             "spot: srp.freq(\"BTN\", \"bet33\")",

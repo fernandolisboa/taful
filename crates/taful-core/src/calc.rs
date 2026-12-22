@@ -57,6 +57,34 @@ pub fn hit_probability(outs: u32, cards_to_come: u32, unseen: u32) -> f64 {
     }
 }
 
+/// Chance that a flop brings at least one of `outs` cards, seen from two hole
+/// cards (three cards out of the 50 unseen): a pair's set, 2 outs; a pair or
+/// better for an unpaired hand, 6 outs.
+pub fn flop_hit_probability(outs: u32) -> f64 {
+    let miss = |i: u32| f64::from(50u32.saturating_sub(outs + i)) / f64::from(50 - i);
+    1.0 - miss(0) * miss(1) * miss(2)
+}
+
+/// Chance that at least one of `players` holds a hand of a range that is
+/// `share` (0–1) of all hands. Each player is taken on their own: the cards
+/// the others hold are ignored, which is off by a fraction of a point for
+/// the strong ranges this is used with.
+pub fn someone_has(share: f64, players: u32) -> f64 {
+    1.0 - (1.0 - share).powf(f64::from(players))
+}
+
+/// What the house takes from a final pot of `pot`: `rate` (0–1) of it, at
+/// most `cap`.
+pub fn rake(pot: f64, rate: f64, cap: f64) -> f64 {
+    (pot * rate).min(cap)
+}
+
+/// [`pot_odds`] when the winner gets the pot less the [`rake`].
+pub fn pot_odds_raked(pot: f64, bet: f64, rate: f64, cap: f64) -> f64 {
+    let total = pot + 2.0 * bet;
+    bet / (total - rake(total, rate, cap))
+}
+
 /// Rule of 2 and 4 as a probability: `outs × 2%` with one card to come,
 /// `outs × 4%` with two, minus `(outs − 8)%` above 8 outs.
 pub fn rule_of_2_and_4(outs: u32, cards_to_come: u32) -> f64 {
@@ -622,6 +650,30 @@ mod tests {
         assert!((rule_of_2_and_4(9, 2) - 0.35).abs() < 1e-12);
         assert!((rule_of_2_and_4(15, 2) - 0.53).abs() < 1e-12);
         assert!((rule_of_2_and_4(9, 1) - 0.18).abs() < 1e-12);
+        // A set with a pocket pair: 1 − C(48,3)/C(50,3) = 2,304 / 19,600.
+        assert!((flop_hit_probability(2) - 2_304.0 / 19_600.0).abs() < 1e-12);
+        // An unpaired hand pairs up: 1 − C(44,3)/C(50,3) = 6,356 / 19,600.
+        assert!((flop_hit_probability(6) - 6_356.0 / 19_600.0).abs() < 1e-12);
+        assert_eq!(flop_hit_probability(0), 0.0);
+        assert_eq!(flop_hit_probability(50), 1.0);
+    }
+
+    #[test]
+    fn chance_that_someone_holds_a_hand() {
+        assert!((someone_has(0.5, 2) - 0.75).abs() < 1e-12);
+        assert_eq!(someone_has(0.3, 0), 0.0);
+        // Aces against one other player: 6 of 1,326 hands.
+        assert!((someone_has(6.0 / 1_326.0, 1) - 6.0 / 1_326.0).abs() < 1e-12);
+    }
+
+    #[test]
+    fn rake_formulas() {
+        // Under and over the cap.
+        assert!((rake(20.0, 0.05, 3.0) - 1.0).abs() < 1e-12);
+        assert_eq!(rake(200.0, 0.05, 3.0), 3.0);
+        // Call 5 into 10: 5 of a final 20, of which 19 are paid out.
+        assert!((pot_odds_raked(10.0, 5.0, 0.05, 3.0) - 5.0 / 19.0).abs() < 1e-12);
+        assert_eq!(pot_odds_raked(10.0, 5.0, 0.0, 3.0), pot_odds(10.0, 5.0));
     }
 
     #[test]

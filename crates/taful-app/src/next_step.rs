@@ -5,10 +5,12 @@
 //! 2. the lesson in progress (a quiz tried and not passed, or a guided
 //!    hand still to play), else the next lesson in the Jornada as the
 //!    unlock mode opens it;
-//! 3. practice at the table on what the last lesson done was about.
+//! 3. practice at the table on what the last lesson done was about, skipping
+//!    the ones the table cannot practice yet (D33).
 //!
 //! Every style draws the step in its own hero; nothing here is stored.
 
+use taful_content::{Entry, NO_PRACTICE};
 use taful_store::{LessonState, Millis};
 
 use crate::lessons::LessonList;
@@ -50,12 +52,23 @@ impl Practice {
     }
 
     /// What a lesson of `theme` is practiced with when its catalog entry
-    /// names nothing.
-    pub fn for_theme(theme: &str) -> Practice {
+    /// names nothing. The other formats have no table mode yet.
+    pub fn for_theme(theme: &str) -> Option<Practice> {
         match theme {
-            "preflop" => Practice::Spot(SpotKind::Rfi),
-            "postflop" | "math" => Practice::Postflop,
-            _ => Practice::Hand,
+            "preflop" => Some(Practice::Spot(SpotKind::Rfi)),
+            "postflop" | "math" => Some(Practice::Postflop),
+            "formats" => None,
+            _ => Some(Practice::Hand),
+        }
+    }
+
+    /// What the lesson of a catalog entry is practiced with, if the table
+    /// can practice it.
+    pub fn for_entry(entry: &Entry) -> Option<Practice> {
+        match entry.practice.as_deref() {
+            Some(NO_PRACTICE) => None,
+            Some(id) => Practice::from_id(id).or_else(|| Practice::for_theme(&entry.theme)),
+            None => Practice::for_theme(&entry.theme),
         }
     }
 }
@@ -99,7 +112,8 @@ pub enum NextStep {
     /// No lesson to take: practice at the table.
     Table {
         practice: Practice,
-        /// The title of the last lesson done, which the practice follows.
+        /// The title of the lesson the practice follows: the last one done
+        /// that the table can practice.
         after: Option<String>,
         /// In Prova, the level whose (optional) test opens the next one.
         test: Option<String>,
@@ -138,21 +152,15 @@ impl App {
             return Ok(NextStep::Lesson(l));
         }
 
-        // The last lesson done, and what its catalog entry practices.
+        // The last lesson done that has a practice, and that practice.
         let catalog = &self.library.catalog;
         let done = catalog
             .lessons
             .iter()
-            .filter_map(|e| Some((last(&e.id, LessonState::Done)?, e)))
-            .max_by_key(|(when, _)| *when)
-            .map(|(_, e)| e);
-        let practice = done.map_or(Practice::Hand, |e| {
-            e.practice
-                .as_deref()
-                .and_then(Practice::from_id)
-                .unwrap_or_else(|| Practice::for_theme(&e.theme))
-        });
-        let after = done.and_then(|e| {
+            .filter_map(|e| Some((last(&e.id, LessonState::Done)?, Practice::for_entry(e)?, e)))
+            .max_by_key(|(when, ..)| *when);
+        let practice = done.map_or(Practice::Hand, |(_, p, _)| p);
+        let after = done.and_then(|(.., e)| {
             journey
                 .lessons()
                 .find(|c| c.id == e.id)
@@ -416,6 +424,61 @@ mod tests {
     }
 
     #[test]
+    fn a_lesson_without_practice_is_never_the_one_practiced() {
+        let (app, clock) = app_at(START);
+        app.set_unlock_mode(UnlockMode::Free).unwrap();
+        let entries = app.library.catalog.lessons.clone();
+        let (without, with): (Vec<_>, Vec<_>) = entries
+            .iter()
+            .partition(|e| Practice::for_entry(e).is_none());
+        assert!(without.iter().any(|e| e.id == "deep-stacks"));
+        // The other formats done last: the table still follows the last
+        // lesson it can practice, and names that one.
+        let last = with
+            .iter()
+            .find(|e| e.practice.as_deref() == Some("squeeze"))
+            .expect("a squeeze lesson");
+        for e in with.iter().filter(|e| e.id != last.id) {
+            mark_done(&app, &clock, &e.id);
+        }
+        mark_done(&app, &clock, &last.id);
+        for e in &without {
+            mark_done(&app, &clock, &e.id);
+        }
+        let title = app.open_lesson(&last.id, Locale::PtBr).unwrap().title;
+        assert_eq!(
+            app.next_step(Locale::PtBr).unwrap(),
+            NextStep::Table {
+                practice: Practice::Spot(SpotKind::Squeeze),
+                after: Some(title),
+                test: None,
+            }
+        );
+    }
+
+    #[test]
+    fn with_only_unpracticed_lessons_done_the_table_names_none() {
+        let (mut app, clock) = app_at(START);
+        app.set_unlock_mode(UnlockMode::Free).unwrap();
+        // A catalog of the other formats alone, so that no lesson is left.
+        app.library
+            .catalog
+            .lessons
+            .retain(|e| Practice::for_entry(e).is_none());
+        for e in app.library.catalog.lessons.clone() {
+            mark_done(&app, &clock, &e.id);
+        }
+        assert_eq!(
+            app.next_step(Locale::PtBr).unwrap(),
+            NextStep::Table {
+                practice: Practice::Hand,
+                after: None,
+                test: None,
+            }
+        );
+    }
+
+    #[test]
     fn prova_names_the_test_with_the_practice() {
         let (app, clock) = app_at(START);
         assert_eq!(app.unlock_mode(), UnlockMode::Tests);
@@ -431,11 +494,7 @@ mod tests {
             (None, Some(level.as_str()))
         );
         let entry = app.library.catalog.entry(ids.last().unwrap()).unwrap();
-        let practice = entry
-            .practice
-            .as_deref()
-            .and_then(Practice::from_id)
-            .unwrap_or_else(|| Practice::for_theme(&entry.theme));
+        let practice = Practice::for_entry(entry).unwrap();
         match app.next_step(Locale::PtBr).unwrap() {
             NextStep::Table {
                 practice: p,
@@ -472,7 +531,7 @@ mod tests {
     }
 
     #[test]
-    fn practices_parse_and_every_lesson_has_one() {
+    fn practices_parse_and_each_lesson_names_a_known_one() {
         for id in taful_content::PRACTICES {
             let p = Practice::from_id(id).unwrap_or_else(|| panic!("`{id}` is no practice"));
             assert_eq!(p.id(), *id);
@@ -484,13 +543,15 @@ mod tests {
         assert_eq!(Practice::from_id("poker"), None);
         assert_eq!(
             Practice::for_theme("preflop"),
-            Practice::Spot(SpotKind::Rfi)
+            Some(Practice::Spot(SpotKind::Rfi))
         );
-        assert_eq!(Practice::for_theme("math"), Practice::Postflop);
-        assert_eq!(Practice::for_theme("mind"), Practice::Hand);
+        assert_eq!(Practice::for_theme("math"), Some(Practice::Postflop));
+        assert_eq!(Practice::for_theme("mind"), Some(Practice::Hand));
+        assert_eq!(Practice::for_theme("formats"), None);
+        assert_eq!(Practice::from_id(NO_PRACTICE), None);
         let (app, _) = app_at(START);
         for e in &app.library.catalog.lessons {
-            if let Some(p) = &e.practice {
+            if let Some(p) = e.practice.as_deref().filter(|p| *p != NO_PRACTICE) {
                 assert!(Practice::from_id(p).is_some(), "{}: {p}", e.id);
             }
         }

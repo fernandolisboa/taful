@@ -1,0 +1,8 @@
+# Rendered placeholder values, pinned (spec §12.3). Regenerate with
+# `cargo run -p taful-content-check -- --bless`; review the diff.
+
+[en-US]
+"calc: div(a=1.5, b=9) | bb(2)" = "0.17 bb"
+
+[pt-BR]
+"calc: div(a=1.5, b=9) | bb(2)" = "0,17 bb"

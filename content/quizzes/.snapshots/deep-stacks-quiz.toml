@@ -1,0 +1,8 @@
+# Rendered placeholder values, pinned (spec §12.3). Regenerate with
+# `cargo run -p taful-content-check -- --bless`; review the diff.
+
+[en-US]
+"calc: spr(stack=197.5, pot=5.5) | ratio" = "35.9:1"
+
+[pt-BR]
+"calc: spr(stack=197.5, pot=5.5) | ratio" = "35,9:1"

@@ -18,4 +18,9 @@ pool = [
     "protecting-checks-quiz/why", "protecting-checks-quiz/defend", "protecting-checks-quiz/which", "protecting-checks-quiz/passive",
     "geometric-sizing-quiz/two-streets", "geometric-sizing-quiz/skipped", "geometric-sizing-quiz/why-equal", "geometric-sizing-quiz/which-hand",
     "reading-the-solver-quiz/order", "reading-the-solver-quiz/mix", "reading-the-solver-quiz/rake", "reading-the-solver-quiz/ev-compare",
+    "deep-stacks-quiz/spr", "deep-stacks-quiz/effective", "deep-stacks-quiz/gains", "deep-stacks-quiz/river-raise",
+    "short-stacks-quiz/spr", "short-stacks-quiz/loses", "short-stacks-quiz/call-off", "short-stacks-quiz/jam-hand",
+    "full-ring-quiz/lojack", "full-ring-quiz/utg-range", "full-ring-quiz/blinds", "full-ring-quiz/kjo",
+    "heads-up-101-quiz/order", "heads-up-101-quiz/steal", "heads-up-101-quiz/ace-high", "heads-up-101-quiz/chart",
+    "rake-101-quiz/amount", "rake-101-quiz/price", "rake-101-quiz/first-out", "rake-101-quiz/taful",
 ]

@@ -390,14 +390,16 @@ pub fn check_library(lib: &Library, content: &Files, i18n: &Files) -> Vec<Findin
             ));
         }
         if let Some(p) = e.practice.as_deref()
+            && p != crate::library::NO_PRACTICE
             && !crate::library::PRACTICES.contains(&p)
         {
             f.push(Finding::new(
                 CATALOG,
                 format!(
-                    "lesson `{}`: unknown practice `{p}` (one of {})",
+                    "lesson `{}`: unknown practice `{p}` (one of {}, or {})",
                     e.id,
-                    crate::library::PRACTICES.join(", ")
+                    crate::library::PRACTICES.join(", "),
+                    crate::library::NO_PRACTICE
                 ),
             ));
         }

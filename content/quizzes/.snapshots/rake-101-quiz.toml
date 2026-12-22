@@ -1,0 +1,10 @@
+# Rendered placeholder values, pinned (spec §12.3). Regenerate with
+# `cargo run -p taful-content-check -- --bless`; review the diff.
+
+[en-US]
+"calc: pot_odds_raked(pot=20, bet=10, rate=0.05, cap=3) | pct(1)" = "26.3%"
+"calc: rake(pot=40, rate=0.05, cap=3) | bb(1)" = "2.0 bb"
+
+[pt-BR]
+"calc: pot_odds_raked(pot=20, bet=10, rate=0.05, cap=3) | pct(1)" = "26,3%"
+"calc: rake(pot=40, rate=0.05, cap=3) | bb(1)" = "2,0 bb"

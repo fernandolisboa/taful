@@ -20,6 +20,7 @@ theme-math = Matemática
 theme-preflop = Preflop
 theme-postflop = Pós-flop
 theme-reading = Leitura do jogo
+theme-formats = Outros formatos
 theme-mind = Mente e banca
 
 ## Seletor "Ver por" da tela de lições
