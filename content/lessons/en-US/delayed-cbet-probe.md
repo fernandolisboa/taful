@@ -35,8 +35,6 @@ After two checks, the defender's range has lost most of its strong hands: many o
 
 Hands with weak [showdown value](term:showdown-value), called only by better, stay in the check.
 
-@@1@@
-
 ## The probe
 
 A player who checks back the flop is left with fewer very strong hands. If the turn helps the defender, betting is better than checking and waiting: the opponent can just check again and see the river for free.
@@ -44,8 +42,6 @@ A player who checks back the flop is left with fewer very strong hands. If the t
 - **Good turns to probe:** low and medium cards, and ones that pair the second or third card of the flop. The defender has more of them.
 - **Bad turns:** an ace or a king, on most flops. The raiser has more of those cards.
 - **Hands:** two pair and sets that were waiting for a bet that never came, top pair, and draws that gain a lot from a fold.
-
-@@2@@
 
 ## What if you check?
 

@@ -4,7 +4,7 @@ version = 1
 title = "Como ler o solver"
 prerequisites = ["gto-vs-exploit", "study-loop", "planning-three-streets"]
 tags = ["strategy"]
-glossary = ["solver", "mixed-strategy", "gto", "ev", "range", "exploit"]
+glossary = ["solver", "mixed-strategy", "gto", "ev", "range", "rake", "exploit"]
 unlock = { quiz = "reading-the-solver-quiz" }
 minutes = 10
 +++
@@ -20,7 +20,7 @@ O solver põe duas estratégias para jogar uma contra a outra e ajusta as duas, 
 - **6-max, 100 bb**, com dois jogadores depois do flop.
 - **Ranges de pré-flop fixos**, os dos charts do Taful. Se o seu adversário paga com o dobro das mãos, a resposta certa muda.
 - **Poucos tamanhos de aposta.** O solver escolhe o melhor entre os que recebeu, não o melhor possível.
-- **Sem rake.** A biblioteca do Taful foi resolvida sem a taxa da casa. Numa mesa com rake, todo pote que você ganha vem menor, então os calls que aqui ficam no zero a zero passam a perder um pouco. Na dúvida entre call e fold num spot apertado, o rake empurra para o fold.
+- **Sem [rake](term:rake).** A biblioteca do Taful foi resolvida sem a taxa da casa. Numa mesa com rake, todo pote que você ganha vem menor, então os calls que aqui ficam no zero a zero passam a perder um pouco. Na dúvida entre call e fold num spot apertado, o rake empurra para o fold.
 
 ## A ordem da leitura
 
@@ -33,7 +33,16 @@ O solver põe duas estratégias para jogar uma contra a outra e ajusta as duas, 
 
 Nos spots depois do flop, o [EV](term:ev) na tela é contado a partir desta decisão, e o fold vale zero. O que já está no pote conta como prêmio. Por isso uma mão pode mostrar EV alto em todas as ações, até na pior delas. Nunca leia um EV sozinho: compare com o da melhor ação.
 
-@@1@@
+O small blind, num pote de 3-bet, apostou pequeno em A-6-3 e foi pago. O turn é um nove. Responda, depois olhe a coluna de EV de cima a baixo.
+
+```spot
+config: btn-sb-3bp
+flop: Ac 6d 3h
+turn: 9s
+line: SB:b500,BTN:c /
+hero: SB As Jh
+note: Todas as ações mostram EV positivo, até o all-in. Isso só quer dizer que a sua mão é boa e que já existe um pote grande. O all-in continua sendo a pior escolha, porque joga fora vários big blinds em relação ao check. É essa diferença que a nota mede.
+```
 
 ## Quando ele mistura
 

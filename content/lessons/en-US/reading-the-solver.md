@@ -4,7 +4,7 @@ version = 1
 title = "Reading the solver"
 prerequisites = ["gto-vs-exploit", "study-loop", "planning-three-streets"]
 tags = ["strategy"]
-glossary = ["solver", "mixed-strategy", "gto", "ev", "range", "exploit"]
+glossary = ["solver", "mixed-strategy", "gto", "ev", "range", "rake", "exploit"]
 unlock = { quiz = "reading-the-solver-quiz" }
 minutes = 10
 +++
@@ -20,7 +20,7 @@ The solver plays two strategies against each other and adjusts both, over and ov
 - **6-max, 100 bb**, with two players after the flop.
 - **Fixed preflop ranges**, the ones in Taful's charts. If your opponent calls with twice as many hands, the right answer changes.
 - **Few bet sizes.** The solver picks the best of the ones it was given, not the best possible.
-- **No rake.** Taful's library was solved without the house fee. At a table with rake, every pot you win comes in smaller, so the calls that break even here lose a little there. When a tight spot is close between calling and folding, rake pushes toward the fold.
+- **No [rake](term:rake).** Taful's library was solved without the house fee. At a table with rake, every pot you win comes in smaller, so the calls that break even here lose a little there. When a tight spot is close between calling and folding, rake pushes toward the fold.
 
 ## The order to read in
 
@@ -33,7 +33,16 @@ The solver plays two strategies against each other and adjusts both, over and ov
 
 In spots after the flop, the [EV](term:ev) on screen is counted from this decision on, and a fold is worth zero. What is already in the pot counts as a prize. So a hand can show a high EV on every action, even the worst one. Never read an EV alone: compare it with the best action's.
 
-@@1@@
+The small blind, in a 3-bet pot, bet small on A-6-3 and was called. The turn is a nine. Answer, then look down the whole EV column.
+
+```spot
+config: btn-sb-3bp
+flop: Ac 6d 3h
+turn: 9s
+line: SB:b500,BTN:c /
+hero: SB As Jh
+note: Every action shows a positive EV, even the all-in. That only says your hand is good and there is already a big pot. The all-in is still the worst choice, because it throws away several big blinds compared with the check. That gap is what the grade measures.
+```
 
 ## When it mixes
 

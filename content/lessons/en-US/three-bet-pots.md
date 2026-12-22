@@ -36,7 +36,14 @@ That decides the flops:
 
 Ahead with almost every hand, the quarter-pot bet does the job: the caller folds what missed completely, and the rest pays a low price with worse hands. Your specific hand matters less than it seems.
 
-@@1@@
+You are the small blind with tens on an ace-high flop.
+
+```spot
+config: btn-sb-3bp
+flop: Ac 6d 3h
+hero: SB Tc Td
+note: Tens lose to every ace, and the small bet is still good. The button folds two high cards with no pair, such as offsuit KQ and KJ, which still had a chance to pass you. And they call with smaller pairs. The check costs almost nothing either. The mistake is the pot-size bet: then mostly aces call.
+```
 
 ## On a low, connected flop: mind the turn
 

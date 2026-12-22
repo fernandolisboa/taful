@@ -36,7 +36,14 @@ Isso decide os flops:
 
 Com vantagem em quase todas as mãos, a aposta de um quarto do pote faz o serviço: quem pagou folda o que não acertou nada, e o resto paga um preço baixo com mãos piores. A sua mão específica pesa menos do que parece.
 
-@@1@@
+Você é o small blind com dezenas num flop de ás.
+
+```spot
+config: btn-sb-3bp
+flop: Ac 6d 3h
+hero: SB Tc Td
+note: As dezenas perdem de todo ás, e mesmo assim a aposta pequena é boa. O botão folda duas cartas altas sem par, como KQ e KJ de naipes diferentes, que ainda tinham chance de passar na frente. E paga com pares menores. O check também não custa quase nada. O erro é a aposta do tamanho do pote: aí só os ases pagam.
+```
 
 ## No flop baixo e conectado: cuidado com o turn
 

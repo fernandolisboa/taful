@@ -35,8 +35,6 @@ Depois de dois checks, o range do defensor perdeu a maior parte das mãos fortes
 
 As mãos com [valor de showdown](term:showdown-value) fraco, que só são pagas por melhores, continuam no check.
 
-@@1@@
-
 ## O probe
 
 Quem dá check atrás no flop fica com menos mãos muito fortes. Se o turn ajuda quem defendeu, apostar é melhor do que dar check e esperar: o adversário pode simplesmente dar check de novo e ver o river de graça.
@@ -44,8 +42,6 @@ Quem dá check atrás no flop fica com menos mãos muito fortes. Se o turn ajuda
 - **Turns bons para o probe:** cartas baixas e médias, e as que pareiam a segunda ou a terceira carta do flop. O defensor tem mais delas.
 - **Turns ruins:** ás e rei, na maioria dos flops. Quem deu raise tem mais dessas cartas.
 - **Mãos:** dois pares e trincas que esperavam uma aposta que não veio, top pair, e projetos que ganham muito com um fold.
-
-@@2@@
 
 ## E se você der check?
 
