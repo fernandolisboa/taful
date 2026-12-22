@@ -32,7 +32,7 @@ Cinco dias assim dão {{ calc: mul(a=25, b=5) | int }} minutos por semana, pouco
 - **Escolha o tema** no começo, pelo maior leak que se repete ou pela próxima lição.
 - **Leia a lição** no primeiro dia e releia no último. A segunda leitura costuma mostrar o que você achou que tinha entendido.
 - **Jogue** com o tema em mente. Um só objetivo por sessão: "hoje presto atenção no tamanho das minhas apostas de river".
-- **Importe as mãos** depois de cada sessão e, no fim da semana, revise as que mais custaram EV.
+- **Importe as mãos** depois de cada sessão e revise logo as que mais custaram EV. A Revisão de mãos (no Cockpit, "Mãos") só lista as 30 mais recentes.
 
 ## Antes e depois de jogar
 
@@ -44,7 +44,7 @@ Cinco dias assim dão {{ calc: mul(a=25, b=5) | int }} minutos por semana, pouco
 
 ## O mês
 
-1. **Compare as suas anotações semanais.** No estilo Cockpit, o Início mostra o EV perdido por decisão; no Salão, a porcentagem de decisões "melhor ou correta" da semana. O app não guarda o mês para você: anote o número toda semana.
+1. **Compare as suas anotações semanais.** No estilo Cockpit, o Início mostra o EV perdido por decisão; no Salão, a porcentagem de decisões "melhor ou correta" da semana. Nos outros estilos, anote o maior leak e o EV perdido nele. O app não guarda o mês para você: anote o número toda semana.
 2. **Olhe a lista de leaks:** o do mês passado ainda está lá?
 3. **Teste-se:** faça a prova do nível, ou refaça os spots de uma lição antiga.
 4. **Ajuste o plano.** Se você cumpriu menos da metade, ele é grande demais. Corte antes de desistir.

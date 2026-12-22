@@ -45,7 +45,7 @@ choices = [
     { en-US = "Neither: play at random", pt-BR = "Nenhum dos dois: jogue ao acaso" },
 ]
 answer = 0
-explanation = { en-US = "The tendency is the starting point. Information about the player replaces it.", pt-BR = "A tendência é o ponto de partida. A informação sobre o jogador substitui ela." }
+explanation = { en-US = "The tendency is the starting point. Information about the player replaces it.", pt-BR = "A tendência é o ponto de partida. A informação sobre o jogador a substitui." }
 
 [[questions]]
 id = "adjust"

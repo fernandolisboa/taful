@@ -32,7 +32,7 @@ Five days of this make {{ calc: mul(a=25, b=5) | int }} minutes per week, a litt
 - **Pick the theme** at the start, from the biggest leak that repeats or from the next lesson.
 - **Read the lesson** on the first day and reread it on the last. The second reading usually shows what you thought you had understood.
 - **Play** with the theme in mind. One goal per session: "today I pay attention to the size of my river bets".
-- **Import your hands** after each session and, at the end of the week, review the ones that cost the most EV.
+- **Import your hands** after each session and review right away the ones that cost the most EV. Hand review ("Hands" in Cockpit) lists only the 30 most recent.
 
 ## Before and after playing
 
@@ -44,7 +44,7 @@ Five days of this make {{ calc: mul(a=25, b=5) | int }} minutes per week, a litt
 
 ## The month
 
-1. **Compare your weekly notes.** In the Cockpit style, Home shows the EV lost per decision; in Salão, the share of "best or correct" decisions of the week. The app does not keep the month for you: write the number down every week.
+1. **Compare your weekly notes.** In the Cockpit style, Home shows the EV lost per decision; in Salão, the share of "best or correct" decisions of the week. In the other styles, note the biggest leak and the EV lost in it. The app does not keep the month for you: write the number down every week.
 2. **Look at the leak list:** is last month's still there?
 3. **Test yourself:** take the level test, or redo the spots of an old lesson.
 4. **Adjust the plan.** If you followed less than half of it, it is too big. Cut before you quit.

@@ -45,7 +45,7 @@ turn: 5s
 river: 2c
 line: SB:b500,BTN:c / SB:x,BTN:x / SB:b2250
 hero: BTN 9d 9c
-note: Call e fold valem quase o mesmo, e por isso a mão se divide entre os dois. As apostas de valor dele, como QQ, JJ e TT, ganham de você; os blefes, como AT e A9, perdem. Ele mistura os dois na medida que deixa os seus noves sem lucro. O raise é outra história: nenhuma mão pior paga, e ele custa caro.
+note: Call e fold valem quase o mesmo, e por isso a mão se divide entre os dois. As apostas de valor dele, como QQ, JJ e TT, ganham de você; os blefes, como AT e A9, perdem. Ele mistura os dois na medida que deixa os seus noves sem lucro. O raise é outra história: quase nenhuma mão pior paga, e ele custa caro.
 ```
 
 Agora a mesma mão, a mesma mesa e a mesma aposta, contra o maníaco.
@@ -58,7 +58,7 @@ river: 2c
 line: SB:b500,BTN:c / SB:x,BTN:x / SB:b2250
 hero: BTN 9d 9c
 opponent: maniac
-note: A indiferença sumiu. O maníaco chega aqui com ases altos demais, como AQ e AJ, e blefa mais do que o preço permite. O call passa a ganhar sempre em média, e não há motivo para foldar parte das vezes. As frequências na tela também mudam: no river, o equilíbrio é recalculado com as mãos que ele trouxe até aqui. Quem decide são os EVs, que contam como ele joga de verdade. Contra o nit, o resultado é o oposto: ele quase não blefa neste ponto, e o mesmo call vira um erro enorme.
+note: A indiferença sumiu. O maníaco chega aqui com ases altos demais, como AQ e AJ, e blefa mais do que o preço permite. O call passa a ganhar em média, e não há motivo para foldar parte das vezes. As frequências na tela também mudam: no river, o equilíbrio é recalculado com as mãos que ele trouxe até aqui. Quem decide são os EVs, que contam como ele joga de verdade. Contra o nit, o resultado é o oposto: ele quase não blefa neste ponto, e o mesmo call vira um erro enorme.
 ```
 
 ## Como misturar na mesa

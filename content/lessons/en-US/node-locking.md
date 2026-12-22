@@ -55,7 +55,7 @@ opponent: calling-station
 note: The same bluff now throws away all the value of the hand. The station calls with almost any pair, threes included. Checking keeps the chance to hit a queen or a ten for free, and when that happens they pay you.
 ```
 
-If you mix up the two players, the exploit that won the most becomes the most expensive mistake. **The answer is only as good as the read.**
+If you mix up the two players, the exploit that won the most becomes an expensive mistake. **The answer is only as good as the read.**
 
 ## How wrong can the read be
 

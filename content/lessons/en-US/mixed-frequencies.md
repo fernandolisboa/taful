@@ -45,7 +45,7 @@ turn: 5s
 river: 2c
 line: SB:b500,BTN:c / SB:x,BTN:x / SB:b2250
 hero: BTN 9d 9c
-note: Calling and folding are worth almost the same, and that is why the hand splits between the two. Their value bets, such as QQ, JJ and TT, beat you; their bluffs, such as AT and A9, lose. They mix the two in the amount that leaves your nines with no profit. Raising is another story: no worse hand calls, and it costs a lot.
+note: Calling and folding are worth almost the same, and that is why the hand splits between the two. Their value bets, such as QQ, JJ and TT, beat you; their bluffs, such as AT and A9, lose. They mix the two in the amount that leaves your nines with no profit. Raising is another story: almost no worse hand calls, and it costs a lot.
 ```
 
 Now the same hand, the same board and the same bet, against the maniac.

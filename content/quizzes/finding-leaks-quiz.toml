@@ -50,7 +50,7 @@ explanation = { en-US = "The reference does not know your opponent. It counts as
 [[questions]]
 id = "import-size"
 kind = "choice"
-prompt = { en-US = "Why import a few days at a time instead of a whole year?", pt-BR = "Por que importar alguns dias por vez, e não um ano inteiro?" }
+prompt = { en-US = "Why import one session at a time instead of a whole year?", pt-BR = "Por que importar uma sessão por vez, e não um ano inteiro?" }
 choices = [
     { en-US = "Because the app refuses large files", pt-BR = "Porque o app recusa arquivos grandes" },
     { en-US = "Because old hands are worth nothing", pt-BR = "Porque mãos antigas não valem nada" },

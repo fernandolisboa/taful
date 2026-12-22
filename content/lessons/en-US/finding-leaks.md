@@ -26,7 +26,7 @@ No Limit Hold'em cash game hands come in. Tournaments, tables with an ante or a 
 The library covers 6-player tables at 100 bb. Grading stops at the point where your hand leaves what it covers:
 
 - the table did not have 6 players, or the stacks were far from 100 bb;
-- someone limped or took a line the library does not have;
+- someone limped, or used a bet size or a line the library does not have;
 - more than two players saw the flop;
 - that flop has not been solved yet.
 
@@ -53,10 +53,10 @@ Before studying an item on the list, look in Hand review for a few hands of that
 
 ## The limits of the count
 
-- **It looks at the last 500 graded decisions.** That way a leak you fixed leaves the list. But a huge import can take up all of it and push out what you practiced this week.
-- **So import often and in portions,** one session or a few days at a time. Hand review also lists only the 30 most recent hands.
+- **It looks at the last 500 graded decisions.** That way a leak you fixed leaves the list. But imported hands join the same queue as your practice, and even a preflop fold counts. One long session can already take up much of it, and a huge import takes up all of it.
+- **So import one session at a time,** read the list right after and write down the biggest leak with the date. Hand review also lists only the 30 most recent hands.
 - **It only sees what has a grade.** If you play many pots with three or more people, your biggest leak may be right there. Those you review by hand.
-- **Few hands mislead.** Today's list is a suspicion. The one that stays the same for two or three weeks is a diagnosis.
+- **Few hands mislead.** Today's list is a suspicion. The leak that keeps coming back in your notes for two or three weeks is a diagnosis.
 
 ## From leak to practice
 

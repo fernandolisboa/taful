@@ -55,7 +55,7 @@ opponent: calling-station
 note: O mesmo blefe agora joga fora todo o valor da mão. A station paga com quase qualquer par, inclusive o de três. Dar check guarda a chance de acertar uma dama ou um dez de graça, e quando isso acontece ela paga você.
 ```
 
-Se você confundir os dois jogadores, o exploit que mais ganhava vira o erro mais caro. **A resposta é tão boa quanto a leitura.**
+Se você confundir os dois jogadores, o exploit que mais ganhava vira um erro caro. **A resposta é tão boa quanto a leitura.**
 
 ## Quanto a leitura pode errar
 
