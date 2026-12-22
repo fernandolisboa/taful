@@ -14,10 +14,12 @@
 # lesson is the last one done (D27): `hand` (full hands), `postflop`
 # (postflop spots) or a preflop spot kind (`rfi`, `vs-open`, `squeeze`,
 # `vs-3bet`, `vs-4bet`, `vs-allin`, `bvb`). Left out, the theme decides:
-# preflop → `rfi`, postflop and math → `postflop`, the rest → `hand`.
+# preflop → `rfi`, postflop and math → `postflop`, formats → `none`, the
+# rest → `hand`. `none` says the table cannot practice the lesson yet (D33):
+# the Home then follows the last lesson done that has a practice.
 
 levels = ["primeiros-passos", "fundamentos", "iniciante", "intermediario", "avancado", "pro"]
-themes = ["basics", "math", "preflop", "postflop", "reading", "mind"]
+themes = ["basics", "math", "preflop", "postflop", "reading", "formats", "mind"]
 
 lessons = [
     # ---- Primeiros passos: never played; the rules, one guided hand per lesson (D26) ----
@@ -80,4 +82,10 @@ lessons = [
     { id = "overbets", level = "avancado", theme = "postflop" },
     { id = "blockers", level = "avancado", theme = "reading", practice = "postflop" },
     { id = "planning-three-streets", level = "avancado", theme = "postflop" },
+    # The other formats: text and quiz, no table practice yet.
+    { id = "deep-stacks", level = "avancado", theme = "formats", practice = "none" },
+    { id = "short-stacks", level = "avancado", theme = "formats", practice = "none" },
+    { id = "full-ring", level = "avancado", theme = "formats", practice = "none" },
+    { id = "heads-up-101", level = "avancado", theme = "formats", practice = "none" },
+    { id = "rake-101", level = "avancado", theme = "formats", practice = "none" },
 ]

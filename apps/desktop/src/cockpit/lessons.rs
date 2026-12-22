@@ -892,6 +892,8 @@ mod tests {
         assert_eq!(per_row(super::super::frame::WIDE_ROOM, 5), 5);
         // Six themes wrap into two even rows at 1280, not five and one.
         assert_eq!(per_row(super::super::frame::WIDE_ROOM, 6), 3);
+        // Seven: four and three.
+        assert_eq!(per_row(super::super::frame::WIDE_ROOM, 7), 4);
         assert_eq!(per_row(1484., 5), 5);
         // The smallest window: three and two, not four and one.
         let least = crate::MIN_WINDOW.0 - super::super::frame::RAIL - 2. * kit::EDGE;

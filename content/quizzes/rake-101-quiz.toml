@@ -1,0 +1,44 @@
+id = "rake-101-quiz"
+version = 1
+lesson = "rake-101"
+pass = 0.75
+
+[[questions]]
+id = "amount"
+kind = "numeric"
+prompt = { en-US = "Rake of 5% with a 3 bb cap. How much does the house take from a 40 bb pot (in bb)?", pt-BR = "Rake de 5% com teto de 3 bb. Quanto a casa tira de um pote de 40 bb (em bb)?" }
+answer = "{{ calc: rake(pot=40, rate=0.05, cap=3) | bb(1) }}"
+tolerance = 0.1
+explanation = { en-US = "5% of 40 bb is under the cap.", pt-BR = "5% de 40 bb fica abaixo do teto." }
+
+[[questions]]
+id = "price"
+kind = "numeric"
+prompt = { en-US = "Pot 20 bb, the opponent bets 10 bb on the river. With 5% rake and a 3 bb cap, what equity do you need to call (%)?", pt-BR = "Pote de 20 bb, o adversário aposta 10 bb no river. Com rake de 5% e teto de 3 bb, de quanta equity você precisa para pagar (%)?" }
+answer = "{{ calc: pot_odds_raked(pot=20, bet=10, rate=0.05, cap=3) | pct(1) }}"
+tolerance = 0.5
+explanation = { en-US = "The final pot is 40 bb, less 2 bb of rake: 10 / 38. Without rake it would be 25%.", pt-BR = "O pote final tem 40 bb, menos 2 bb de rake: 10 / 38. Sem rake seriam 25%." }
+
+[[questions]]
+id = "first-out"
+kind = "choice"
+prompt = { en-US = "What does rake change first?", pt-BR = "O que o rake muda primeiro?" }
+choices = [
+    { en-US = "Value bets with strong hands", pt-BR = "As apostas de valor com mãos fortes" },
+    { en-US = "Calls that were worth almost zero", pt-BR = "Os calls que valiam quase zero" },
+    { en-US = "Folds with the worst hands", pt-BR = "Os folds com as piores mãos" },
+]
+answer = 1
+explanation = { en-US = "A small cost flips only the decisions that were close.", pt-BR = "Um custo pequeno só vira as decisões que estavam por pouco." }
+
+[[questions]]
+id = "taful"
+kind = "choice"
+prompt = { en-US = "Taful shows a call with an EV very close to zero, and you play in a room with rake. What does that suggest?", pt-BR = "O Taful mostra um call com EV muito perto de zero, e você joga numa sala com rake. O que isso sugere?" }
+choices = [
+    { en-US = "There, folding is usually better", pt-BR = "Lá, foldar costuma ser melhor" },
+    { en-US = "There, the call is worth more", pt-BR = "Lá, o call vale mais" },
+    { en-US = "Nothing: Taful already takes rake into account", pt-BR = "Nada: o Taful já conta o rake" },
+]
+answer = 0
+explanation = { en-US = "The reference strategy was solved with no rake, so the real pot pays a little less.", pt-BR = "A estratégia de referência foi resolvida sem rake, então o pote de verdade paga um pouco menos." }

@@ -1,0 +1,10 @@
+# Rendered placeholder values, pinned (spec §12.3). Regenerate with
+# `cargo run -p taful-content-check -- --bless`; review the diff.
+
+[en-US]
+"calc: pot_odds(pot=5.5, bet=7.5) | pct(1)" = "36.6%"
+"calc: spr(stack=32, pot=16.5) | ratio" = "1.9:1"
+
+[pt-BR]
+"calc: pot_odds(pot=5.5, bet=7.5) | pct(1)" = "36,6%"
+"calc: spr(stack=32, pot=16.5) | ratio" = "1,9:1"
