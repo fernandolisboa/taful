@@ -873,7 +873,7 @@ Cockpit draws different panels from the other styles (it has a hand line, and it
 **Date:** 2026-12-22 · **Ref:** D1, D23, issue #91, spec #84
 
 ### Context
-Avançado and Pró are the two levels above the current 46 lessons (D23). The app's table today plays only 6-max cash at 100bb (the postflop library and the bot profiles); tournaments, heads-up, full ring and other stack depths are later waves. Asked for the syllabus, the author was offered cash 6-max only (everything practicable now), everything now as theory, or a split.
+Avançado and Pró are the two levels above the current 47 lessons (D23). The app's table today plays only 6-max cash at 100bb (the postflop library and the bot profiles); tournaments, heads-up, full ring and other stack depths are later waves. Asked for the syllabus, the author was offered cash 6-max only (everything practicable now), everything now as theory, or a split.
 
 ### Decision
 - **Every format in D1 scope gets lessons now:** cash 6-max, full ring and heads-up, deep and short stacks, MTT (ICM, bubble, final tables) and SNG, alongside advanced cash 6-max play.
@@ -898,5 +898,9 @@ Avançado and Pró are the two levels above the current 46 lessons (D23). The ap
 The author: "quero o mais completo". Theory does not depend on the table; holding it back until each mode exists would leave the top levels thin for months. Basic ICM or basic heads-up is no harder than an overbet; putting every other format in Pró would make the step up from Intermediário too steep.
 
 ### Implications
-- Level tests for Avançado and Pró draw from quizzes only; nothing in them needs a mode the app lacks.
-- The catalog's `practice` field stays optional; a lesson with none and a theme that maps to a mode the app lacks suggests nothing at the table (Home next step falls back as D27).
+- **Solver spots in the lesson.** Lessons on 6-max cash at 100bb carry a real spot from the postflop library: the reader picks the action, then sees the grade, the frequencies and the EVs. Lessons of every other format stay text + quiz.
+- Only what the library holds can be a spot: single-raised pots (BTN, CO and SB against BB) and 3-bet pots (SB against BTN, BTN against CO), with rivers solved in the app, against the reference or a bot profile. 4-bet pots are not solved after the flop, so that lesson is text + quiz.
+- The postflop library is optional, so a spot never decides whether a lesson is done: without the library (or that flop) the lesson says so, and passing the quiz is enough.
+- Level tests for Avançado and Pró draw from quizzes only; nothing in them needs the library or a mode the app lacks.
+- A lesson without a `practice` gets its theme's default at the table (D27), always 6-max cash. Lessons of the other formats need a way to say "none", and a theme of their own ("Outros formatos").
+- ICM, bubble factor and the like enter as calculation functions, since lesson numbers are computed, never typed (D5).
