@@ -1,0 +1,60 @@
+id = "population-tendencies-quiz"
+version = 1
+lesson = "population-tendencies"
+pass = 0.75
+
+[[questions]]
+id = "river"
+kind = "choice"
+prompt = { en-US = "At a table where people rarely bluff the river, someone unknown bets the pot. You have a bluff-catcher. What do you do?", pt-BR = "Numa mesa em que quase ninguém blefa no river, um desconhecido aposta o pote. Você tem um bluff-catcher. O que fazer?" }
+choices = [
+    { en-US = "Raise to find out", pt-BR = "Aumentar para descobrir" },
+    { en-US = "Call: the price is good", pt-BR = "Pagar: o preço é bom" },
+    { en-US = "Fold more than the reference", pt-BR = "Foldar mais do que a referência" },
+]
+answer = 2
+explanation = { en-US = "Without enough bluffs, a call that broke even loses.", pt-BR = "Sem blefes suficientes, o call que empatava perde." }
+
+[[questions]]
+id = "call-ev"
+kind = "numeric"
+prompt = { en-US = "Pot of 10 bb, the opponent bets 10 bb. Your bluff-catcher wins only 25% of the time. How much does the call earn (in bb)?", pt-BR = "Pote de 10 bb, o adversário aposta 10 bb. O seu bluff-catcher só ganha 25% das vezes. Quanto rende o call (em bb)?" }
+answer = "{{ calc: call_ev(equity=0.25, pot=10, bet=10) | bb(1) }}"
+tolerance = 0.2
+explanation = { en-US = "0.25 × 30 − 10. The price asked for a third of wins.", pt-BR = "0,25 × 30 − 10. O preço pedia um terço de vitórias." }
+
+[[questions]]
+id = "sample"
+kind = "choice"
+prompt = { en-US = "After 20 chances, a player has not 3-bet once. What do you conclude?", pt-BR = "Depois de 20 chances, um jogador não deu nenhum 3-bet. O que concluir?" }
+choices = [
+    { en-US = "They never 3-bet", pt-BR = "Ele nunca dá 3-bet" },
+    { en-US = "Little: that is common even for a normal player", pt-BR = "Pouco: isso é comum até num jogador normal" },
+    { en-US = "They are slow-playing", pt-BR = "Ele está escondendo o jogo" },
+]
+answer = 1
+explanation = { en-US = "Rare actions need far more hands before they say anything.", pt-BR = "Ações raras precisam de muito mais mãos para dizer alguma coisa." }
+
+[[questions]]
+id = "priority"
+kind = "choice"
+prompt = { en-US = "The population does not bluff the river, but this player has shown you two big bluffs. What counts more?", pt-BR = "A população não blefa no river, mas este jogador já mostrou dois blefes grandes. O que pesa mais?" }
+choices = [
+    { en-US = "What this player has shown", pt-BR = "O que este jogador mostrou" },
+    { en-US = "The population tendency", pt-BR = "A tendência da população" },
+    { en-US = "Neither: play at random", pt-BR = "Nenhum dos dois: jogue ao acaso" },
+]
+answer = 0
+explanation = { en-US = "The tendency is the starting point. Information about the player replaces it.", pt-BR = "A tendência é o ponto de partida. A informação sobre o jogador a substitui." }
+
+[[questions]]
+id = "adjust"
+kind = "choice"
+prompt = { en-US = "What is the best adjustment against a table that calls too much?", pt-BR = "Qual é o melhor ajuste contra uma mesa que paga demais?" }
+choices = [
+    { en-US = "Bluff more: they are weak", pt-BR = "Blefar mais: eles jogam mal" },
+    { en-US = "Bet bigger for value and bluff less", pt-BR = "Apostar maior por valor e blefar menos" },
+    { en-US = "Check more strong hands", pt-BR = "Dar check com mais mãos fortes" },
+]
+answer = 1
+explanation = { en-US = "Someone who calls too much pays your good hands and does not fold to your bluffs.", pt-BR = "Quem paga demais paga as suas mãos boas e não folda para os seus blefes." }

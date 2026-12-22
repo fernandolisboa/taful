@@ -1,0 +1,16 @@
+# Rendered placeholder values, pinned (spec §12.3). Regenerate with
+# `cargo run -p taful-content-check -- --bless`; review the diff.
+
+[en-US]
+"calc: alpha(pot=10, bet=5) | pct(0)" = "33%"
+"calc: bluff_ev(folds=0.25, pot=10, bet=5) | bb(2)" = "-1.25 bb"
+"calc: bluff_ev(folds=0.33333333, pot=10, bet=5) | bb(1)" = "0.0 bb"
+"calc: bluff_ev(folds=0.4, pot=10, bet=5) | bb(1)" = "1.0 bb"
+"calc: pot_odds(pot=30, bet=22.5) | pct(0)" = "30%"
+
+[pt-BR]
+"calc: alpha(pot=10, bet=5) | pct(0)" = "33%"
+"calc: bluff_ev(folds=0.25, pot=10, bet=5) | bb(2)" = "-1,25 bb"
+"calc: bluff_ev(folds=0.33333333, pot=10, bet=5) | bb(1)" = "0,0 bb"
+"calc: bluff_ev(folds=0.4, pot=10, bet=5) | bb(1)" = "1,0 bb"
+"calc: pot_odds(pot=30, bet=22.5) | pct(0)" = "30%"

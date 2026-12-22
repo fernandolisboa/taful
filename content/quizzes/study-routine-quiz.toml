@@ -1,0 +1,60 @@
+id = "study-routine-quiz"
+version = 1
+lesson = "study-routine"
+pass = 0.75
+
+[[questions]]
+id = "first"
+kind = "choice"
+prompt = { en-US = "You only have ten minutes today. What do you do?", pt-BR = "Você só tem dez minutos hoje. O que fazer?" }
+choices = [
+    { en-US = "Your due Reviews", pt-BR = "As Revisões do dia" },
+    { en-US = "A new lesson", pt-BR = "Uma lição nova" },
+    { en-US = "Two quick hands", pt-BR = "Duas mãos rápidas" },
+]
+answer = 0
+explanation = { en-US = "They have a date. Everything else can wait until tomorrow.", pt-BR = "Elas têm data. O resto pode esperar até amanhã." }
+
+[[questions]]
+id = "minutes"
+kind = "numeric"
+prompt = { en-US = "Your plan is 30 minutes per day, four days per week. How many minutes per week is that?", pt-BR = "O seu plano é de 30 minutos por dia, quatro dias por semana. Quantos minutos por semana são?" }
+answer = "{{ calc: mul(a=30, b=4) | int }}"
+tolerance = 0.5
+explanation = { en-US = "Two hours, spread out. It is worth more than two hours in a single day.", pt-BR = "Duas horas, espalhadas. Valem mais do que duas horas num dia só." }
+
+[[questions]]
+id = "theme"
+kind = "choice"
+prompt = { en-US = "How many themes should you study in a week?", pt-BR = "Quantos temas estudar numa semana?" }
+choices = [
+    { en-US = "One per day", pt-BR = "Um por dia" },
+    { en-US = "One", pt-BR = "Um" },
+    { en-US = "As many as possible", pt-BR = "O máximo possível" },
+]
+answer = 1
+explanation = { en-US = "Repeating the same theme is what turns it into a habit.", pt-BR = "Repetir o mesmo tema é o que transforma em hábito." }
+
+[[questions]]
+id = "measure"
+kind = "choice"
+prompt = { en-US = "What best shows whether your study is working?", pt-BR = "O que mostra melhor se o estudo está funcionando?" }
+choices = [
+    { en-US = "The money won this month", pt-BR = "O dinheiro ganho no mês" },
+    { en-US = "The hours you studied", pt-BR = "As horas que você estudou" },
+    { en-US = "The EV lost per decision over long periods", pt-BR = "O EV perdido por decisão em períodos longos" },
+]
+answer = 2
+explanation = { en-US = "Money in a month is mostly luck, and hours do not say what you learned.", pt-BR = "O dinheiro de um mês é quase todo sorte, e as horas não dizem o que você aprendeu." }
+
+[[questions]]
+id = "bad-session"
+kind = "choice"
+prompt = { en-US = "You had a terrible session. When do you review it?", pt-BR = "Você teve uma sessão péssima. Quando revisar?" }
+choices = [
+    { en-US = "Right away, while it hurts", pt-BR = "Na hora, enquanto dói" },
+    { en-US = "The next day, with a cool head", pt-BR = "No dia seguinte, de cabeça fria" },
+    { en-US = "Never: forget it", pt-BR = "Nunca: esqueça" },
+]
+answer = 1
+explanation = { en-US = "On tilt you look for an excuse. The next day you look for the mistake.", pt-BR = "Com tilt, você procura uma desculpa. No dia seguinte, procura o erro." }

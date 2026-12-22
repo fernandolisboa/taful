@@ -114,6 +114,7 @@ tree-opens-with = Abre com a prova de { $level }
 tree-next-test = Você terminou as lições abertas. A prova de { $level } abre o próximo nível.
 level-test-title = Prova: { $level }
 level-test-intro = { $questions } perguntas das lições deste nível. Acerte { $need } para passar. Passar abre o próximo nível; as lições não ficam marcadas como concluídas, e as perguntas erradas não vão para as revisões.
+level-test-intro-last = { $questions } perguntas das lições deste nível. Acerte { $need } para passar. Este é o último nível: passar não marca as lições como concluídas, e as perguntas erradas não vão para as revisões.
 level-test-start = Começar a prova
 level-test-error = Algo deu errado: { $error }. Tente de novo daqui a pouco.
 level-test-passed = Aprovado com { $score }.

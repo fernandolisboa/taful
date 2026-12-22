@@ -1,0 +1,16 @@
+# Rendered placeholder values, pinned (spec §12.3). Regenerate with
+# `cargo run -p taful-content-check -- --bless`; review the diff.
+
+[en-US]
+"calc: call_ev(equity=0.2, pot=10, bet=10) | bb(0)" = "-4 bb"
+"calc: div(a=3, b=15) | pct(0)" = "20%"
+"calc: div(a=6, b=18) | pct(0)" = "33%"
+"calc: miss_all(chance=0.07, tries=20) | pct(0)" = "23%"
+"calc: pot_odds(pot=10, bet=10) | pct(0)" = "33%"
+
+[pt-BR]
+"calc: call_ev(equity=0.2, pot=10, bet=10) | bb(0)" = "-4 bb"
+"calc: div(a=3, b=15) | pct(0)" = "20%"
+"calc: div(a=6, b=18) | pct(0)" = "33%"
+"calc: miss_all(chance=0.07, tries=20) | pct(0)" = "23%"
+"calc: pot_odds(pot=10, bet=10) | pct(0)" = "33%"

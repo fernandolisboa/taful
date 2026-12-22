@@ -1,0 +1,60 @@
+id = "finding-leaks-quiz"
+version = 1
+lesson = "finding-leaks"
+pass = 0.75
+
+[[questions]]
+id = "total"
+kind = "numeric"
+prompt = { en-US = "You lose 0.5 bb in each of 30 similar decisions. How much does that leak cost in total (in bb)?", pt-BR = "Você perde 0,5 bb em cada uma de 30 decisões parecidas. Quanto esse leak custa no total (em bb)?" }
+answer = "{{ calc: mul(a=0.5, b=30) | bb(0) }}"
+tolerance = 0.5
+explanation = { en-US = "Small mistakes that repeat cost more than most huge mistakes.", pt-BR = "Erros pequenos que se repetem custam mais que a maioria dos erros enormes." }
+
+[[questions]]
+id = "order"
+kind = "choice"
+prompt = { en-US = "How does Taful order your leaks?", pt-BR = "Como o Taful ordena os seus leaks?" }
+choices = [
+    { en-US = "By the worst single mistake", pt-BR = "Pelo pior erro isolado" },
+    { en-US = "By the total EV lost in the group", pt-BR = "Pelo EV total perdido no grupo" },
+    { en-US = "By the biggest pot", pt-BR = "Pelo maior pote" },
+]
+answer = 1
+explanation = { en-US = "The total shows where the money goes, even when no single hand stands out.", pt-BR = "O total mostra para onde vai o dinheiro, mesmo quando nenhuma mão chama a atenção." }
+
+[[questions]]
+id = "ungraded"
+kind = "choice"
+prompt = { en-US = "An imported hand has no grade after the flop. What does that mean?", pt-BR = "Uma mão importada está sem nota depois do flop. O que isso quer dizer?" }
+choices = [
+    { en-US = "You played it right", pt-BR = "Você jogou certo" },
+    { en-US = "The file is broken", pt-BR = "O arquivo está quebrado" },
+    { en-US = "The library does not cover that point", pt-BR = "A biblioteca não cobre aquele ponto" },
+]
+answer = 2
+explanation = { en-US = "Another table size, other stacks, a limp or three players on the flop, for example. Nobody checked it.", pt-BR = "Outro tamanho de mesa, outras fichas, um limp ou três jogadores no flop, por exemplo. Ninguém conferiu." }
+
+[[questions]]
+id = "on-purpose"
+kind = "choice"
+prompt = { en-US = "You folded top pair to a nit's big bet, and the import marks a mistake. What do you think?", pt-BR = "Você foldou top pair para uma aposta grande de um nit, e a importação marca erro. O que pensar?" }
+choices = [
+    { en-US = "It can be right: the grade is against the reference", pt-BR = "Pode estar certo: a nota é contra a referência" },
+    { en-US = "It is always a leak", pt-BR = "É sempre um leak" },
+    { en-US = "The grade is broken", pt-BR = "A nota está quebrada" },
+]
+answer = 0
+explanation = { en-US = "The reference does not know your opponent. It counts as an exploit if you had the read before acting.", pt-BR = "A referência não conhece o seu adversário. Vale como exploit se você tinha a leitura antes de agir." }
+
+[[questions]]
+id = "import-size"
+kind = "choice"
+prompt = { en-US = "Why import one session at a time instead of a whole year?", pt-BR = "Por que importar uma sessão por vez, e não um ano inteiro?" }
+choices = [
+    { en-US = "Because the app refuses large files", pt-BR = "Porque o app recusa arquivos grandes" },
+    { en-US = "Because old hands are worth nothing", pt-BR = "Porque mãos antigas não valem nada" },
+    { en-US = "Because the leak list looks only at the latest 500 graded decisions", pt-BR = "Porque a lista de leaks só olha as últimas 500 decisões com nota" },
+]
+answer = 2
+explanation = { en-US = "A huge import fills the list and pushes out what you practiced recently.", pt-BR = "Uma importação enorme ocupa a lista e empurra para fora o que você treinou há pouco." }

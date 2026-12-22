@@ -1,0 +1,8 @@
+# Rendered placeholder values, pinned (spec §12.3). Regenerate with
+# `cargo run -p taful-content-check -- --bless`; review the diff.
+
+[en-US]
+"calc: mul(a=30, b=4) | int" = "120"
+
+[pt-BR]
+"calc: mul(a=30, b=4) | int" = "120"

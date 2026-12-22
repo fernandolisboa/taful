@@ -114,6 +114,7 @@ tree-opens-with = Opens with the { $level } test
 tree-next-test = You finished the open lessons. The { $level } test opens the next level.
 level-test-title = Level test: { $level }
 level-test-intro = { $questions } questions from this level's lessons. Get { $need } right to pass. Passing opens the next level; it does not mark lessons as done, and wrong answers do not go to your reviews.
+level-test-intro-last = { $questions } questions from this level's lessons. Get { $need } right to pass. This is the last level: passing does not mark lessons as done, and wrong answers do not go to your reviews.
 level-test-start = Start the test
 level-test-error = Something went wrong: { $error }. Try again in a moment.
 level-test-passed = Passed with { $score }.
