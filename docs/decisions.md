@@ -945,6 +945,13 @@ The author: "quero o mais completo". Theory does not depend on the table; holdin
 - The hard-rivers lesson plays one board (Q-8-2-5-3) four times, from both seats. Its point is a pair of hands the reference splits against intuition: facing an all-in of three times the pot, Q6 folds and 84 calls.
 - 3-bet, 4-bet and 5-bet sizes at 200 bb are stated as examples for the math, not as solver output.
 
+### As built (2026-12-22, #132: Pró tournaments)
+- Lessons, in syllabus order: `icm-pressure`, `mtt-bubble`, `final-tables`, `bounties-pko`, `sng-endgame` (theme "formats", no practice).
+- **A bounty in the call** is turned into chips at the price of the buy-in (`bounty_chips`: what the prize part of the buy-in bought in starting chips) and added to the final pot (`bounty_call`). The lesson states what that leaves out: every chip priced the same, the half that goes on hero's own head counted as zero, and the bounties hero could win later. Near the prizes, `icm_bounty_call` puts the cash next to the ICM value instead.
+- The big-tournament bubble is shown with 16 players and 15 prizes, the most the exact ICM reaches; the lesson says a larger field usually weighs less, as a tendency.
+- Prize splits, stacks and the ranges of whoever pushes or calls are example inputs, stated as such. As in Avançado, no push/fold chart.
+- Other new calculation functions: `icm_push_folds` (how often the opponent must fold for a push to break even by ICM) and `chip_chop` (a deal by chips, compared with ICM).
+
 ### As built (2026-12-22, #133: live play, mental game, playing for a living)
 - Lessons: `live-play` (theme "formats", no practice: live tables are nine-handed, deeper and full of limps), then `mental-game` and `playing-for-a-living` (theme "mind"), last in the level.
 - The live lesson teaches the live logger and says what it cannot grade. A nine-handed hand folded to the LJ can be logged as six-handed, since the LJ then plays UTG's spot (as the full ring lesson says).

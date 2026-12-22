@@ -1,0 +1,52 @@
+id = "icm-pressure-quiz"
+version = 1
+lesson = "icm-pressure"
+pass = 0.75
+
+[[questions]]
+id = "two-prices"
+kind = "choice"
+prompt = { en-US = "Two players go all-in against each other near the money. One has 30 bb and the other 15 bb. Who needs more equity to call, by ICM?", pt-BR = "Dois jogadores se enfrentam num all-in perto dos prêmios. Um tem 30 bb e o outro, 15 bb. Quem precisa de mais equity para pagar, em ICM?" }
+choices = [
+    { en-US = "The one with 30 bb, who has more to lose", pt-BR = "O de 30 bb, que tem mais a perder" },
+    { en-US = "The one with 15 bb, who can bust", pt-BR = "O de 15 bb, que pode sair" },
+    { en-US = "Both the same: the chips at stake are equal", pt-BR = "Os dois igual: as fichas em jogo são as mesmas" },
+]
+answer = 1
+explanation = { en-US = "The same chips are at stake, but only the covered player can go out of the tournament.", pt-BR = "As fichas em jogo são as mesmas, mas só quem é coberto pode sair do torneio." }
+
+[[questions]]
+id = "second"
+kind = "choice"
+prompt = { en-US = "Final table with stacks of 30, 20, 15, 10 and 5 bb. Which clash has the highest bubble factor?", pt-BR = "Mesa final com stacks de 30, 20, 15, 10 e 5 bb. Qual confronto tem o maior bubble factor?" }
+choices = [
+    { en-US = "The 5 bb stack against the 30 bb stack", pt-BR = "O de 5 bb contra o de 30 bb" },
+    { en-US = "The 30 bb stack against the 5 bb stack", pt-BR = "O de 30 bb contra o de 5 bb" },
+    { en-US = "The 20 bb stack against the 30 bb stack", pt-BR = "O de 20 bb contra o de 30 bb" },
+]
+answer = 2
+explanation = { en-US = "Second in chips can bust before three smaller stacks. Nobody has more to lose.", pt-BR = "O segundo em fichas pode sair antes de três stacks menores. Ninguém tem mais a perder." }
+
+[[questions]]
+id = "push"
+kind = "choice"
+prompt = { en-US = "You are covered and push into the leader. In chips the push wins 1 bb on average. By ICM…", pt-BR = "Você é coberto e empurra contra o líder. Em fichas, o push ganha 1 bb em média. Em ICM…" }
+choices = [
+    { en-US = "It may lose: the times you bust cost more than the chips show", pt-BR = "Pode perder: as vezes em que você sai custam mais do que as fichas mostram" },
+    { en-US = "It wins too: more chips are always more money", pt-BR = "Também ganha: mais fichas são sempre mais dinheiro" },
+    { en-US = "It always loses: never push into a player who covers you", pt-BR = "Sempre perde: nunca se empurra contra quem cobre você" },
+]
+answer = 0
+explanation = { en-US = "It depends on how often the leader folds. By ICM you need more folds than the chips ask for.", pt-BR = "Depende de quantas vezes o líder folda. Em ICM, você precisa de mais folds do que as fichas pedem." }
+
+[[questions]]
+id = "target"
+kind = "choice"
+prompt = { en-US = "You are the leader at a final table. Whom do you pressure most with all-ins before the flop?", pt-BR = "Você é o líder da mesa final. Quem você mais pressiona com all-ins antes do flop?" }
+choices = [
+    { en-US = "The shortest stack, who loses least", pt-BR = "O stack mais curto, que perde menos" },
+    { en-US = "The medium stacks with smaller ones still at the table", pt-BR = "Os stacks médios, com outros menores ainda na mesa" },
+    { en-US = "Nobody: the leader should protect the lead", pt-BR = "Ninguém: o líder deve proteger a liderança" },
+]
+answer = 1
+explanation = { en-US = "They have to fold almost everything. The shortest stack will call you, with little to lose.", pt-BR = "Eles precisam foldar quase tudo. O mais curto vai pagar, porque tem pouco a perder." }
