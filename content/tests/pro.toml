@@ -15,4 +15,8 @@ pool = [
     "exploiting-profiles-quiz/nit-bet", "exploiting-profiles-quiz/maniac", "exploiting-profiles-quiz/station-value", "exploiting-profiles-quiz/tag", "exploiting-profiles-quiz/label",
     "finding-leaks-quiz/total", "finding-leaks-quiz/order", "finding-leaks-quiz/ungraded", "finding-leaks-quiz/on-purpose", "finding-leaks-quiz/import-size",
     "study-routine-quiz/first", "study-routine-quiz/minutes", "study-routine-quiz/theme", "study-routine-quiz/measure", "study-routine-quiz/bad-session",
+    "four-bet-postflop-quiz/five-bet", "four-bet-postflop-quiz/price", "four-bet-postflop-quiz/capped", "four-bet-postflop-quiz/low-flop", "four-bet-postflop-quiz/geometric",
+    "very-deep-stacks-quiz/four-bet-spr", "very-deep-stacks-quiz/five-bet", "very-deep-stacks-quiz/raise-early", "very-deep-stacks-quiz/overpair", "very-deep-stacks-quiz/cooler",
+    "hard-rivers-quiz/all-in-price", "hard-rivers-quiz/thin", "hard-rivers-quiz/bluff-card", "hard-rivers-quiz/pair-vs-card", "hard-rivers-quiz/no-bluffs",
+    "heads-up-advanced-quiz/min-raise", "heads-up-advanced-quiz/defense", "heads-up-advanced-quiz/three-streets", "heads-up-advanced-quiz/adjust", "heads-up-advanced-quiz/second-pair",
 ]

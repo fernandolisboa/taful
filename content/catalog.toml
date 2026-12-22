@@ -106,4 +106,9 @@ lessons = [
     { id = "exploiting-profiles", level = "pro", theme = "reading" },
     { id = "finding-leaks", level = "pro", theme = "mind" },
     { id = "study-routine", level = "pro", theme = "mind" },
+    # Cash in depth.
+    { id = "four-bet-postflop", level = "pro", theme = "postflop", practice = "vs-4bet" },
+    { id = "very-deep-stacks", level = "pro", theme = "formats", practice = "none" },
+    { id = "hard-rivers", level = "pro", theme = "postflop" },
+    { id = "heads-up-advanced", level = "pro", theme = "formats", practice = "none" },
 ]

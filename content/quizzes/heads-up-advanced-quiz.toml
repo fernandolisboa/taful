@@ -1,0 +1,56 @@
+id = "heads-up-advanced-quiz"
+version = 1
+lesson = "heads-up-advanced"
+pass = 0.75
+
+[[questions]]
+id = "min-raise"
+kind = "numeric"
+prompt = { en-US = "Heads-up, the button raises to 2 bb (1.5 bb more than the small blind). How often must the big blind fold for it to profit right away (%)?", pt-BR = "No heads-up, o botão aumenta para 2 bb (1,5 bb além do small blind). Com que frequência o big blind precisa foldar para o raise lucrar na hora (%)?" }
+answer = "{{ calc: alpha(pot=1.5, bet=1.5) | pct(0) }}"
+tolerance = 2.0
+explanation = { en-US = "It risks 1.5 bb to win 1.5 bb.", pt-BR = "Arrisca 1,5 bb para ganhar 1,5 bb." }
+
+[[questions]]
+id = "defense"
+kind = "choice"
+prompt = { en-US = "Heads-up, the button bets a third of the pot on the flop. If the big blind only continues with a pair or better, what happens?", pt-BR = "No heads-up, o botão aposta um terço do pote no flop. Se o big blind só continua com um par ou melhor, o que acontece?" }
+choices = [
+    { en-US = "They defend the right amount", pt-BR = "Ele defende na medida" },
+    { en-US = "They call too much", pt-BR = "Ele paga demais" },
+    { en-US = "They fold far too much", pt-BR = "Ele folda muito mais do que devia" },
+]
+answer = 2
+explanation = { en-US = "Most hands miss the flop. The defense also needs ace-high, high cards and weak draws.", pt-BR = "A maioria das mãos erra o flop. A defesa também precisa de ás alto, cartas altas e projetos fracos." }
+
+[[questions]]
+id = "three-streets"
+kind = "numeric"
+prompt = { en-US = "Someone defends exactly the MDF against three half-pot bets. What share of the hands that saw the flop reaches showdown (%)?", pt-BR = "Alguém defende exatamente o MDF contra três apostas de meio pote. Que parte das mãos que viram o flop chega ao showdown (%)?" }
+answer = "{{ calc: miss_all(chance=0.33333333, tries=3) | pct(1) }}"
+tolerance = 3.0
+explanation = { en-US = "They keep two thirds on each street: 2/3 × 2/3 × 2/3.", pt-BR = "Ele fica com dois terços em cada rodada: 2/3 × 2/3 × 2/3." }
+
+[[questions]]
+id = "adjust"
+kind = "choice"
+prompt = { en-US = "You want to adjust to a heads-up opponent. Which is the best way?", pt-BR = "Você quer se ajustar a um adversário no heads-up. Qual é o melhor jeito?" }
+choices = [
+    { en-US = "Change several things at once", pt-BR = "Mudar várias coisas de uma vez" },
+    { en-US = "Change one thing, based on a decision point you watched", pt-BR = "Mudar uma coisa só, com base num ponto de decisão que você observou" },
+    { en-US = "Change your game every few hands", pt-BR = "Mudar o jogo a cada poucas mãos" },
+]
+answer = 1
+explanation = { en-US = "With one change you can tell whether it works, and when the opponent answers.", pt-BR = "Com uma mudança só, dá para saber se funciona e quando o adversário responde." }
+
+[[questions]]
+id = "second-pair"
+kind = "choice"
+prompt = { en-US = "Why does second pair bet for value more often heads-up than in 6-max?", pt-BR = "Por que o segundo par aposta por valor mais vezes no heads-up do que no 6-max?" }
+choices = [
+    { en-US = "Because the ranges are wider and more worse hands call", pt-BR = "Porque os ranges são mais largos e mais mãos piores pagam" },
+    { en-US = "Because nobody has top pair heads-up", pt-BR = "Porque ninguém tem top pair no heads-up" },
+    { en-US = "Because the pot is always small", pt-BR = "Porque o pote é sempre pequeno" },
+]
+answer = 0
+explanation = { en-US = "The same hand has more equity against a wide range.", pt-BR = "A mesma mão tem mais equity contra um range largo." }

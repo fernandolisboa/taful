@@ -1,0 +1,60 @@
+id = "very-deep-stacks-quiz"
+version = 1
+lesson = "very-deep-stacks"
+pass = 0.75
+
+[[questions]]
+id = "four-bet-spr"
+kind = "numeric"
+prompt = { en-US = "At 200 bb, a 4-bet to 27 bb gets called: 54.5 bb in the pot and 173 bb behind. SPR?", pt-BR = "Com 200 bb, um 4-bet para 27 bb é pago: 54,5 bb no pote e 173 bb atrás. SPR?" }
+answer = "{{ calc: spr(stack=173, pot=54.5) | ratio }}"
+tolerance = 0.3
+explanation = { en-US = "173 / 54.5. At 100 bb, the same kind of pot has an SPR under 2.", pt-BR = "173 / 54,5. Com 100 bb, o mesmo tipo de pote tem SPR abaixo de 2." }
+
+[[questions]]
+id = "five-bet"
+kind = "choice"
+prompt = { en-US = "Why does a 5-bet that is not all-in exist at 200 bb?", pt-BR = "Por que o 5-bet que não é all-in existe com 200 bb?" }
+choices = [
+    { en-US = "It risks less and can still fold to an all-in", pt-BR = "Arrisca menos e ainda pode foldar para um all-in" },
+    { en-US = "AA wants the opponent to fold", pt-BR = "AA quer que o adversário folde" },
+    { en-US = "All-in is not allowed that deep", pt-BR = "All-in não é permitido com tanto stack" },
+]
+answer = 0
+explanation = { en-US = "All-in risks a huge amount to win what is in the middle. The smaller raise needs far fewer folds.", pt-BR = "O all-in arrisca demais para ganhar o que está no meio. O raise menor precisa de muito menos folds." }
+
+[[questions]]
+id = "raise-early"
+kind = "choice"
+prompt = { en-US = "200 bb deep, single-raised pot, you flop a set. Which plan gets the stack in more often?", pt-BR = "Com 200 bb, num pote de raise simples, você acerta uma trinca no flop. Que plano coloca o stack inteiro mais vezes?" }
+choices = [
+    { en-US = "Just call and wait for the river", pt-BR = "Só pagar e esperar o river" },
+    { en-US = "Raise on the flop", pt-BR = "Dar raise no flop" },
+    { en-US = "Check every street", pt-BR = "Dar check em todas as rodadas" },
+]
+answer = 1
+explanation = { en-US = "Without a raise, normal bets leave most of the stack behind.", pt-BR = "Sem raise, apostas normais deixam a maior parte do stack de fora." }
+
+[[questions]]
+id = "overpair"
+kind = "choice"
+prompt = { en-US = "200 bb deep, you have AA on J-8-5. The opponent raises the flop and keeps betting for the whole stack. What is AA now?", pt-BR = "Com 200 bb, você tem AA em J-8-5. O adversário dá raise no flop e continua apostando pelo stack inteiro. O que é o AA agora?" }
+choices = [
+    { en-US = "The nuts", pt-BR = "O nuts" },
+    { en-US = "A hand that always folds to the first raise", pt-BR = "Uma mão que sempre folda no primeiro raise" },
+    { en-US = "An expensive bluff-catcher", pt-BR = "Um bluff-catcher caro" },
+]
+answer = 2
+explanation = { en-US = "The range that plays for 200 bb is much stronger than the one that plays for 40. AA beats mostly the bluffs and draws in it.", pt-BR = "O range que joga por 200 bb é muito mais forte que o que joga por 40. Nele, AA ganha quase só dos blefes e projetos." }
+
+[[questions]]
+id = "cooler"
+kind = "choice"
+prompt = { en-US = "Which of these is a cooler, and not a mistake, at 200 bb?", pt-BR = "Qual destes é um cooler, e não um erro, com 200 bb?" }
+choices = [
+    { en-US = "One pair against a set", pt-BR = "Um par contra trinca" },
+    { en-US = "A set against a bigger set", pt-BR = "Trinca contra trinca maior" },
+    { en-US = "A jack-high flush calling three times the pot", pt-BR = "Um flush de valete pagando três vezes o pote" },
+]
+answer = 1
+explanation = { en-US = "Folding sets costs more than losing to a bigger one now and then.", pt-BR = "Foldar trincas custa mais do que perder para uma maior de vez em quando." }
