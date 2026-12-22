@@ -865,3 +865,24 @@ Cockpit draws different panels from the other styles (it has a hand line, and it
 - Smallest sizes: table and hand line 560 px wide, the table as tall as its stage at the smallest scale plus header and action bar, the hand line 124 px; evaluation and range 75% of the design (the evaluation with room for three actions; more rows scroll inside the panel).
 - The mockups the three questions were asked with are in the project files under `cockpit-layout/`.
 
+
+---
+
+## D33 — Avançado and Pró: every format, theory first
+
+**Date:** 2026-12-22 · **Ref:** D1, D23, issue #91, spec #84
+
+### Context
+Avançado and Pró are the two levels above the current 46 lessons (D23). The app's table today plays only 6-max cash at 100bb (the postflop library and the bot profiles); tournaments, heads-up, full ring and other stack depths are later waves. Asked for the syllabus, the author was offered cash 6-max only (everything practicable now), everything now as theory, or a split.
+
+### Decision
+- **Every format in D1 scope gets lessons now:** cash 6-max, full ring and heads-up, deep and short stacks, MTT (ICM, bubble, final tables) and SNG, alongside advanced cash 6-max play.
+- Lessons whose format the table cannot play yet are **text + quiz** (with pictures), no table practice; they count for progress and level tests like any other lesson.
+- When a format's mode ships, its lessons gain table practice (`practice` in the catalog) without being rewritten.
+
+### Why
+The author: "quero o mais completo". Theory does not depend on the table; holding it back until each mode exists would leave the top levels thin for months.
+
+### Implications
+- Level tests for Avançado and Pró draw from quizzes only; nothing in them needs a mode the app lacks.
+- The catalog's `practice` field stays optional; a lesson with none and a theme that maps to a mode the app lacks suggests nothing at the table (Home next step falls back as D27).
