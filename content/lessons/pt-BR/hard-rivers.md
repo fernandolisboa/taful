@@ -11,7 +11,7 @@ minutes = 12
 
 # Rivers difíceis
 
-A maioria dos rivers se resolve sozinha: a mão é forte e aposta, ou é fraca e desiste. Os difíceis são os outros, em que duas ações valem quase o mesmo e uma carta da sua mão pesa mais do que o par que você fez. Esta lição joga quatro deles, todos na mesma mesa.
+A maioria dos rivers se resolve sozinha: a mão é forte e aposta, ou é fraca e desiste. Os difíceis são os outros, em que a força da mão não dá a resposta e uma carta pesa mais do que o par que você fez. Esta lição joga quatro deles, todos na mesma mesa.
 
 O botão abriu e o big blind pagou. O botão apostou um terço do pote no flop e o pote inteiro no turn, e foi pago duas vezes. O river é um três:
 
@@ -21,8 +21,8 @@ Mesa: Qc 8d 2h 5s 3c
 
 São 27,42 bb no pote e 86,54 bb atrás. Antes de jogar, monte os ranges:
 
-- **O big blind** já pagou uma aposta grande. Sobraram damas, oitos, dois pares e algumas mãos com um projeto de sequência.
-- **O botão** apostou o pote no turn com um range [polarizado](term:polarized): damas boas, trincas, dois pares e blefes como JT, J9 e K6.
+- **O big blind** já pagou uma aposta grande. Sobraram damas, oitos, dois pares, alguns pares de cinco e de dois e uns poucos projetos de sequência.
+- **O botão** apostou o pote no turn com um range [polarizado](term:polarized): AA, KK, damas boas, trincas, dois pares e blefes como JT, K6, A6 e A4.
 - **O três fecha sequências:** A4 e 64 agora ganham de trinca. Guarde o quatro. Ele decide duas destas quatro mãos.
 
 ## Valor fino: conte quem paga
@@ -31,7 +31,7 @@ Para uma [aposta de valor fino](term:thin-value) dar lucro, ela precisa ganhar m
 
 O método é contar. Liste as mãos que pagam este tamanho e separe em piores e melhores. Se a lista das piores só existe com uma aposta menor, aposte menor.
 
-Você é o botão com dama e dez.
+Você é o botão com dama-dez.
 
 ```spot
 config: btn-bb-srp
@@ -40,16 +40,16 @@ turn: 5s
 river: 3c
 line: BB:x,BTN:b182,BB:c / BB:x,BTN:b914,BB:c / BB:x
 hero: BTN Qd Tc
-note: Contra meio pote, as damas piores pagam: Q9, Q7, Q6 e Q4. Parte dos oitos também. Contra o pote inteiro, os oitos quase somem, as damas mais fracas começam a foldar e o lucro da aposta desaparece. Um degrau abaixo, com Q9, sobram menos damas piores para pagar e o check passa a ser o melhor. Se você apostar e o big blind for all-in, a dama com dez folda na maioria das vezes.
+note: Contra meio pote, as damas piores pagam: Q9, Q7, Q6 e Q4. Parte dos oitos também. Contra o pote inteiro, dos oitos quase só A8 ainda paga, as damas mais fracas começam a foldar e o lucro da aposta desaparece. Um degrau abaixo, com Q9, sobram menos damas piores para pagar e o check passa a ser o melhor. Se você apostar e o big blind for all-in, QT folda na maioria das vezes.
 ```
 
-Esse é o valor mais fino que existe: um degrau de kicker separa apostar de dar check. Um erro aqui custa pouco. Errar sempre para o mesmo lado, dando check com toda mão que não é enorme, custa muito ao longo de um ano.
+Esse é o valor mais fino que existe: um degrau de kicker separa apostar de dar check. Um erro aqui custa pouco perto do tamanho do pote. Errar sempre para o mesmo lado, dando check com toda mão que não é enorme, custa muito ao longo de um ano.
 
 ## O blefe grande precisa da carta certa
 
 O all-in aqui é um [overbet](term:overbet) de mais de três vezes o pote. Um blefe desse tamanho precisa de {{ calc: alpha(pot=27.42, bet=86.54) | pct(0) }} de folds. Não basta não ter nada. A mão precisa tirar do big blind as poucas que pagam.
 
-Você é o botão com rei e quatro. O projeto não fechou, e a mão não ganha de quase nada no showdown.
+Você é o botão com rei-quatro. A aposta no turn já era um blefe, o river não ajudou, e a mão não ganha de quase nada no showdown.
 
 ```spot
 config: btn-bb-srp
@@ -88,10 +88,10 @@ turn: 5s
 river: 3c
 line: BB:x,BTN:b182,BB:c / BB:x,BTN:b914,BB:c / BB:x,BTN:a
 hero: BB 8c 4c
-note: O par de oitos perde do mesmo valor que a dama perdia e ganha dos mesmos blefes. A diferença está nas duas cartas: o quatro tira A4, a sequência que o botão tem aqui, e o oito tira Q8. Com menos valor do outro lado, o call dá lucro. O quatro também tira um blefe, K4, mas tira mais valor do que blefe.
+note: O par de oitos perde do mesmo valor que a dama perdia e ganha dos mesmos blefes. A diferença está nas duas cartas: o quatro tira A4, a sequência que o botão tem aqui, e o oito tira Q8. Com menos valor do outro lado, o call dá lucro. O quatro também tira um blefe, K4, mas tira mais valor do que blefe. A referência ainda folda parte das vezes, por isso o fold não conta como erro.
 ```
 
-Top pair folda e segundo par paga. Isso só acontece porque a aposta é enorme e o range, polarizado. Aí as duas mãos são [bluff-catchers](term:bluff-catcher), e a força delas deixa de contar.
+Q6 folda e 84 paga. Não é uma regra sobre pares: a maioria dos outros oitos folda, e outras damas às vezes pagam. Quem decide são as duas cartas. Isso só acontece porque a aposta é enorme e o range, polarizado. Aí as duas mãos são [bluff-catchers](term:bluff-catcher), e a força do par quase deixa de contar.
 
 ## Quanto tempo gastar com isso
 

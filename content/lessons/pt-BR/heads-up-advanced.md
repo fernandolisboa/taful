@@ -15,7 +15,7 @@ Na primeira lição de [heads-up](term:heads-up) você viu que os ranges são la
 
 ## O botão escolhe o preço
 
-O botão joga quase todas as mãos, então o tamanho do raise pesa mais do que no 6-max. Ele decide duas coisas ao mesmo tempo:
+O botão joga a maioria das mãos, então o tamanho do raise pesa mais do que no 6-max. Ele decide duas coisas ao mesmo tempo:
 
 - **Raise para 2 bb:** arrisca mais 1,5 bb para ganhar 1,5 bb. Lucra na hora se o big blind folda {{ calc: alpha(pot=1.5, bet=1.5) | pct(0) }}. Mas dá a ele um preço ótimo: precisa de {{ calc: pot_odds(pot=2, bet=1) | pct(0) }} de equity para pagar.
 - **Raise para 2,5 bb:** precisa de {{ calc: alpha(pot=1.5, bet=2) | pct(0) }} de folds, e o big blind precisa de {{ calc: pot_odds(pot=2, bet=1.5) | pct(0) }}.
@@ -41,7 +41,7 @@ Compare a equity de uma mão em K-8-3 com três naipes contra dois ranges de que
 - **Ás alto (A5o):** {{ calc: equity_vs_range(hero="As5d", villain="66+,A8s+,A5s-A4s,KTs+,QTs+,JTs,T9s,AJo+,KQo", board="Kc8d3h") | pct(0) }} e {{ calc: equity_vs_range(hero="As5d", villain="22+,A2s+,K2s+,Q2s+,J4s+,T6s+,96s+,85s+,75s+,64s+,53s+,A2o+,K2o+,Q5o+,J7o+,T7o+,97o+,87o", board="Kc8d3h") | pct(0) }}.
 - **Top pair com kicker fraco (K4o):** {{ calc: equity_vs_range(hero="Ks4d", villain="66+,A8s+,A5s-A4s,KTs+,QTs+,JTs,T9s,AJo+,KQo", board="Kc8d3h") | pct(0) }} e {{ calc: equity_vs_range(hero="Ks4d", villain="22+,A2s+,K2s+,Q2s+,J4s+,T6s+,96s+,85s+,75s+,64s+,53s+,A2o+,K2o+,Q5o+,J7o+,T7o+,97o+,87o", board="Kc8d3h") | pct(0) }}.
 
-Os dois ranges são exemplos montados para a comparação, e não charts.
+Os dois ranges são exemplos montados para a comparação, e não charts. O range com que o big blind paga também é largo, então o mesmo vale para o botão.
 
 A consequência é o [valor fino](term:thin-value). Um top pair com kicker fraco, que no 6-max costuma querer um pote pequeno, aqui muitas vezes aposta três rodadas. E um segundo par aposta por valor em rivers em que, no 6-max, daria check.
 
@@ -50,8 +50,8 @@ A consequência é o [valor fino](term:thin-value). Um top pair com kicker fraco
 Contra uma aposta de um terço do pote, a [frequência mínima de defesa](term:mdf) é {{ calc: mdf(pot=3, bet=1) | pct(0) }}. Mas uma mão sem par só acerta o flop {{ calc: flop_hit(outs=6) | pct(0) }} das vezes. Os pares não bastam. Boa parte da defesa vem de mãos sem nada feito:
 
 - **Ás alto e duas cartas altas,** que ainda ganham de blefes e podem melhorar.
-- **Projetos fracos,** como uma sequência por dentro ou três cartas de um naipe.
-- **[Floats](term:float) em posição:** pagar o flop sem mão para tomar o pote quando o outro desiste no turn.
+- **Projetos fracos,** como um gutshot ou três cartas de um naipe.
+- **[Floats](term:float),** quando você é o botão e o big blind aposta: pagar o flop sem mão para tomar o pote se ele desiste no turn.
 
 Fora de posição, a arma parecida é o [probe](term:probe): se o botão dá check atrás no flop, o range dele enfraqueceu, e o big blind pode apostar o turn com muita coisa.
 
@@ -62,18 +62,18 @@ O MDF é uma referência, e não uma meta em todo flop. Num flop em que o botão
 Agora veja o que acontece com quem defende exatamente o MDF contra três apostas:
 
 - **três de meio pote:** chega ao showdown com {{ calc: miss_all(chance=0.33333333, tries=3) | pct(0) }} das mãos que viram o flop;
-- **três do tamanho do pote:** {{ calc: miss_all(chance=0.5, tries=3) | pct(0) }}.
+- **três do tamanho do pote:** {{ calc: miss_all(chance=0.5, tries=3) | pct(1) }}.
 
-Ninguém tem top pair ou melhor tantas vezes assim contra três apostas de meio pote. Então quem defende bem paga o river com pares médios e, às vezes, com ás alto. Eles são [bluff-catchers](term:bluff-catcher), e no heads-up você vai usá-los muito mais.
+Muito menos mãos do que isso acertam top pair ou melhor no flop, e parte das que chegam lá até o river teria que pagar antes sem nada. Então quem defende bem paga o river com pares médios e, às vezes, com ás alto. Eles são [bluff-catchers](term:bluff-catcher), e no heads-up você vai usá-los muito mais.
 
-Isso também serve para o ataque. Contra quem folda quando não tem par, três apostas dão lucro com quase nada. Contra quem paga até o fim, a terceira aposta sem [valor de showdown](term:showdown-value) queima dinheiro.
+Isso também serve para o ataque. Contra quem folda sempre que não tem par, a aposta no flop dá lucro com quaisquer duas cartas. Mas quem paga tem par: pare ali, a não ser que ele também folde pares nas rodadas seguintes. Contra quem paga até o fim, a terceira aposta sem [valor de showdown](term:showdown-value) queima dinheiro.
 
 ## O duelo de ajustes
 
 Num jogo de um contra um, você junta informação depressa, e o outro também. Trate isso como um ciclo:
 
 1. **Observe um ponto de decisão.** Não "ele é agressivo", e sim "ele dá check no turn depois de apostar o flop".
-2. **Mude uma coisa só.** Por exemplo, apostar o turn sempre que ele dá check. Se mudar cinco, você não sabe qual funcionou.
+2. **Mude uma coisa só.** Por exemplo, quando você é o botão, apostar o turn sempre que ele dá check. Se mudar cinco, você não sabe qual funcionou.
 3. **Espere a resposta.** Se ele começa a guardar mãos fortes no check, o seu [exploit](term:exploit) acabou. Volte à base antes de procurar o próximo.
 
 Cuidado com amostras pequenas. Alguém que folda exatamente metade das vezes folda quatro vezes seguidas em {{ calc: miss_all(chance=0.5, tries=4) | pct(0) }} dos casos. Quatro folds seguidos são uma pista, e não uma prova.

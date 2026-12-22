@@ -941,6 +941,6 @@ The author: "quero o mais completo". Theory does not depend on the table; holdin
 
 ### As built (2026-12-22, #131: cash in depth)
 - Lessons, in syllabus order: `four-bet-postflop`, `very-deep-stacks`, `hard-rivers`, `heads-up-advanced`. Deep stacks and heads-up sit in "Outros formatos" with no practice; the 4-bet lesson sends the reader to the preflop `vs-4bet` spots, the part of it the table has.
-- The 4-bet lesson takes both ranges from Taful's own preflop chart (button 4-bet against the big blind): the caller has no AA, KK or AK, because the chart goes all-in with them. Equities use those ranges as authored inputs, so they do not follow a rebuilt chart.
+- The 4-bet lesson takes both ranges from Taful's own preflop chart (button 4-bet against the big blind): the caller has no AA or KK and almost no AK, because the chart goes all-in with them. Equities use those ranges as authored inputs, so they do not follow a rebuilt chart.
 - The hard-rivers lesson plays one board (Q-8-2-5-3) four times, from both seats. Its point is a pair of hands the reference splits against intuition: facing an all-in of three times the pot, Q6 folds and 84 calls.
 - 3-bet, 4-bet and 5-bet sizes at 200 bb are stated as examples for the math, not as solver output.

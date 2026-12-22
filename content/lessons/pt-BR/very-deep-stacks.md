@@ -22,7 +22,7 @@ O [SPR](term:spr) no flop resume quanto jogo ainda existe. Com 200 bb, um exempl
 - **4-bet** para 27 bb: {{ calc: spr(stack=173, pot=54.5) | ratio }};
 - **5-bet** para 62 bb: {{ calc: spr(stack=138, pot=124.5) | ratio }}.
 
-Compare com o que você já conhece de 100 bb: {{ calc: spr(stack=90.5, pot=19.5) | ratio }} num pote de 3-bet e {{ calc: spr(stack=79, pot=42.5) | ratio }} num de 4-bet. Um pote de 4-bet fundo fica entre os dois. Então o hábito de "4-bet pago, overpair joga pelo stack" não vale mais aqui: um par de valetes que era uma decisão simples vira uma decisão difícil em três rodadas.
+Compare com o que você já conhece de 100 bb: {{ calc: spr(stack=90.5, pot=19.5) | ratio }} num pote de 3-bet e {{ calc: spr(stack=79, pot=42.5) | ratio }} num de 4-bet. Um pote de 4-bet fundo fica entre os dois. Então o hábito de "4-bet pago, overpair joga pelo stack" não vale mais aqui: um par de damas que era uma decisão simples vira uma decisão difícil em três rodadas.
 
 ## O 5-bet que não é all-in
 
@@ -56,7 +56,7 @@ Isso não quer dizer foldar overpairs no primeiro raise. Quer dizer tratá-los c
 
 ## Quem tem o nuts manda
 
-Com 100 bb, ter mais equity na média já dá o direito de apostar muito. Com 200 bb, conta mais a [vantagem de nuts](term:nut-advantage): só quem pode ter a melhor mão possível consegue ameaçar o stack inteiro. Antes de um overbet, faça duas perguntas:
+Ter mais equity na média permite apostar muitas vezes, com qualquer stack. Para apostar grande é preciso a [vantagem de nuts](term:nut-advantage), e com 200 bb ela pesa ainda mais: só quem pode ter a melhor mão possível consegue ameaçar o stack inteiro. Antes de um overbet, faça duas perguntas:
 
 1. **Qual é o nuts nesta mesa, e quem tem mais dele?** Num flop baixo e conectado, muitas vezes é quem só pagou antes do flop.
 2. **A minha mão ganha do que paga esta aposta?** Um flush médio ganha de quase tudo que paga meio pote. Contra quem paga duas vezes o pote, muitas vezes ele perde.

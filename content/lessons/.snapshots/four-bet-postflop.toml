@@ -3,6 +3,7 @@
 
 [en-US]
 "calc: add(a=79, b=-10.5) | bb(1)" = "68.5 bb"
+"calc: call_ev(equity=0.371, pot=42.5, bet=79) | bb(1)" = "-4.6 bb"
 'calc: equity_vs_range(hero="7s6s", villain="AA,KK,QQ,AK", board="") | pct(0)' = "31%"
 'calc: equity_vs_range(hero="AsKd", villain="AA,KK,AK", board="") | pct(0)' = "37%"
 'calc: equity_vs_range(hero="AsKd", villain="QQ,JJ,TT,99,88,77,66,55,44:0.6,AQs,AJs,ATs,A9s,KQs,KJs:0.67,AQo", board="9c7d4h") | pct(0)' = "41%"
@@ -25,6 +26,7 @@
 
 [pt-BR]
 "calc: add(a=79, b=-10.5) | bb(1)" = "68,5 bb"
+"calc: call_ev(equity=0.371, pot=42.5, bet=79) | bb(1)" = "-4,6 bb"
 'calc: equity_vs_range(hero="7s6s", villain="AA,KK,QQ,AK", board="") | pct(0)' = "31%"
 'calc: equity_vs_range(hero="AsKd", villain="AA,KK,AK", board="") | pct(0)' = "37%"
 'calc: equity_vs_range(hero="AsKd", villain="QQ,JJ,TT,99,88,77,66,55,44:0.6,AQs,AJs,ATs,A9s,KQs,KJs:0.67,AQo", board="9c7d4h") | pct(0)' = "41%"

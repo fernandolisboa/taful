@@ -45,7 +45,7 @@ choices = [
     { en-US = "The player who called", pt-BR = "Quem pagou" },
 ]
 answer = 2
-explanation = { en-US = "The caller has 99, 77 and 44. The 4-bettor has the overpairs.", pt-BR = "Quem pagou tem 99, 77 e 44. Quem deu 4-bet tem os overpairs." }
+explanation = { en-US = "The caller has 99, 77 and 44. The 4-bettor has the best overpairs, AA and KK.", pt-BR = "Quem pagou tem 99, 77 e 44. Quem deu 4-bet tem os melhores overpairs, AA e KK." }
 
 [[questions]]
 id = "geometric"

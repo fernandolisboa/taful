@@ -23,7 +23,7 @@ At 100 bb, whoever wants to raise again goes all-in. A smaller [5-bet](term:five
 - **The minimum raise is a gift.** Against a 5-bet to 32.5 bb, the button calls 11.5 bb into a pot that already has 54 bb: that needs {{ calc: pot_odds(pot=42.5, bet=11.5) | pct(0) }}, and the button has position too.
 - **All-in sees all five cards.** AK often misses the flop and has to give up. By going all-in it realizes all of its equity, and it also wins the pot when the opponent folds: that [fold equity](term:fold-equity) is a good part of the profit.
 
-On the other side, the math is tight. To call 79 bb, the button needs {{ calc: pot_odds(pot=42.5, bet=79) | pct(0) }}. If the big blind goes all-in only with AA, KK and AK, an offsuit AK has {{ calc: equity_vs_range(hero="AsKd", villain="AA,KK,AK", board="") | pct(0) }}, and QQ has {{ calc: equity_vs_range(hero="QsQd", villain="AA,KK,AK", board="") | pct(0) }}. Two huge hands, almost break-even. Folding AK here is normal against someone who never bluffs.
+On the other side, the math is tight. To call 79 bb, the button needs {{ calc: pot_odds(pot=42.5, bet=79) | pct(0) }}. If the big blind goes all-in only with AA, KK and AK, an offsuit AK has {{ calc: equity_vs_range(hero="AsKd", villain="AA,KK,AK", board="") | pct(0) }}, and QQ has {{ calc: equity_vs_range(hero="QsQd", villain="AA,KK,AK", board="") | pct(0) }}. QQ is almost break-even. Calling with AK has an EV of {{ calc: call_ev(equity=0.371, pot=42.5, bet=79) | bb(1) }}: folding is better. In Taful's chart the big blind's all-in is exactly that range, and the button calls with QQ and suited AK and folds offsuit AK. If the player also goes all-in with bluffs, AK calls again.
 
 With deeper stacks the math changes, and the smaller 5-bet comes back. That belongs to the next lesson.
 
@@ -31,16 +31,16 @@ With deeper stacks the math changes, and the smaller 5-bet comes back. That belo
 
 Look at Taful's chart for this sequence. It separates the two ranges clearly:
 
-- **The big blind who calls** has no AA, KK or AK: those hands went all-in. They have QQ, JJ, TT, medium and low pairs, AQ and suited hands such as AJs and KQs. The range is [capped](term:capped).
+- **The big blind who calls** has no AA or KK, and almost never AK: those hands went all-in. They have QQ, JJ, TT, medium and low pairs, AQ and suited hands such as AJs and KQs. The range is [capped](term:capped).
 - **The button** has AA, KK, QQ, JJ, TT, AK and a few bluffs, such as KJs and KTs.
 
 Why does the big blind call with a pair of fives? The price: it is 11.5 bb more, and they need {{ calc: pot_odds(pot=19.5, bet=11.5) | pct(0) }}. The gain over folding is small, and it disappears if the 4-bet is a little bigger.
 
 ## Three kinds of flop
 
-- **With an ace or a king:** it belongs to the button. AA, KK and AK are theirs alone. QQ on a K-7-2 flop has {{ calc: equity_vs_range(hero="QsQd", villain="AA,KK,QQ,JJ,TT:0.9,AKs,AKo:0.8,KJs:0.5,KTs:0.3", board="Kc7d2h") | pct(0) }} against their range.
-- **Queen or jack high:** more even. The big blind has sets, AQ and KQ. The button still has the overpairs.
-- **Low, like 9-7-4:** the button has the overpairs, but the sets all belong to the big blind. The [nut advantage](term:nut-advantage) is no longer the button's, and their AK still has nothing: {{ calc: equity_vs_range(hero="AsKd", villain="QQ,JJ,TT,99,88,77,66,55,44:0.6,AQs,AJs,ATs,A9s,KQs,KJs:0.67,AQo", board="9c7d4h") | pct(0) }} against the caller's range.
+- **With an ace or a king:** it belongs to the button. AA and KK are theirs alone, and so is AK, almost always. QQ on a K-7-2 flop has {{ calc: equity_vs_range(hero="QsQd", villain="AA,KK,QQ,JJ,TT:0.9,AKs,AKo:0.8,KJs:0.5,KTs:0.3", board="Kc7d2h") | pct(0) }} against their range.
+- **Queen or jack high:** more even. On a queen-high flop the big blind has AQ and KQ, plus the lower sets. The button still has AA and KK.
+- **Low, like 9-7-4:** the best overpairs, AA and KK, are the button's alone, but the sets all belong to the big blind. The [nut advantage](term:nut-advantage) is no longer the button's, and their AK still has nothing: {{ calc: equity_vs_range(hero="AsKd", villain="QQ,JJ,TT,99,88,77,66,55,44:0.6,AQs,AJs,ATs,A9s,KQs,KJs:0.67,AQo", board="9c7d4h") | pct(0) }} against the caller's range.
 
 The percentages use what the chart does before the flop, without counting future bets.
 

@@ -22,7 +22,7 @@ The [SPR](term:spr) on the flop sums up how much play is left. At 200 bb, one ex
 - **4-bet** to 27 bb: {{ calc: spr(stack=173, pot=54.5) | ratio }};
 - **5-bet** to 62 bb: {{ calc: spr(stack=138, pot=124.5) | ratio }}.
 
-Compare with what you already know from 100 bb: {{ calc: spr(stack=90.5, pot=19.5) | ratio }} in a 3-bet pot and {{ calc: spr(stack=79, pot=42.5) | ratio }} in a 4-bet pot. A deep 4-bet pot sits between the two. So the habit of "called 4-bet, overpair plays for the stack" no longer holds: a pair of jacks that was a simple decision becomes a hard one over three streets.
+Compare with what you already know from 100 bb: {{ calc: spr(stack=90.5, pot=19.5) | ratio }} in a 3-bet pot and {{ calc: spr(stack=79, pot=42.5) | ratio }} in a 4-bet pot. A deep 4-bet pot sits between the two. So the habit of "called 4-bet, overpair plays for the stack" no longer holds: a pair of queens that was a simple decision becomes a hard one over three streets.
 
 ## The 5-bet that is not all-in
 
@@ -56,7 +56,7 @@ That does not mean folding overpairs to the first raise. It means treating them 
 
 ## Whoever has the nuts is in charge
 
-At 100 bb, having more equity on average is enough to bet a lot. At 200 bb, the [nut advantage](term:nut-advantage) counts for more: only the player who can hold the best possible hand can threaten the whole stack. Before an overbet, ask two questions:
+More equity on average lets you bet often, at any depth. Betting big takes the [nut advantage](term:nut-advantage), and at 200 bb it counts for even more: only the player who can hold the best possible hand can threaten the whole stack. Before an overbet, ask two questions:
 
 1. **What is the nuts on this board, and who has more of it?** On a low, connected flop, it is often the player who just called before the flop.
 2. **Does my hand beat what calls this bet?** A medium flush beats almost everything that calls half the pot. Against someone who calls twice the pot, it often loses.

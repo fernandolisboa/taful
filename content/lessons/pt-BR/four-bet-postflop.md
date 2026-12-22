@@ -21,9 +21,9 @@ Com 100 bb, quem quer aumentar de novo vai all-in. Um [5-bet](term:five-bet) men
 
 - **Você não consegue mais foldar.** Se o big blind aumenta para 45 bb e o botão vai all-in, faltam 55 bb para um pote final de 200,5 bb. Ele precisa de só {{ calc: pot_odds(pot=90.5, bet=55) | pct(0) }} de equity. Contra AA, KK, QQ e AK, até um 76s tem {{ calc: equity_vs_range(hero="7s6s", villain="AA,KK,QQ,AK", board="") | pct(0) }}. O raise menor já era um all-in, só que avisado.
 - **O raise mínimo dá um presente.** Num 5-bet para 32,5 bb, o botão paga 11,5 bb num pote que já tem 54 bb: precisa de {{ calc: pot_odds(pot=42.5, bet=11.5) | pct(0) }}, e ainda tem posição.
-- **O all-in vê as cinco cartas.** AK sem par muitas vezes erra o flop e precisa largar a mão. Indo all-in, realiza toda a sua equity e ainda ganha o pote quando o outro folda: essa [fold equity](term:fold-equity) é boa parte do lucro.
+- **O all-in vê as cinco cartas.** AK muitas vezes erra o flop e precisa largar a mão. Indo all-in, realiza toda a sua equity e ainda ganha o pote quando o outro folda: essa [fold equity](term:fold-equity) é boa parte do lucro.
 
-Do outro lado, a conta é apertada. Para pagar 79 bb, o botão precisa de {{ calc: pot_odds(pot=42.5, bet=79) | pct(0) }}. Se o big blind vai all-in só com AA, KK e AK, um AK de naipes diferentes tem {{ calc: equity_vs_range(hero="AsKd", villain="AA,KK,AK", board="") | pct(0) }}, e QQ tem {{ calc: equity_vs_range(hero="QsQd", villain="AA,KK,AK", board="") | pct(0) }}. Duas mãos enormes, quase no zero a zero. É normal foldar AK aqui contra quem nunca blefa.
+Do outro lado, a conta é apertada. Para pagar 79 bb, o botão precisa de {{ calc: pot_odds(pot=42.5, bet=79) | pct(0) }}. Se o big blind vai all-in só com AA, KK e AK, um AK de naipes diferentes tem {{ calc: equity_vs_range(hero="AsKd", villain="AA,KK,AK", board="") | pct(0) }}, e QQ tem {{ calc: equity_vs_range(hero="QsQd", villain="AA,KK,AK", board="") | pct(0) }}. QQ fica quase no zero a zero. O call de AK tem EV de {{ calc: call_ev(equity=0.371, pot=42.5, bet=79) | bb(1) }}: melhor foldar. No chart do Taful, o all-in do big blind é exatamente esse range, e o botão paga com QQ e AK suited e folda o AK de naipes diferentes. Se a pessoa também vai all-in com blefes, o AK volta a pagar.
 
 Com stacks mais fundos a conta muda, e o 5-bet menor volta a existir. É assunto da próxima lição.
 
@@ -31,16 +31,16 @@ Com stacks mais fundos a conta muda, e o 5-bet menor volta a existir. É assunto
 
 Olhe o chart do Taful para esta sequência. Ele separa os dois ranges com clareza:
 
-- **O big blind que paga** não tem AA, KK nem AK: essas mãos foram all-in. Ele tem QQ, JJ, TT, pares médios e baixos, AQ e mãos suited como AJs e KQs. O range é [limitado](term:capped).
+- **O big blind que paga** não tem AA nem KK, e quase nunca AK: essas mãos foram all-in. Ele tem QQ, JJ, TT, pares médios e baixos, AQ e mãos suited como AJs e KQs. O range é [limitado](term:capped).
 - **O botão** tem AA, KK, QQ, JJ, TT, AK e uns poucos blefes, como KJs e KTs.
 
 Por que o big blind paga com um par de cincos? Pelo preço: são 11,5 bb a mais, e ele precisa de {{ calc: pot_odds(pot=19.5, bet=11.5) | pct(0) }}. A vantagem sobre o fold é pequena, e some se o 4-bet for um pouco maior.
 
 ## Três tipos de flop
 
-- **Com ás ou rei:** é do botão. AA, KK e AK são só dele. QQ num flop K-7-2 tem {{ calc: equity_vs_range(hero="QsQd", villain="AA,KK,QQ,JJ,TT:0.9,AKs,AKo:0.8,KJs:0.5,KTs:0.3", board="Kc7d2h") | pct(0) }} contra o range dele.
-- **Com dama ou valete no topo:** mais equilibrado. O big blind tem trinca, AQ e KQ. O botão ainda tem os overpairs.
-- **Baixo, como 9-7-4:** o botão tem os overpairs, mas as trincas são todas do big blind. A [vantagem de nuts](term:nut-advantage) não é mais do botão, e o AK dele ainda não tem nada: {{ calc: equity_vs_range(hero="AsKd", villain="QQ,JJ,TT,99,88,77,66,55,44:0.6,AQs,AJs,ATs,A9s,KQs,KJs:0.67,AQo", board="9c7d4h") | pct(0) }} contra o range de quem pagou.
+- **Com ás ou rei:** é do botão. AA e KK são só dele, e AK também, quase sempre. QQ num flop K-7-2 tem {{ calc: equity_vs_range(hero="QsQd", villain="AA,KK,QQ,JJ,TT:0.9,AKs,AKo:0.8,KJs:0.5,KTs:0.3", board="Kc7d2h") | pct(0) }} contra o range dele.
+- **Com dama ou valete no topo:** mais equilibrado. Num flop de dama, o big blind tem AQ e KQ, além das trincas menores. O botão ainda tem AA e KK.
+- **Baixo, como 9-7-4:** os melhores overpairs, AA e KK, são só do botão, mas as trincas são todas do big blind. A [vantagem de nuts](term:nut-advantage) não é mais do botão, e o AK dele ainda não tem nada: {{ calc: equity_vs_range(hero="AsKd", villain="QQ,JJ,TT,99,88,77,66,55,44:0.6,AQs,AJs,ATs,A9s,KQs,KJs:0.67,AQo", board="9c7d4h") | pct(0) }} contra o range de quem pagou.
 
 As porcentagens usam o que o chart faz antes do flop, sem contar apostas futuras.
 

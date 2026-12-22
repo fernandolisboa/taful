@@ -15,7 +15,7 @@ In the first [heads-up](term:heads-up) lesson you saw that ranges are wide and t
 
 ## The button sets the price
 
-The button plays almost every hand, so the raise size matters more than in 6-max. It decides two things at once:
+The button plays most hands, so the raise size matters more than in 6-max. It decides two things at once:
 
 - **Raise to 2 bb:** risks 1.5 bb more to win 1.5 bb. It profits right away if the big blind folds {{ calc: alpha(pot=1.5, bet=1.5) | pct(0) }}. But it gives them a great price: they need {{ calc: pot_odds(pot=2, bet=1) | pct(0) }} equity to call.
 - **Raise to 2.5 bb:** needs {{ calc: alpha(pot=1.5, bet=2) | pct(0) }} folds, and the big blind needs {{ calc: pot_odds(pot=2, bet=1.5) | pct(0) }}.
@@ -41,7 +41,7 @@ Compare the equity of a hand on K-8-3 with three suits against two ranges that r
 - **Ace-high (A5o):** {{ calc: equity_vs_range(hero="As5d", villain="66+,A8s+,A5s-A4s,KTs+,QTs+,JTs,T9s,AJo+,KQo", board="Kc8d3h") | pct(0) }} and {{ calc: equity_vs_range(hero="As5d", villain="22+,A2s+,K2s+,Q2s+,J4s+,T6s+,96s+,85s+,75s+,64s+,53s+,A2o+,K2o+,Q5o+,J7o+,T7o+,97o+,87o", board="Kc8d3h") | pct(0) }}.
 - **Top pair with a weak kicker (K4o):** {{ calc: equity_vs_range(hero="Ks4d", villain="66+,A8s+,A5s-A4s,KTs+,QTs+,JTs,T9s,AJo+,KQo", board="Kc8d3h") | pct(0) }} and {{ calc: equity_vs_range(hero="Ks4d", villain="22+,A2s+,K2s+,Q2s+,J4s+,T6s+,96s+,85s+,75s+,64s+,53s+,A2o+,K2o+,Q5o+,J7o+,T7o+,97o+,87o", board="Kc8d3h") | pct(0) }}.
 
-Both ranges are examples built for the comparison, not charts.
+Both ranges are examples built for the comparison, not charts. The big blind's calling range is wide too, so the same holds for the button.
 
 The consequence is [thin value](term:thin-value). Top pair with a weak kicker, which in 6-max usually wants a small pot, often bets three streets here. And second pair bets for value on rivers where it would check in 6-max.
 
@@ -51,7 +51,7 @@ Against a bet of a third of the pot, the [minimum defense frequency](term:mdf) i
 
 - **Ace-high and two high cards,** which still beat bluffs and can improve.
 - **Weak draws,** such as a gutshot or three cards of one suit.
-- **[Floats](term:float) in position:** calling the flop without a hand to take the pot when the opponent gives up on the turn.
+- **[Floats](term:float),** when you are the button and the big blind bets: calling the flop without a hand to take the pot if they give up on the turn.
 
 Out of position, the similar weapon is the [probe](term:probe): if the button checks back the flop, their range got weaker, and the big blind can bet the turn with plenty of hands.
 
@@ -62,18 +62,18 @@ MDF is a reference, not a target on every flop. On a flop the button hit much ha
 Now see what happens to someone who defends exactly the MDF against three bets:
 
 - **three half-pot bets:** they reach showdown with {{ calc: miss_all(chance=0.33333333, tries=3) | pct(0) }} of the hands that saw the flop;
-- **three pot-size bets:** {{ calc: miss_all(chance=0.5, tries=3) | pct(0) }}.
+- **three pot-size bets:** {{ calc: miss_all(chance=0.5, tries=3) | pct(1) }}.
 
-Nobody has top pair or better that often against three half-pot bets. So a good defender calls the river with medium pairs and sometimes with ace-high. Those are [bluff-catchers](term:bluff-catcher), and heads-up you will use them far more.
+Far fewer hands than that flop top pair or better, and some of those that get there by the river would have had to call with nothing first. So a good defender calls the river with medium pairs and sometimes with ace-high. Those are [bluff-catchers](term:bluff-catcher), and heads-up you will use them far more.
 
-It works for the attack too. Against someone who folds without a pair, three bets profit with almost nothing. Against someone who calls to the end, the third bet without [showdown value](term:showdown-value) burns money.
+It works for the attack too. Against someone who always folds without a pair, the flop bet profits with any two cards. But whoever calls has a pair: stop there, unless they also fold pairs on later streets. Against someone who calls to the end, the third bet without [showdown value](term:showdown-value) burns money.
 
 ## The duel of adjustments
 
 One on one, you gather information fast, and so does the opponent. Treat it as a cycle:
 
 1. **Watch one decision point.** Not "they are aggressive", but "they check the turn after betting the flop".
-2. **Change one thing.** For example, bet the turn every time they check. Change five and you will not know which one worked.
+2. **Change one thing.** For example, when you are the button, bet the turn every time they check. Change five and you will not know which one worked.
 3. **Wait for the answer.** If they start keeping strong hands in that check, your [exploit](term:exploit) is over. Go back to the baseline before looking for the next one.
 
 Be careful with small samples. Someone who folds exactly half the time folds four times in a row in {{ calc: miss_all(chance=0.5, tries=4) | pct(0) }} of cases. Four folds in a row are a clue, not proof.

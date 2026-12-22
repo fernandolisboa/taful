@@ -11,7 +11,7 @@ minutes = 12
 
 # Hard rivers
 
-Most rivers solve themselves: the hand is strong and bets, or it is weak and gives up. The hard ones are the others, where two actions are worth almost the same and one card in your hand matters more than the pair you made. This lesson plays four of them, all on the same board.
+Most rivers solve themselves: the hand is strong and bets, or it is weak and gives up. The hard ones are the others, where the strength of the hand does not give the answer and one card matters more than the pair you made. This lesson plays four of them, all on the same board.
 
 The button opened and the big blind called. The button bet a third of the pot on the flop and the full pot on the turn, and got called both times. The river is a three:
 
@@ -21,8 +21,8 @@ Board: Qc 8d 2h 5s 3c
 
 There are 27.42 bb in the pot and 86.54 bb behind. Before you play, build the ranges:
 
-- **The big blind** already called a big bet. What is left is queens, eights, two pairs and a few hands with a straight draw.
-- **The button** bet the pot on the turn with a [polarized](term:polarized) range: good queens, sets, two pairs and bluffs such as JT, J9 and K6.
+- **The big blind** already called a big bet. What is left is queens, eights, two pairs, some pairs of fives and twos, and a few straight draws.
+- **The button** bet the pot on the turn with a [polarized](term:polarized) range: AA, KK, good queens, sets, two pairs and bluffs such as JT, K6, A6 and A4.
 - **The three completes straights:** A4 and 64 now beat a set. Remember the four. It decides two of these four hands.
 
 ## Thin value: count who calls
@@ -40,16 +40,16 @@ turn: 5s
 river: 3c
 line: BB:x,BTN:b182,BB:c / BB:x,BTN:b914,BB:c / BB:x
 hero: BTN Qd Tc
-note: Against half the pot, the worse queens call: Q9, Q7, Q6 and Q4. So do some of the eights. Against the full pot, the eights almost vanish, the weakest queens start to fold and the profit of the bet disappears. One step down, with Q9, there are fewer worse queens left to call and checking becomes best. If you bet and the big blind goes all-in, queen-ten folds most of the time.
+note: Against half the pot, the worse queens call: Q9, Q7, Q6 and Q4. So do some of the eights. Against the full pot, almost none of the eights but A8 still call, the weakest queens start to fold and the profit of the bet disappears. One step down, with Q9, there are fewer worse queens left to call and checking becomes best. If you bet and the big blind goes all-in, QT folds most of the time.
 ```
 
-This is value as thin as it gets: one step of kicker separates betting from checking. A mistake here costs little. Always erring to the same side, checking every hand that is not huge, costs a lot over a year.
+This is value as thin as it gets: one step of kicker separates betting from checking. One mistake here is small next to the pot. Always erring to the same side, checking every hand that is not huge, costs a lot over a year.
 
 ## The big bluff needs the right card
 
 All-in here is an [overbet](term:overbet) of more than three times the pot. A bluff of that size needs {{ calc: alpha(pot=27.42, bet=86.54) | pct(0) }} folds. Having nothing is not enough. The hand has to take away from the big blind the few hands that call.
 
-You are the button with king-four. The draw did not get there, and the hand beats almost nothing at showdown.
+You are the button with king-four. The turn bet was already a bluff, the river did not help, and the hand beats almost nothing at showdown.
 
 ```spot
 config: btn-bb-srp
@@ -88,10 +88,10 @@ turn: 5s
 river: 3c
 line: BB:x,BTN:b182,BB:c / BB:x,BTN:b914,BB:c / BB:x,BTN:a
 hero: BB 8c 4c
-note: The pair of eights loses to the same value the queen lost to and beats the same bluffs. The difference is in the two cards: the four removes A4, the straight the button has here, and the eight removes Q8. With less value on the other side, the call makes money. The four also removes a bluff, K4, but it removes more value than bluffs.
+note: The pair of eights loses to the same value the queen lost to and beats the same bluffs. The difference is in the two cards: the four removes A4, the straight the button has here, and the eight removes Q8. With less value on the other side, the call makes money. The four also removes a bluff, K4, but it removes more value than bluffs. The reference still folds part of the time, so folding does not count as a mistake.
 ```
 
-Top pair folds and second pair calls. That only happens because the bet is huge and the range is polarized. Then both hands are [bluff-catchers](term:bluff-catcher), and their strength stops counting.
+Q6 folds and 84 calls. This is not a rule about pairs: most of the other eights fold, and other queens sometimes call. The two cards decide. That only happens because the bet is huge and the range is polarized. Then both hands are [bluff-catchers](term:bluff-catcher), and the strength of the pair almost stops counting.
 
 ## How much time to spend on this
 
