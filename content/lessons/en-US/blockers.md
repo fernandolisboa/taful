@@ -44,7 +44,7 @@ turn: 7c
 river: 2h
 line: SB:b500,BTN:c / SB:x,BTN:x / SB:b3750
 hero: BTN Ah Ts
-note: The ace looks like a better kicker, but it beats nothing extra: the value bets beat both tens. What it does is remove bluffs: most of the small blind's bluffs at this size are ace-high hands such as AJ and A9. It also removes AA and AK, but those mostly go all-in here. The call ends up close to break-even.
+note: The ace looks like a better kicker, but it helps very little: almost all the value bets beat both hands. What it does is remove bluffs: most of the small blind's bluffs at this size are ace-high hands such as AJ and A9. It also removes AA and AK, but those mostly go all-in here. The call ends up close to break-even.
 ```
 
 ```spot

@@ -50,7 +50,7 @@ flop: Jc 7d 3h
 turn: 5s
 line: SB:b500,BTN:c /
 hero: SB Qs Qc
-note: The button would have 4-bet its best pairs before the flop, and raised part of its best jacks on the flop. What is left is mostly one pair and high cards. Queens beat every jack, and the jacks still call. The bluffs that go along are hands such as KQ, with two cards higher than the board.
+note: The button would have 4-bet its best pairs before the flop, and raised part of its best jacks on the flop. What is left is mostly one pair and high cards. Queens beat every hand with a jack that the button has here, and those hands still call. The bluffs that go along are hands such as KQ, with two cards higher than the board.
 ```
 
 Now the same situation with tens.
@@ -61,7 +61,7 @@ flop: Jc 7d 3h
 turn: 5s
 line: SB:b500,BTN:c /
 hero: SB Td Tc
-note: One rank below the jack and everything changes. The hands that call an overbet beat tens, and the ones that fold were already behind. Tens go to the checking range and try to reach showdown in a smaller pot.
+note: One rank below the jack and everything changes. The overbet folds out hands that were already behind, like 99 and 88. What calls is a jack or better, or a worse hand that can still improve. Tens gain little from that: they go to the checking range and try to reach showdown in a smaller pot.
 ```
 
 ## On the other side

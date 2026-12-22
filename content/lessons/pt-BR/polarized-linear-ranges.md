@@ -23,11 +23,11 @@ A forma é do range que faz a ação, não da sua mão. A pergunta é "com que m
 
 ## Por que a forma pede o tamanho
 
-Uma mão média aposta para ser paga por piores e para fazer folds de mãos que ainda têm equity. Uma aposta pequena consegue as duas coisas. Com uma aposta grande, as piores foldam, as melhores pagam, e a mão média só perde o que tinha de bom: ganhar no showdown.
+Uma mão média aposta para ser paga por piores e para fazer foldar mãos que ainda têm equity. Uma aposta pequena consegue as duas coisas. Com uma aposta grande, as piores foldam, as melhores pagam, e a mão média só perde o que tinha de bom: ganhar no showdown.
 
-Com o nuts é o contrário: ele continua na frente das mãos que pagam grande, então quer o pote maior. O blefe vai junto, porque uma mão sem [valor de showdown](term:showdown-value) não perde nada ao trocar o check por uma aposta que faz foldar mais.
+Com o nuts é o contrário: ele continua na frente das mãos que pagam grande, então quer o pote maior. O blefe vai junto, porque uma mão sem [valor de showdown](term:showdown-value) não abre mão de nada ao deixar de dar check, e a aposta grande faz foldar mais.
 
-Contra um range polarizado, quase tudo o que o adversário tem vira [bluff-catcher](term:bluff-catcher): ganha dos blefes, perde do valor. É a posição mais desconfortável do poker, e é o que a aposta grande quer criar.
+Contra um range polarizado, quase tudo o que o adversário tem vira [bluff-catcher](term:bluff-catcher): ganha dos blefes, perde do valor. É a situação mais desconfortável do poker, e é o que a aposta grande quer criar.
 
 ## Quantos blefes cabem
 
@@ -63,7 +63,7 @@ turn: 2c
 river: Ts
 line: SB:b500,BTN:c / SB:x,BTN:x / SB:x
 hero: BTN 8h 8d
-note: Este é o meio do range. A aposta grande aqui vem das trincas de dez, que o botão tem de sobra, e de mãos que não ganham dando check, como um ás baixo do mesmo naipe. O par de oitos ganha das mãos que foldariam e perde das que pagam, então fica com o showdown de graça.
+note: Este é o meio do range. A aposta grande aqui vem das trincas de dez, que o botão tem de sobra, e de mãos que não ganham dando check, como QJ, o projeto que não fechou. Com o par de oitos, a aposta grande faz foldar principalmente mãos que ele já ganha, e as mãos melhores não foldam. Então ele fica com o showdown de graça.
 ```
 
 ## Como usar na mesa

@@ -33,7 +33,7 @@ A segunda é a mais esquecida. Um projeto de flush que não fechou parece o blef
 
 Com um [bluff-catcher](term:bluff-catcher), a mão ideal **bloqueia o valor** dele e **não bloqueia os blefes**. Se dois bluff-catchers perdem do mesmo valor e ganham dos mesmos blefes, a diferença de EV entre eles está só nas cartas que eles tiram do outro lado.
 
-## Dois pares de dez, duas decisões
+## Dois segundos pares, duas decisões
 
 A mesma mesa e a mesma aposta, duas vezes. Você é o botão num pote de 3-bet. O small blind apostou pequeno no flop, deu check no turn e agora aposta 125% do pote no river. Você tem o segundo par, primeiro com um ás e depois com uma dama.
 
@@ -44,7 +44,7 @@ turn: 7c
 river: 2h
 line: SB:b500,BTN:c / SB:x,BTN:x / SB:b3750
 hero: BTN Ah Ts
-note: O ás parece um kicker melhor, mas não ganha de nada a mais: as apostas de valor ganham dos dois pares de dez. O que ele faz é tirar blefes: a maioria dos blefes do small blind neste tamanho são mãos de ás alto, como AJ e A9. Ele também tira AA e AK, mas essas aqui vão quase sempre all-in. O call fica perto do zero a zero.
+note: O ás parece um kicker melhor, mas ajuda muito pouco: quase todas as apostas de valor ganham das duas mãos. O que ele faz é tirar blefes: a maioria dos blefes do small blind neste tamanho são mãos de ás alto, como AJ e A9. Ele também tira AA e AK, mas essas aqui vão all-in na maioria das vezes. O call fica perto do zero a zero.
 ```
 
 ```spot
@@ -54,7 +54,7 @@ turn: 7c
 river: 2h
 line: SB:b500,BTN:c / SB:x,BTN:x / SB:b3750
 hero: BTN Qs Ts
-note: O kicker é pior e o call é melhor. A dama deixa no range dele todos os blefes de ás alto e tira valor: KQ e QQ. Ela também tira QJ, que é blefe, mas esse vai quase sempre all-in. Compare o EV deste call com o do anterior.
+note: O kicker é pior e o call é melhor. A dama deixa no range dele todos os blefes de ás alto e tira valor: KQ e QQ. Ela também tira QJ, que é blefe, mas esse vai all-in na maioria das vezes. Compare o EV deste call com o do anterior.
 ```
 
 ## O que não fazer

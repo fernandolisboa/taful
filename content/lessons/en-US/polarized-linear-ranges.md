@@ -25,7 +25,7 @@ The shape belongs to the range that takes the action, not to your hand. The ques
 
 A medium hand bets to be called by worse and to fold out hands that still have equity. A small bet does both. With a big bet the worse hands fold, the better ones call, and the medium hand only loses what it had going for it: winning at showdown.
 
-The nuts are the opposite: they stay ahead of the hands that call big, so they want the bigger pot. The bluff comes along, because a hand with no [showdown value](term:showdown-value) loses nothing by trading its check for a bet that gets more folds.
+The nuts are the opposite: they stay ahead of the hands that call big, so they want the bigger pot. The bluff comes along, because a hand with no [showdown value](term:showdown-value) gives up nothing by not checking, and the big bet gets more folds.
 
 Against a polarized range, almost everything the opponent holds becomes a [bluff-catcher](term:bluff-catcher): it beats the bluffs and loses to the value. That is the most uncomfortable seat in poker, and it is what the big bet wants to create.
 
@@ -63,7 +63,7 @@ turn: 2c
 river: Ts
 line: SB:b500,BTN:c / SB:x,BTN:x / SB:x
 hero: BTN 8h 8d
-note: This is the middle of the range. A big bet here comes from trips, which the button has plenty of, and from hands that cannot win by checking, like a small suited ace. Eights beat the hands that would fold and lose to the ones that call, so they take the free showdown.
+note: This is the middle of the range. A big bet here comes from trips, which the button has plenty of, and from hands that cannot win by checking, like QJ, the draw that missed. With eights, a big bet mostly folds out hands they already beat, and the better hands do not fold. So they take the free showdown.
 ```
 
 ## At the table

@@ -13,7 +13,7 @@ choices = [
     { en-US = "The best 40% of hands, from the top down", pt-BR = "Os melhores 40% das mãos, de cima para baixo" },
 ]
 answer = 1
-explanation = { en-US = "Very strong hands and bluffs, with the medium hands left in the check. The other two are linear: they include the middle.", pt-BR = "Mãos muito fortes e blefes, com as médias no check. Os outros dois são lineares: incluem o meio." }
+explanation = { en-US = "Very strong hands and bluffs, with the medium hands left in the check. The other two include the middle, so they are not polarized.", pt-BR = "Mãos muito fortes e blefes, com as médias no check. Os outros dois incluem o meio, então não são polarizados." }
 
 [[questions]]
 id = "medium"

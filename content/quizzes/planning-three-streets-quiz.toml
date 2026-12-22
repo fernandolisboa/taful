@@ -16,7 +16,7 @@ id = "value-count"
 kind = "choice"
 prompt = { en-US = "\"How many streets of value\" counts…", pt-BR = "\"Quantas rodadas de valor\" conta…" }
 choices = [
-    { en-US = "How strong your hand looks", pt-BR = "Quanto a sua mão parece forte" },
+    { en-US = "How strong your hand looks", pt-BR = "Quão forte a sua mão parece" },
     { en-US = "How many cards are still to come", pt-BR = "Quantas cartas ainda vêm" },
     { en-US = "How many bets worse hands still call", pt-BR = "Quantas apostas ainda são pagas por mãos piores" },
 ]
@@ -41,7 +41,7 @@ kind = "choice"
 prompt = { en-US = "Your draw bet the flop and turn and missed on the river. What decides whether you bet again?", pt-BR = "O seu projeto apostou flop e turn e não fechou no river. O que decide se você aposta de novo?" }
 choices = [
     { en-US = "How much you already put in", pt-BR = "Quanto você já colocou" },
-    { en-US = "Whether it is a good bluff: which calls and folds it blocks", pt-BR = "Se é um bom blefe: que calls e que folds ela bloqueia" },
+    { en-US = "Whether it is a good bluff: which calls and folds it blocks", pt-BR = "Se é um bom blefe: que calls e que folds a sua mão bloqueia" },
     { en-US = "Nothing: after two barrels you always fire the third", pt-BR = "Nada: depois de dois barris o terceiro é obrigatório" },
 ]
 answer = 1

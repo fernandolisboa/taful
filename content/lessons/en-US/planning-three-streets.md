@@ -20,7 +20,7 @@ Every called bet goes into the pot twice. With three called bets starting from a
 - **a third of the pot on each street:** the pot reaches about {{ calc: mul(a=5.5, b=1.667) | bb(0) }} on the turn, {{ calc: mul(a=5.5, b=2.779) | bb(0) }} on the river and {{ calc: mul(a=5.5, b=4.63) | bb(0) }} at the end;
 - **75% of the pot on each street:** {{ calc: mul(a=5.5, b=2.5) | bb(0) }}, {{ calc: mul(a=5.5, b=6.25) | bb(0) }} and {{ calc: mul(a=5.5, b=15.625) | bb(0) }}.
 
-The flop size already decides whether you can play for stacks on the river. That is why the plan starts there, with the [SPR](term:spr) in mind.
+The flop size already weighs on how much can go in by the river: start small and you have to grow more later. That is why the plan starts there, with the [SPR](term:spr) in mind.
 
 ## How many streets of value?
 
@@ -31,7 +31,7 @@ Ask how many bets your hand can make and still be called by worse:
 - **One:** second pair and medium pairs. One small bet or a check, then [showdown value](term:showdown-value).
 - **None:** it is a check, or it is a bluff.
 
-The count is about the calls you will get, not how strong the hand looks. Top pair is worth three streets on a dry board and sometimes only one on a board where everything got there.
+The count is about the calls you will get, not how strong the hand looks. Top pair can be worth three streets on a dry board and sometimes only one on a board where everything got there. SPR and size count too: with a low SPR, top pair easily makes three bets; with a high SPR, three big bets ask for more than one pair, and the third street of a strong top pair is usually smaller.
 
 ## Pick bluffs by their turns
 
@@ -62,7 +62,7 @@ flop: Kc Td 3h
 turn: 5s
 line: SB:b500,BTN:c /
 hero: SB Qh Jh
-note: The plan said to bet the cards that change nothing. The draw is still there, the button's pairs below a king get less comfortable, and a check wins almost nothing at showdown.
+note: The plan said to bet the cards that change nothing. The draw is still there, the button's pairs below a ten get less comfortable, and a check wins almost nothing at showdown. The overbet is not the best choice here: the button still has many kings that do not fold.
 ```
 
 You bet three quarters of the pot and were called again. The river is the eight of spades. You have queen-high.

@@ -50,7 +50,7 @@ flop: Jc 7d 3h
 turn: 5s
 line: SB:b500,BTN:c /
 hero: SB Qs Qc
-note: O botão teria dado 4-bet com os melhores pares antes do flop, e raise com parte dos melhores valetes no flop. O que sobra é quase tudo um par e cartas altas. As damas ganham de todos os valetes, e os valetes ainda pagam. Os blefes que vão junto são mãos como KQ, com duas cartas maiores que as da mesa.
+note: O botão teria dado 4-bet com os melhores pares antes do flop, e raise com parte dos melhores valetes no flop. O que sobra é quase tudo um par e cartas altas. As damas ganham de toda mão com um valete que ele tem aqui, e essas mãos ainda pagam. Os blefes que vão junto são mãos como KQ, com duas cartas maiores que as da mesa.
 ```
 
 Agora a mesma situação com um par de dez.
@@ -61,7 +61,7 @@ flop: Jc 7d 3h
 turn: 5s
 line: SB:b500,BTN:c /
 hero: SB Td Tc
-note: Um degrau abaixo do valete e tudo muda. As mãos que pagam um overbet ganham do par de dez, e as que foldam já estavam perdendo. O par de dez vai para o range de check e tenta chegar ao showdown num pote menor.
+note: Um degrau abaixo do valete e tudo muda. O overbet faz foldar mãos que já estavam perdendo, como 99 e 88. Quem paga tem um valete ou melhor, ou uma mão pior que ainda pode melhorar. O par de dez quase não ganha com isso: vai para o range de check e tenta chegar ao showdown num pote menor.
 ```
 
 ## Do outro lado

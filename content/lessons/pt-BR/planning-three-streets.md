@@ -1,7 +1,7 @@
 +++
 id = "planning-three-streets"
 version = 1
-title = "Planejando as três ruas"
+title = "Planejando as três rodadas"
 prerequisites = ["polarized-linear-ranges", "turn-play", "spr-101"]
 tags = ["postflop", "strategy"]
 glossary = ["barrel", "spr", "semi-bluff", "showdown-value", "value-bet"]
@@ -9,7 +9,7 @@ unlock = { quiz = "planning-three-streets-quiz" }
 minutes = 10
 +++
 
-# Planejando as três ruas
+# Planejando as três rodadas
 
 Quem decide uma rodada de cada vez chega ao river com o pote errado e a mão errada. Antes de apostar no flop, pense no turn e no river que você quer jogar.
 
@@ -20,7 +20,7 @@ Cada aposta paga entra duas vezes no pote. Com três apostas pagas a partir de u
 - **um terço do pote em cada rodada:** o pote vai a cerca de {{ calc: mul(a=5.5, b=1.667) | bb(0) }} no turn, {{ calc: mul(a=5.5, b=2.779) | bb(0) }} no river e {{ calc: mul(a=5.5, b=4.63) | bb(0) }} no fim;
 - **75% do pote em cada rodada:** {{ calc: mul(a=5.5, b=2.5) | bb(0) }}, {{ calc: mul(a=5.5, b=6.25) | bb(0) }} e {{ calc: mul(a=5.5, b=15.625) | bb(0) }}.
 
-O tamanho do flop já decide se dá para jogar pelo stack no river. É por isso que o plano começa ali, com o [SPR](term:spr) na cabeça.
+O tamanho do flop já pesa em quanto dá para colocar até o river: quem começa pequeno precisa crescer mais depois. É por isso que o plano começa ali, com o [SPR](term:spr) na cabeça.
 
 ## Quantas rodadas de valor?
 
@@ -31,7 +31,7 @@ Pergunte quantas apostas a sua mão aguenta recebendo call de mãos piores:
 - **Uma:** segundo par e pares médios. Uma aposta pequena ou um check, e depois [valor de showdown](term:showdown-value).
 - **Nenhuma:** ou é check, ou é blefe.
 
-A conta é sobre os calls que vêm, não sobre a força da mão no papel. Top pair vale três rodadas numa mesa seca e às vezes só uma numa mesa em que tudo completou.
+A conta é sobre os calls que vêm, não sobre a força da mão no papel. Top pair pode valer três rodadas numa mesa seca e às vezes só uma numa mesa em que tudo completou. O SPR e o tamanho também contam: com SPR baixo, top pair aguenta três rodadas com facilidade; com SPR alto, três apostas grandes pedem mais que um par, e a terceira rodada de um top pair forte costuma ser menor.
 
 ## Escolha os blefes pelo turn
 
@@ -62,7 +62,7 @@ flop: Kc Td 3h
 turn: 5s
 line: SB:b500,BTN:c /
 hero: SB Qh Jh
-note: O plano dizia para apostar nas cartas que não mudam nada. O projeto continua lá, os pares do botão abaixo do rei ficam menos confortáveis, e o check quase não ganha nada no showdown.
+note: O plano dizia para apostar nas cartas que não mudam nada. O projeto continua lá, os pares do botão abaixo do dez ficam menos confortáveis, e o check quase não ganha nada no showdown. O overbet não é a melhor escolha aqui: o botão ainda tem muitos reis que não foldam.
 ```
 
 Você apostou 75% do pote e foi pago de novo. O river é o oito de espadas. Você tem dama alta.
