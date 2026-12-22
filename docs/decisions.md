@@ -938,3 +938,10 @@ The author: "quero o mais completo". Theory does not depend on the table; holdin
 - On the river, the frequencies shown against a profile come from an equilibrium re-solved with the range the bot brought there, so they differ from the reference's at the same node. The notes say so where the reader can notice it.
 - The bots scale the reference's fold share and look little at the bet size, so against the station and the maniac the best response can prefer an all-in of many times the pot. The node-locking lesson warns not to copy the size.
 - New calculation function: `bluff_ev`. The test of the last level has its own intro (`level-test-intro-last`): passing it opens nothing.
+
+### As built (2026-12-22, #132: Pró tournaments)
+- Lessons, in syllabus order: `icm-pressure`, `mtt-bubble`, `final-tables`, `bounties-pko`, `sng-endgame` (theme "formats", no practice).
+- **A bounty in the call** is turned into chips at the price of the buy-in (`bounty_chips`: what the prize part of the buy-in bought in starting chips) and added to the final pot (`bounty_call`). The lesson states what that leaves out: every chip priced the same, the half that goes on hero's own head counted as zero, and the bounties hero could win later. Near the prizes, `icm_bounty_call` puts the cash next to the ICM value instead.
+- The big-tournament bubble is shown with 16 players and 15 prizes, the most the exact ICM reaches; the lesson says a larger field usually weighs less, as a tendency.
+- Prize splits, stacks and the ranges of whoever pushes or calls are example inputs, stated as such. As in Avançado, no push/fold chart.
+- Other new calculation functions: `icm_push_folds` (how often the opponent must fold for a push to break even by ICM) and `chip_chop` (a deal by chips, compared with ICM).

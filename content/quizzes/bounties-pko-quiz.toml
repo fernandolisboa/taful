@@ -1,0 +1,56 @@
+id = "bounties-pko-quiz"
+version = 1
+lesson = "bounties-pko"
+pass = 0.75
+
+[[questions]]
+id = "chips"
+kind = "numeric"
+prompt = { en-US = "PKO: 10 of the buy-in go to the prizes and 10 become the bounty, with 10,000 starting chips. How many chips is it worth to knock out someone whose bounty is still 10, counting only the cash you get now?", pt-BR = "PKO: 10 da inscrição vão para os prêmios e 10 viram bounty, com 10.000 fichas iniciais. Quantas fichas vale eliminar alguém cujo bounty ainda é 10, contando só o dinheiro que você recebe na hora?" }
+answer = '{{ calc: bounty_chips(cash=5, prize=10, stack=10000) | int }}'
+tolerance = 1
+explanation = { en-US = "You get half of the bounty: 5. If 10 bought 10,000 chips, 5 is worth half of that.", pt-BR = "Você recebe metade do bounty: 5. Se 10 compraram 10.000 fichas, 5 valem metade disso." }
+
+[[questions]]
+id = "call"
+kind = "numeric"
+prompt = { en-US = "You cover the small blind, who goes all-in. You call 11,000 for a final pot of 25,000 chips, and the bounty is worth 5,000 more. What equity do you need (%)?", pt-BR = "Você cobre o small blind, que vai all-in. Você paga 11.000 por um pote final de 25.000 fichas, e o bounty vale mais 5.000. De quanta equity você precisa (%)?" }
+answer = '{{ calc: bounty_call(pot=3000, bet=11000, bounty=5000) | pct(0) }}'
+tolerance = 1.5
+explanation = { en-US = "11,000 / (25,000 + 5,000).", pt-BR = "11.000 / (25.000 + 5.000)." }
+
+[[questions]]
+id = "covered"
+kind = "choice"
+prompt = { en-US = "A player with more chips than you goes all-in. They have a huge bounty. How does it change your call?", pt-BR = "Um jogador com mais fichas que você vai all-in. O bounty dele é enorme. Como isso muda o seu call?" }
+choices = [
+    { en-US = "You call with many more hands", pt-BR = "Você paga com muito mais mãos" },
+    { en-US = "You call with any two cards", pt-BR = "Você paga com quaisquer duas cartas" },
+    { en-US = "It does not: winning the hand does not knock them out", pt-BR = "Não muda: ganhar a mão não elimina o adversário" },
+]
+answer = 2
+explanation = { en-US = "Only a player who covers the opponent wins the bounty.", pt-BR = "Só ganha o bounty quem cobre o adversário." }
+
+[[questions]]
+id = "depth"
+kind = "choice"
+prompt = { en-US = "The same bounty, and you cover both opponents. Against which all-in does it change your call the most?", pt-BR = "O mesmo bounty, e você cobre os dois adversários. Contra qual all-in ele muda mais o seu call?" }
+choices = [
+    { en-US = "12 bb", pt-BR = "12 bb" },
+    { en-US = "40 bb", pt-BR = "40 bb" },
+    { en-US = "The same in both", pt-BR = "Igual nos dois" },
+]
+answer = 0
+explanation = { en-US = "The bounty weighs by its size compared with the pot. In a big pot it almost disappears.", pt-BR = "O bounty pesa conforme o seu tamanho comparado com o pote. Num pote grande, ele quase some." }
+
+[[questions]]
+id = "push"
+kind = "choice"
+prompt = { en-US = "In a PKO, players who cover you call your all-ins with more hands. What do you change?", pt-BR = "Num PKO, quem cobre você paga os seus all-ins com mais mãos. O que você muda?" }
+choices = [
+    { en-US = "Push more bluffs, because the pot is bigger", pt-BR = "Empurra mais blefes, porque o pote é maior" },
+    { en-US = "Push fewer bluffs and more hands that can stand a call", pt-BR = "Empurra menos blefes e mais mãos que aguentam o call" },
+    { en-US = "Nothing, the bounty is theirs to worry about", pt-BR = "Nada, o bounty é problema deles" },
+]
+answer = 1
+explanation = { en-US = "With less fold equity, the hand needs to win when it is called.", pt-BR = "Com menos fold equity, a mão precisa ganhar quando é paga." }

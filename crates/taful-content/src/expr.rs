@@ -696,6 +696,94 @@ pub const FUNCTIONS: &[Function] = &[
         },
     ),
     f(
+        "icm_bounty_call",
+        &[
+            ("fold", Text),
+            ("win", Text),
+            ("lose", Text),
+            ("payouts", Text),
+            ("player", Num),
+            ("bounty", Num),
+        ],
+        "`icm_call` when winning also pays `bounty` in cash, in the same unit as the payouts.",
+        |a| {
+            calc::icm_bounty_call_equity(
+                &a.stacks("fold")?,
+                &a.stacks("win")?,
+                &a.stacks("lose")?,
+                &a.list("payouts")?,
+                a.player("player")?,
+                a.positive("bounty")?,
+            )
+            .map_or_else(|e| err(e.to_string()), num)
+        },
+    ),
+    f(
+        "icm_push_folds",
+        &[
+            ("hero", Text),
+            ("calls", Text),
+            ("fold", Text),
+            ("steal", Text),
+            ("win", Text),
+            ("lose", Text),
+            ("payouts", Text),
+            ("player", Num),
+        ],
+        "How often the opponent must fold for a preflop all-in to break even by ICM, if they call with the range `calls`: everyone's stacks if hero folds, if the opponent folds, and after a call won and lost.",
+        |a| {
+            calc::icm_push_folds(
+                preflop_equity(a.hand("hero")?, &a.range("calls")?)?,
+                [
+                    &a.stacks("fold")?,
+                    &a.stacks("steal")?,
+                    &a.stacks("win")?,
+                    &a.stacks("lose")?,
+                ],
+                &a.list("payouts")?,
+                a.player("player")?,
+            )
+            .map_or_else(|e| err(e.to_string()), num)
+        },
+    ),
+    f(
+        "chip_chop",
+        &[("stacks", Text), ("payouts", Text), ("player", Num)],
+        "Share (0–1) of the prizes left that a player takes in a deal by chips: the smallest prize each, the rest in proportion to the stacks.",
+        |a| {
+            calc::chip_chop(
+                &a.stacks("stacks")?,
+                &a.list("payouts")?,
+                a.player("player")?,
+            )
+            .map_or_else(|e| err(e.to_string()), num)
+        },
+    ),
+    f(
+        "bounty_chips",
+        &[("cash", Num), ("prize", Num), ("stack", Num)],
+        "A bounty of `cash` in chips, at the price of the buy-in: `prize` (the part that is not bounty) bought a starting `stack`.",
+        |a| {
+            num(calc::bounty_chips(
+                a.positive("cash")?,
+                a.positive("prize")?,
+                a.positive("stack")?,
+            ))
+        },
+    ),
+    f(
+        "bounty_call",
+        &[("pot", Num), ("bet", Num), ("bounty", Num)],
+        "Equity needed to call an all-in of `bet` into `pot` when winning also pays a bounty worth `bounty` chips.",
+        |a| {
+            num(calc::bounty_call(
+                a.positive("pot")?,
+                a.positive("bet")?,
+                a.positive("bounty")?,
+            ))
+        },
+    ),
+    f(
         "bubble_factor",
         &[
             ("stacks", Text),
@@ -1024,6 +1112,43 @@ mod tests {
         ] {
             assert!(r(bad).is_err(), "{bad}");
         }
+    }
+
+    #[test]
+    fn final_table_and_bounty_functions() {
+        // Each value is worked by hand in `taful-core`'s `calc` tests.
+        let seats = "fold=\"10 10 10 10\", win=\"20 0 10 10\", lose=\"0 20 10 10\", payouts=\"1 1 1\", player=1";
+        assert_eq!(
+            r(&format!(
+                "calc: icm_bounty_call({seats}, bounty=0.25) | pct(0)"
+            ))
+            .unwrap(),
+            "60%"
+        );
+        assert_eq!(
+            r("calc: chip_chop(stacks=\"6 3 1\", payouts=\"50 30 20\", player=2) | pct(0)")
+                .unwrap(),
+            "32%"
+        );
+        assert_eq!(
+            r("calc: bounty_chips(cash=5, prize=10, stack=10000) | int").unwrap(),
+            r("calc: mul(a=5, b=1000) | int").unwrap()
+        );
+        assert_eq!(
+            r("calc: bounty_call(pot=2000, bet=9000, bounty=5000) | pct(0)").unwrap(),
+            "36%"
+        );
+        // Heads-up, winner takes all: 19 at risk for 3, and 22% equity for
+        // kings against aces only, (19 − 8.9) / (22 − 8.9).
+        let push = |hero: &str, lose: &str| {
+            r(&format!(
+                "calc: icm_push_folds(hero=\"{hero}\", calls=\"AA\", fold=\"19 21\", steal=\"22 18\", win=\"40 0\", lose=\"{lose}\", payouts=\"1\", player=1) | pct(0)"
+            ))
+        };
+        assert_eq!(push("KhKd", "0 40").unwrap(), "80%");
+        assert!(push("KhKd", "0 39").is_err());
+        assert!(r("calc: bounty_call(pot=2000, bet=9000, bounty=0)").is_err());
+        assert!(r("calc: chip_chop(stacks=\"6 3 1\", payouts=\"50 30\", player=1)").is_err());
     }
 
     #[test]

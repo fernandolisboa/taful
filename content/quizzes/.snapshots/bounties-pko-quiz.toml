@@ -1,0 +1,10 @@
+# Rendered placeholder values, pinned (spec §12.3). Regenerate with
+# `cargo run -p taful-content-check -- --bless`; review the diff.
+
+[en-US]
+"calc: bounty_call(pot=3000, bet=11000, bounty=5000) | pct(0)" = "37%"
+"calc: bounty_chips(cash=5, prize=10, stack=10000) | int" = "5,000"
+
+[pt-BR]
+"calc: bounty_call(pot=3000, bet=11000, bounty=5000) | pct(0)" = "37%"
+"calc: bounty_chips(cash=5, prize=10, stack=10000) | int" = "5.000"

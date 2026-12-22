@@ -106,4 +106,10 @@ lessons = [
     { id = "exploiting-profiles", level = "pro", theme = "reading" },
     { id = "finding-leaks", level = "pro", theme = "mind" },
     { id = "study-routine", level = "pro", theme = "mind" },
+    # Tournaments.
+    { id = "icm-pressure", level = "pro", theme = "formats", practice = "none" },
+    { id = "mtt-bubble", level = "pro", theme = "formats", practice = "none" },
+    { id = "final-tables", level = "pro", theme = "formats", practice = "none" },
+    { id = "bounties-pko", level = "pro", theme = "formats", practice = "none" },
+    { id = "sng-endgame", level = "pro", theme = "formats", practice = "none" },
 ]

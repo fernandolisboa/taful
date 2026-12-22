@@ -1,0 +1,52 @@
+id = "final-tables-quiz"
+version = 1
+lesson = "final-tables"
+pass = 0.75
+
+[[questions]]
+id = "medium"
+kind = "choice"
+prompt = { en-US = "Final table: you have 45 bb, another player has 40 and there is a 5 bb stack. Why avoid a big pot between the two of you?", pt-BR = "Mesa final: você tem 45 bb, outro jogador tem 40 e há um stack de 5 bb. Por que evitar um pote grande entre vocês dois?" }
+choices = [
+    { en-US = "Because the one who loses goes out or gets crippled before the 5 bb stack, and the others gain", pt-BR = "Porque quem perde sai, ou quase, antes do stack de 5 bb, e os outros ganham" },
+    { en-US = "Because medium stacks never have good hands", pt-BR = "Porque stacks médios nunca têm mãos boas" },
+    { en-US = "Because the 5 bb stack wins the side pot", pt-BR = "Porque o stack de 5 bb ganha o pote paralelo" },
+]
+answer = 0
+explanation = { en-US = "In a clash between medium stacks, part of the value goes to whoever is watching.", pt-BR = "No confronto entre médios, parte do valor vai para quem está olhando." }
+
+[[questions]]
+id = "river"
+kind = "choice"
+prompt = { en-US = "River at a final table: 20 bb in the pot and the leader, who covers you, bets your last 35 bb. In chips the call needs {{ calc: pot_odds(pot=20, bet=35) | pct(0) }}. By ICM it needs…", pt-BR = "River numa mesa final: há 20 bb no pote e o líder, que cobre você, aposta os seus últimos 35 bb. Em fichas, o call pede {{ calc: pot_odds(pot=20, bet=35) | pct(0) }}. Em ICM, pede…" }
+choices = [
+    { en-US = "Less, because the pot is big", pt-BR = "Menos, porque o pote é grande" },
+    { en-US = "The same, because ICM only counts before the flop", pt-BR = "O mesmo, porque o ICM só vale antes do flop" },
+    { en-US = "More, because losing takes you out of the tournament", pt-BR = "Mais, porque perder tira você do torneio" },
+]
+answer = 2
+explanation = { en-US = "ICM weighs on any bet that puts your stack at risk, on any street.", pt-BR = "O ICM pesa em qualquer aposta que ponha o seu stack em risco, em qualquer rodada." }
+
+[[questions]]
+id = "chop"
+kind = "choice"
+prompt = { en-US = "Three left, prizes of 50%, 30% and 20%. You have 8 bb and the leader, with 80, offers a split by chips. What do you answer?", pt-BR = "Restam três, com prêmios de 50%, 30% e 20%. Você tem 8 bb, e o líder, com 80, propõe dividir por fichas. O que você responde?" }
+choices = [
+    { en-US = "Accept: it is the fairest way", pt-BR = "Aceita: é a conta mais justa" },
+    { en-US = "Ask for the ICM numbers, which give you more", pt-BR = "Pede a conta por ICM, que dá mais a você" },
+    { en-US = "Decline: deals are always bad", pt-BR = "Recusa: acordo é sempre ruim" },
+]
+answer = 1
+explanation = { en-US = "A split by chips favors the biggest stack. Here it would even pay the leader more than first prize.", pt-BR = "A divisão por fichas favorece o maior stack. Aqui, ela daria ao líder até mais do que o primeiro prêmio." }
+
+[[questions]]
+id = "seat"
+kind = "choice"
+prompt = { en-US = "The leader sits on your left. How does your plan change?", pt-BR = "O líder está sentado à sua esquerda. Como muda o seu plano?" }
+choices = [
+    { en-US = "Open fewer hands, and prefer those that can stand an all-in", pt-BR = "Abrir menos mãos, e preferir as que aguentam um all-in" },
+    { en-US = "Open more hands, because they are afraid of busting", pt-BR = "Abrir mais mãos, porque ele tem medo de sair" },
+    { en-US = "It does not change: the seat only matters in cash games", pt-BR = "Não muda: o lugar só importa no cash game" },
+]
+answer = 0
+explanation = { en-US = "They act after you almost every hand and can answer each raise with an all-in.", pt-BR = "Ele age depois de você em quase toda mão e pode responder a cada raise com um all-in." }

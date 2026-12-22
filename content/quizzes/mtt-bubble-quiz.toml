@@ -1,0 +1,48 @@
+id = "mtt-bubble-quiz"
+version = 1
+lesson = "mtt-bubble"
+pass = 0.75
+
+[[questions]]
+id = "same-call"
+kind = "choice"
+prompt = { en-US = "You fold AJo to the leader's all-in on the bubble. The bubble bursts, and on the next hand the same all-in comes. What changes?", pt-BR = "Você folda AJo contra o all-in do líder na bolha. A bolha estoura e, na mão seguinte, vem o mesmo all-in. O que muda?" }
+choices = [
+    { en-US = "Nothing: AJo has the same equity", pt-BR = "Nada: AJo tem a mesma equity" },
+    { en-US = "The equity you need drops, and AJo may become a call", pt-BR = "A equity necessária cai, e AJo pode virar call" },
+    { en-US = "The equity you need goes up, because the prizes are bigger", pt-BR = "A equity necessária sobe, porque os prêmios são maiores" },
+]
+answer = 1
+explanation = { en-US = "The hand is worth the same. The price of busting is what dropped.", pt-BR = "A mão vale o mesmo. O que caiu foi o preço de sair." }
+
+[[questions]]
+id = "pot-odds"
+kind = "numeric"
+prompt = { en-US = "Bubble. You have 20 bb in the big blind, with a 1 bb ante. The small blind puts you all-in: you call 18 bb more, with 3 bb in the pot besides the two equal 18 bb bets. What equity would you need in chips (%)?", pt-BR = "Bolha. Você tem 20 bb no big blind, com ante de 1 bb. O small blind põe você all-in: você paga mais 18 bb, e há 3 bb no pote além das duas partes iguais de 18 bb. De quanta equity precisaria em fichas (%)?" }
+answer = '{{ calc: pot_odds(pot=3, bet=18) | pct(0) }}'
+tolerance = 1.5
+explanation = { en-US = "18 / (3 + 18 + 18). By ICM, on this lesson's bubble, it takes much more.", pt-BR = "18 / (3 + 18 + 18). Em ICM, na bolha desta lição, é preciso bem mais." }
+
+[[questions]]
+id = "min-cash"
+kind = "choice"
+prompt = { en-US = "Who should think most about reaching the smallest prize?", pt-BR = "Quem deve pensar mais em alcançar o menor prêmio?" }
+choices = [
+    { en-US = "The shortest stacks in the tournament", pt-BR = "Os stacks mais curtos do torneio" },
+    { en-US = "The medium stacks", pt-BR = "Os stacks médios" },
+    { en-US = "The biggest stack", pt-BR = "O maior stack" },
+]
+answer = 0
+explanation = { en-US = "For the short stack, the smallest prize is almost all the stack is worth. For the others it is a small part.", pt-BR = "Para o curto, o menor prêmio é quase tudo o que o stack vale. Para os outros, é uma parte pequena." }
+
+[[questions]]
+id = "count"
+kind = "choice"
+prompt = { en-US = "You have 7 bb on the bubble and are about to pay the blinds. At another table there is a player with 2 bb in the same spot. What does that change?", pt-BR = "Você tem 7 bb na bolha e está prestes a pagar os blinds. Em outra mesa, há um jogador com 2 bb na mesma situação. O que isso muda?" }
+choices = [
+    { en-US = "Nothing, they are at another table", pt-BR = "Nada, ele está em outra mesa" },
+    { en-US = "You should push any two cards before them", pt-BR = "Você deve empurrar quaisquer duas cartas antes dele" },
+    { en-US = "Folding is worth more, because they will probably go out first", pt-BR = "O seu fold vale mais, porque ele provavelmente sai antes" },
+]
+answer = 2
+explanation = { en-US = "The bubble belongs to the whole tournament. Count the short stacks at every table.", pt-BR = "A bolha é do torneio inteiro. Conte os curtos de todas as mesas." }

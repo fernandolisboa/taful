@@ -1,0 +1,44 @@
+id = "sng-endgame-quiz"
+version = 1
+lesson = "sng-endgame"
+pass = 0.75
+
+[[questions]]
+id = "who-folds"
+kind = "choice"
+prompt = { en-US = "Three left, all paid: 7,000, 4,500 and 2,000 chips. Who still has to fold good hands, and against whom?", pt-BR = "Restam três, todos com prêmio: 7.000, 4.500 e 2.000 fichas. Quem ainda precisa foldar mãos boas, e contra quem?" }
+choices = [
+    { en-US = "The 2,000 stack, against anyone", pt-BR = "O de 2.000, contra qualquer um" },
+    { en-US = "The 4,500 stack, against the leader", pt-BR = "O de 4.500, contra o líder" },
+    { en-US = "The leader, against the 2,000 stack", pt-BR = "O líder, contra o de 2.000" },
+]
+answer = 1
+explanation = { en-US = "They can bust in third when a smaller stack should go out first.", pt-BR = "Ele pode sair em terceiro quando um stack menor deveria sair antes." }
+
+[[questions]]
+id = "chance"
+kind = "numeric"
+prompt = { en-US = "Final heads-up between equal players: you have 5,400 chips and the other has 8,100. What is your chance of winning the tournament (%)?", pt-BR = "Heads-up final entre jogadores iguais: você tem 5.400 fichas e o outro, 8.100. Qual é a sua chance de vencer o torneio (%)?" }
+answer = '{{ calc: icm(stacks="8100 5400", payouts="1", player=2) | pct(0) }}'
+tolerance = 1.5
+explanation = { en-US = "It is your share of the chips: 5,400 / 13,500.", pt-BR = "É a sua parte das fichas: 5.400 / 13.500." }
+
+[[questions]]
+id = "hu-call"
+kind = "numeric"
+prompt = { en-US = "Final heads-up, 9 bb effective, no ante. The button goes all-in and you are in the big blind: you call 8 bb for a final pot of 18 bb. What equity do you need (%)?", pt-BR = "Heads-up final, 9 bb efetivos, sem ante. O botão vai all-in e você está no big blind: paga 8 bb por um pote final de 18 bb. De quanta equity você precisa (%)?" }
+answer = '{{ calc: pot_odds(pot=2, bet=8) | pct(0) }}'
+tolerance = 1.5
+explanation = { en-US = "8 / 18. Heads-up, ICM asks for the same as the chips.", pt-BR = "8 / 18. No heads-up, o ICM pede o mesmo que as fichas." }
+
+[[questions]]
+id = "adjust"
+kind = "choice"
+prompt = { en-US = "In the final heads-up, your opponent folds most big blinds to your all-ins. What do you do?", pt-BR = "No heads-up final, o adversário folda a maioria dos big blinds contra os seus all-ins. O que você faz?" }
+choices = [
+    { en-US = "Push more hands, even weak ones", pt-BR = "Empurra mais mãos, até as fracas" },
+    { en-US = "Push only strong hands, since those get called", pt-BR = "Empurra só mãos fortes, já que são essas que ele paga" },
+    { en-US = "Wait for them to push", pt-BR = "Espera ele empurrar" },
+]
+answer = 0
+explanation = { en-US = "The profit comes from the folds. If they start calling more, go back to hands that can stand it.", pt-BR = "O lucro vem dos folds. Se ele começar a pagar mais, volte às mãos que aguentam o call." }

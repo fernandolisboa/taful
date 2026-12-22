@@ -1,0 +1,10 @@
+# Rendered placeholder values, pinned (spec §12.3). Regenerate with
+# `cargo run -p taful-content-check -- --bless`; review the diff.
+
+[en-US]
+'calc: icm(stacks="8100 5400", payouts="1", player=2) | pct(0)' = "40%"
+"calc: pot_odds(pot=2, bet=8) | pct(0)" = "44%"
+
+[pt-BR]
+'calc: icm(stacks="8100 5400", payouts="1", player=2) | pct(0)' = "40%"
+"calc: pot_odds(pot=2, bet=8) | pct(0)" = "44%"
