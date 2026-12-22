@@ -223,6 +223,151 @@ pub(crate) const MIN_CELL: f32 = 13.;
 /// Room the shell takes above the screen (title and gap), in pixels.
 pub(crate) const TITLE_ROOM: f32 = 56.;
 
+/// A story as columns ([`TableScreen::story_columns`]).
+pub(crate) fn story_columns(ui: &Ui, story: &Story, hero: Seat) -> Vec<StoryColumn> {
+    let i18n = &ui.i18n;
+    let mut cols = vec![StoryColumn {
+        street: Street::Preflop,
+        cards: Vec::new(),
+        pot: story.states[0].pot(),
+        tags: Vec::new(),
+    }];
+    let mut raises = 0usize;
+    let mut openers: Vec<&str> = Vec::new();
+    let mut opened = false;
+    for e in &story.events {
+        match e {
+            StoryEvent::Dealt {
+                street,
+                cards,
+                step,
+            } => cols.push(StoryColumn {
+                street: *street,
+                cards: cards.clone(),
+                pot: story.states[*step].pot(),
+                tags: Vec::new(),
+            }),
+            StoryEvent::Action(a) => {
+                let col = cols.last_mut().expect("preflop column");
+                // Folds before the first voluntary action: one tag.
+                if col.street == Street::Preflop && !opened && a.action == Action::Fold {
+                    openers.push(a.position.label());
+                    let who = openers.join(", ");
+                    match col.tags.last_mut() {
+                        Some(t) if t.fold && openers.len() > 1 => {
+                            t.who = who;
+                            t.step = a.step;
+                        }
+                        _ => col.tags.push(StoryTag {
+                            who,
+                            what: i18n.tr("table-action-fold"),
+                            step: a.step,
+                            hero: a.seat == hero,
+                            fold: true,
+                            aggressive: false,
+                        }),
+                    }
+                    continue;
+                }
+                opened = true;
+                if a.street == Street::Preflop && matches!(a.action, Action::Raise(_)) {
+                    raises += 1;
+                }
+                let amount = |c| felt::bb(ui, c).into();
+                let what = match a.action {
+                    Action::Fold => i18n.tr("table-action-fold"),
+                    Action::Check => i18n.tr("table-action-check"),
+                    Action::Call => {
+                        i18n.tr_args("table-action-call", &[("amount", amount(a.paid))])
+                    }
+                    Action::Bet(_) => i18n.tr_args("table-action-bet", &[("amount", amount(a.to))]),
+                    Action::Raise(_) if a.street == Street::Preflop && raises == 1 => {
+                        i18n.tr_args("table-tl-open", &[("amount", amount(a.to))])
+                    }
+                    Action::Raise(_) if a.street == Street::Preflop => i18n.tr_args(
+                        "table-tl-nbet",
+                        &[("n", (raises + 1).into()), ("amount", amount(a.to))],
+                    ),
+                    Action::Raise(_) => {
+                        i18n.tr_args("table-action-raise", &[("amount", amount(a.to))])
+                    }
+                    Action::AllIn => {
+                        i18n.tr_args("table-action-allin", &[("amount", amount(a.to))])
+                    }
+                };
+                let who = if a.seat == hero {
+                    i18n.tr_args(
+                        "table-story-you",
+                        &[("position", a.position.label().into())],
+                    )
+                } else {
+                    a.position.label().to_string()
+                };
+                col.tags.push(StoryTag {
+                    who,
+                    what,
+                    step: a.step,
+                    hero: a.seat == hero,
+                    fold: a.action == Action::Fold,
+                    aggressive: a.action.is_aggressive(),
+                });
+            }
+        }
+    }
+    cols
+}
+
+fn message(ui: &Ui, p: &Palette, text: String) -> Div {
+    div()
+        .text_size(px(ui.theme.text_size.md))
+        .text_color(p.text_muted)
+        .child(glossed(text, ui, p))
+}
+
+/// The prompt before hero answers; against a profile, who the bot is.
+pub(crate) fn spot_prompt(ui: &Ui, p: &Palette, q: &DrillSpot) -> Div {
+    let (th, i18n) = (&ui.theme, &ui.i18n);
+    let (opponent, fallback) = match q {
+        DrillSpot::Preflop(s) => (s.opponent.as_deref(), None),
+        DrillSpot::Postflop(s) => (s.opponent.as_deref(), s.fallback.as_deref()),
+    };
+    let mut d = div()
+        .flex()
+        .flex_col()
+        .gap(px(th.spacing.md))
+        .child(message(ui, p, i18n.tr("table-spot-prompt")));
+    if let Some(id) = fallback {
+        d = d.child(message(
+            ui,
+            p,
+            i18n.tr_args(
+                "table-profile-fallback",
+                &[("profile", i18n.tr(&format!("bot-profile-{id}")).into())],
+            ),
+        ));
+    }
+    if let Some(id) = opponent {
+        // A review or drill of a mixed-table decision (#29) is against
+        // the table its key names.
+        let line = if taful_app::mixed::is_table_key(id) {
+            i18n.tr_args(
+                "table-vs-table-prompt",
+                &[("table", i18n.opponent(id).into())],
+            )
+        } else {
+            i18n.tr_args(
+                "table-vs-profile-prompt",
+                &[
+                    ("profile", i18n.tr(&format!("bot-profile-{id}")).into()),
+                    ("about", i18n.tr(&format!("bot-profile-{id}-about")).into()),
+                ],
+            )
+        };
+        d = d.child(message(ui, p, line));
+    }
+    d
+}
+
 impl TableScreen {
     /// Switches the strings (locale change); the deal in progress is kept.
     pub fn set_ui(&mut self, ui: Rc<Ui>) {
@@ -618,100 +763,7 @@ impl TableScreen {
     /// openers' folds in one tag.
     pub(crate) fn story_columns(&self, hero: taful_app::preflop::Seat) -> Option<Vec<StoryColumn>> {
         let pb = self.playback.as_ref()?;
-        let ui = self.ui.clone();
-        let i18n = &ui.i18n;
-        let story = &pb.story;
-        let mut cols = vec![StoryColumn {
-            street: Street::Preflop,
-            cards: Vec::new(),
-            pot: story.states[0].pot(),
-            tags: Vec::new(),
-        }];
-        let mut raises = 0usize;
-        let mut openers: Vec<&str> = Vec::new();
-        let mut opened = false;
-        for e in &story.events {
-            match e {
-                StoryEvent::Dealt {
-                    street,
-                    cards,
-                    step,
-                } => cols.push(StoryColumn {
-                    street: *street,
-                    cards: cards.clone(),
-                    pot: story.states[*step].pot(),
-                    tags: Vec::new(),
-                }),
-                StoryEvent::Action(a) => {
-                    let col = cols.last_mut().expect("preflop column");
-                    // Folds before the first voluntary action: one tag.
-                    if col.street == Street::Preflop && !opened && a.action == Action::Fold {
-                        openers.push(a.position.label());
-                        let who = openers.join(", ");
-                        match col.tags.last_mut() {
-                            Some(t) if t.fold && openers.len() > 1 => {
-                                t.who = who;
-                                t.step = a.step;
-                            }
-                            _ => col.tags.push(StoryTag {
-                                who,
-                                what: i18n.tr("table-action-fold"),
-                                step: a.step,
-                                hero: a.seat == hero,
-                                fold: true,
-                                aggressive: false,
-                            }),
-                        }
-                        continue;
-                    }
-                    opened = true;
-                    if a.street == Street::Preflop && matches!(a.action, Action::Raise(_)) {
-                        raises += 1;
-                    }
-                    let amount = |c| felt::bb(&ui, c).into();
-                    let what = match a.action {
-                        Action::Fold => i18n.tr("table-action-fold"),
-                        Action::Check => i18n.tr("table-action-check"),
-                        Action::Call => {
-                            i18n.tr_args("table-action-call", &[("amount", amount(a.paid))])
-                        }
-                        Action::Bet(_) => {
-                            i18n.tr_args("table-action-bet", &[("amount", amount(a.to))])
-                        }
-                        Action::Raise(_) if a.street == Street::Preflop && raises == 1 => {
-                            i18n.tr_args("table-tl-open", &[("amount", amount(a.to))])
-                        }
-                        Action::Raise(_) if a.street == Street::Preflop => i18n.tr_args(
-                            "table-tl-nbet",
-                            &[("n", (raises + 1).into()), ("amount", amount(a.to))],
-                        ),
-                        Action::Raise(_) => {
-                            i18n.tr_args("table-action-raise", &[("amount", amount(a.to))])
-                        }
-                        Action::AllIn => {
-                            i18n.tr_args("table-action-allin", &[("amount", amount(a.to))])
-                        }
-                    };
-                    let who = if a.seat == hero {
-                        i18n.tr_args(
-                            "table-story-you",
-                            &[("position", a.position.label().into())],
-                        )
-                    } else {
-                        a.position.label().to_string()
-                    };
-                    col.tags.push(StoryTag {
-                        who,
-                        what,
-                        step: a.step,
-                        hero: a.seat == hero,
-                        fold: a.action == Action::Fold,
-                        aggressive: a.action.is_aggressive(),
-                    });
-                }
-            }
-        }
-        Some(cols)
+        Some(story_columns(&self.ui, &pb.story, hero))
     }
 
     /// How the hand got here (#53), for the side panel, in the active
@@ -1493,50 +1545,12 @@ impl TableScreen {
     }
 
     pub(crate) fn message(&self, text: String) -> Div {
-        div()
-            .text_size(px(self.ui.theme.text_size.md))
-            .text_color(self.palette.text_muted)
-            .child(glossed(text, &self.ui, &self.palette))
+        message(&self.ui, &self.palette, text)
     }
 
-    /// The prompt before hero answers; against a profile, who the bot is.
+    /// [`spot_prompt`] for the question on the table.
     pub(crate) fn prompt(&self, q: &DrillSpot) -> Div {
-        let (th, i18n) = (&self.ui.theme, &self.ui.i18n);
-        let (opponent, fallback) = match q {
-            DrillSpot::Preflop(s) => (s.opponent.as_deref(), None),
-            DrillSpot::Postflop(s) => (s.opponent.as_deref(), s.fallback.as_deref()),
-        };
-        let mut d = div()
-            .flex()
-            .flex_col()
-            .gap(px(th.spacing.md))
-            .child(self.message(i18n.tr("table-spot-prompt")));
-        if let Some(id) = fallback {
-            d = d.child(self.message(i18n.tr_args(
-                "table-profile-fallback",
-                &[("profile", i18n.tr(&format!("bot-profile-{id}")).into())],
-            )));
-        }
-        if let Some(id) = opponent {
-            // A review or drill of a mixed-table decision (#29) is against
-            // the table its key names.
-            let line = if taful_app::mixed::is_table_key(id) {
-                i18n.tr_args(
-                    "table-vs-table-prompt",
-                    &[("table", i18n.opponent(id).into())],
-                )
-            } else {
-                i18n.tr_args(
-                    "table-vs-profile-prompt",
-                    &[
-                        ("profile", i18n.tr(&format!("bot-profile-{id}")).into()),
-                        ("about", i18n.tr(&format!("bot-profile-{id}-about")).into()),
-                    ],
-                )
-            };
-            d = d.child(self.message(line));
-        }
-        d
+        spot_prompt(&self.ui, &self.palette, q)
     }
 
     /// The busy line while background work runs.

@@ -50,6 +50,7 @@ const RULES: &[Rule] = &[
     ),
     rule("taful-content-check", &["taful-content"], false),
     rule("taful-arch-check", &[], false),
+    rule("taful-lesson-spots", &["taful-app", "taful-content"], false),
     rule(
         "taful-profile-stats",
         &["taful-core", "taful-solver"],

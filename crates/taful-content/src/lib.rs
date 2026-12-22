@@ -12,6 +12,7 @@ pub mod level_test;
 pub mod library;
 pub mod picture;
 pub mod quiz;
+pub mod spot;
 
 use std::fmt;
 use std::path::{Path, PathBuf};
@@ -259,6 +260,42 @@ mod tests {
         assert_eq!(f.len(), 1, "{f:?}");
         assert!(f[0].contains("snapshot missing"));
         assert_eq!(run(&with_snapshots(valid()), I18N), Vec::<String>::new());
+    }
+
+    /// `valid()` with a solver spot at the end of lesson b, per locale.
+    fn with_spots(en: &str, pt: &str) -> Vec<(&'static str, String)> {
+        let mut c = valid();
+        c[3].1 += &format!("\n\n{en}");
+        c[4].1 += &format!("\n\n{pt}");
+        with_snapshots(c)
+    }
+
+    #[test]
+    fn spots_are_checked_without_a_library() {
+        let spot = |rest: &str, note: &str| {
+            format!("```spot\nconfig: btn-bb-srp\nflop: Kd7c2h\n{rest}\nnote: {note}\n```\n")
+        };
+        let ok = spot("hero: BB As5s", "Why.");
+        let pt = spot("hero: BB As5s", "Por quê.");
+        assert_eq!(run(&with_spots(&ok, &pt), I18N), Vec::<String>::new());
+
+        let same = |rest: &str| with_spots(&spot(rest, "Why."), &spot(rest, "Por quê."));
+        let cases = [
+            (with_spots(&ok, ""), "spot"),
+            (with_spots(&ok, &spot("hero: BB As4s", "x")), "spot"),
+            (
+                with_spots(&(ok.clone() + "\n" + &ok), &(pt.clone() + "\n" + &pt)),
+                "spot",
+            ),
+            (same("hero: BTN As5s"), "BTN"),
+            (same("hero: BB Kd5s"), "Kd"),
+            (same("hero: BB As5s\nopponent: zorro"), "zorro"),
+            (same("line: BB:b1\nhero: BTN As5s"), "b1"),
+        ];
+        for (i, (c, want)) in cases.iter().enumerate() {
+            let f = run(c, I18N);
+            assert!(f.iter().any(|m| m.contains(want)), "case {i} {want}: {f:?}");
+        }
     }
 
     #[test]

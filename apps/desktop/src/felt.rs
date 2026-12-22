@@ -167,6 +167,17 @@ pub fn room_scale(ui: &Ui, room: f32, gap: f32) -> f32 {
     fit_room(natural, width, panel, room, gap)
 }
 
+/// Whether [`room_scale`] keeps the side panel beside the table in `room`.
+/// A style that fits its table to the window has room for both only in the
+/// review screens' wide sheet, not in a reading column.
+pub fn panel_fits_beside(ui: &Ui, room: f32, gap: f32) -> bool {
+    let (width, panel): (f32, f32) = (
+        by_style!(ui.style, FELT_WIDTH),
+        by_style!(ui.style, PANEL_WIDTH),
+    );
+    width > 0. && room - gap - panel - 1. >= width * natural_scale(ui) * BESIDE_MIN
+}
+
 /// [`room_scale`] for a table `width` wide at scale 1 (zero: the style fits
 /// its table itself) and a panel `panel` wide.
 fn fit_room(natural: f32, width: f32, panel: f32, room: f32, gap: f32) -> f32 {

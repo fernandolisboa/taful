@@ -686,8 +686,21 @@ impl PostflopTrainer {
             }
         }
 
-        // Hero acts at the walk's node; draw both hands from reach.
-        let node = walk.node().expect("at a decision");
+        self.spot_at(cfg, walk, None, fallback, rng)
+    }
+
+    /// The question at `walk`'s node: hero (who acts there) holds `hand`, or
+    /// one drawn from the reach, and the villain's hand is drawn. `None`
+    /// when a side has no hand to hold there.
+    pub(crate) fn spot_at(
+        &self,
+        cfg: &SpotConfig,
+        walk: Walk,
+        hand: Option<Hand>,
+        fallback: Option<String>,
+        rng: &mut ChaCha8Rng,
+    ) -> Result<Option<PostflopSpot>, PostflopError> {
+        let node = walk.node().ok_or(PostflopError::NoData)?;
         let hero_p = node.side;
         let dead = CardSet::from_cards(walk.board());
         let draw = |rng: &mut ChaCha8Rng, r: &[f32], dead: CardSet, need_live: bool| {
@@ -703,7 +716,7 @@ impl PostflopTrainer {
                 .ok()
                 .map(|&h| Hand::from_combo(h).expect("<1326"))
         };
-        let Some(hero_hand) = draw(rng, walk.reach(hero_p), dead, true) else {
+        let Some(hero_hand) = hand.or_else(|| draw(rng, walk.reach(hero_p), dead, true)) else {
             return Ok(None);
         };
         let Some(villain_hand) = draw(

@@ -608,6 +608,16 @@ impl App {
         ctx: &SpotContext,
         review_item: Option<&str>,
     ) -> Result<()> {
+        self.record_spot_rows(d, ctx, review_item).map(|_| ())
+    }
+
+    /// [`App::record_spot_decision`], returning the decision's id.
+    pub(crate) fn record_spot_rows(
+        &self,
+        d: &GradedDecision,
+        ctx: &SpotContext,
+        review_item: Option<&str>,
+    ) -> Result<String> {
         // The decision and its review land together, or neither does: a
         // decision without its review would leave the item due forever.
         self.store.atomic(|_| {
@@ -640,7 +650,8 @@ impl App {
                 }
                 None => self.review_decision(d, ctx, &id)?,
             }
-            self.store_dealt()
+            self.store_dealt()?;
+            Ok(id)
         })
     }
 

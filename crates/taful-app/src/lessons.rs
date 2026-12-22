@@ -855,6 +855,25 @@ impl App {
         })
     }
 
+    /// A lesson file that is not in the catalog, rendered as an open lesson
+    /// (authoring). Nothing is stored.
+    pub fn preview_lesson(&self, text: &str, locale: Locale) -> Result<OpenLesson> {
+        let l = taful_content::lesson::Lesson::parse(locale.tag(), text)
+            .map_err(|e| Error::Content(vec![e]))?;
+        Ok(OpenLesson {
+            doc: l.render(None).map_err(Error::Content)?,
+            id: l.meta.id,
+            version: l.meta.version,
+            title: l.meta.title,
+            state: LessonState::Available,
+            glossary: l.meta.glossary,
+            locked_by: None,
+            missing: Vec::new(),
+            guided: None,
+            quiz_passed: false,
+        })
+    }
+
     fn quiz_of(&self, lesson_id: &str) -> Result<&Quiz> {
         self.library
             .quiz_for(lesson_id)

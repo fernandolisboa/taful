@@ -558,6 +558,8 @@ pub fn document(doc: &Document, ui: &std::rc::Rc<Ui>, p: &Palette) -> Div {
                 .into_any_element(),
             Block::Rule => div().h(px(1.)).bg(p.border).into_any_element(),
             Block::Picture(pic) => crate::picture::picture(pic, ui, p),
+            // The lesson screen draws spots between the text's parts.
+            Block::Spot(_) => continue,
         };
         out = out.child(el);
     }

@@ -3,7 +3,9 @@
 use gpui::{AnyElement, Context, FontWeight, div, prelude::*, px};
 use taful_app::fmt;
 use taful_app::lessons::{LevelTestResult, LevelTestView, LockReason};
-use taful_app::model::{Answer, LessonState, OpenLesson, QuizResult, QuizView, RenderedQuestion};
+use taful_app::model::{
+    Answer, Block, Document, LessonState, OpenLesson, QuizResult, QuizView, RenderedQuestion,
+};
 
 use crate::screen::Screen;
 use crate::shell::{KeyResult, Shell};
@@ -19,6 +21,11 @@ pub struct LessonView {
     /// Lessons the last finished guided hand opened (D26), shown on the
     /// lesson's guided card.
     pub guided_unlocked: Vec<String>,
+    /// The lesson's solver spots (D33).
+    pub spots: crate::screens::lesson_spot::Spots,
+    /// Dev override (TAFUL_LESSON_FILE): a lesson file outside the catalog,
+    /// shown in place of a lesson. Nothing about it is stored.
+    pub preview: Option<std::path::PathBuf>,
     /// Lesson groups the user unfolded (or folded) on the lessons screen,
     /// by their title key.
     pub expanded: std::collections::HashSet<String>,
@@ -91,14 +98,27 @@ impl Shell {
         self.lesson.open = None;
         self.lesson.quiz = None;
         self.lesson.test = None;
+        self.lesson.spots = Default::default();
+        self.lesson.preview = None;
         self.input.clear();
         self.scroll_to_top();
     }
 
     fn ensure_open(&mut self) {
-        if self.lesson.open.is_none()
-            && let Some(id) = &self.lesson.current
-        {
+        if self.lesson.open.is_some() {
+            return;
+        }
+        if let Some(path) = &self.lesson.preview {
+            self.lesson.open = Some(
+                std::fs::read_to_string(path)
+                    .map_err(|e| format!("{}: {e}", path.display()))
+                    .and_then(|text| {
+                        self.app
+                            .preview_lesson(&text, self.ui.i18n.locale())
+                            .map_err(|e| e.to_string())
+                    }),
+            );
+        } else if let Some(id) = &self.lesson.current {
             let loc = self.ui.i18n.locale();
             self.lesson.open = Some(self.app.open_lesson(id, loc).map_err(|e| e.to_string()));
         }
@@ -462,7 +482,7 @@ impl Shell {
         if self.lesson.test.is_some() {
             return self.test_view(cx);
         }
-        if self.lesson.current.is_none() {
+        if self.lesson.current.is_none() && self.lesson.preview.is_none() {
             // Default to the next lesson to read.
             let loc = self.ui.i18n.locale();
             if let Ok(h) = self.app.home(loc)
@@ -496,6 +516,7 @@ impl Shell {
             }
             Some(Ok(o)) => o.clone(),
         };
+        self.find_spots(&open, cx);
         let mut col = div().flex().flex_col().gap(px(t.spacing.lg)).child(
             div()
                 .id("lesson_back")
@@ -533,12 +554,32 @@ impl Shell {
         if let Some(note) = note {
             col = col.child(muted(note, &ui, &p));
         }
-        col = col.child(
-            card(&ui, &p)
-                .relative()
-                .child(crate::tour::anchor("lesson_doc"))
-                .child(document(&open.doc, &ui, &p)),
-        );
+        // The text, with each solver spot (D33) between the parts it splits.
+        let mut parts = open
+            .doc
+            .blocks
+            .split(|b| matches!(b, Block::Spot(_)))
+            .map(|blocks| Document {
+                blocks: blocks.to_vec(),
+            });
+        if let Some(first) = parts.next() {
+            col = col.child(
+                card(&ui, &p)
+                    .relative()
+                    .child(crate::tour::anchor("lesson_doc"))
+                    .child(document(&first, &ui, &p)),
+            );
+        }
+        for (n, (spot, text)) in open.doc.spots().zip(parts).enumerate() {
+            col = col.child(self.lesson_spot_view(n, spot, cx));
+            if !text.blocks.is_empty() {
+                col = col.child(
+                    div()
+                        .id(("lesson_part", n))
+                        .child(card(&ui, &p).child(document(&text, &ui, &p))),
+                );
+            }
+        }
         if !open.glossary.is_empty() {
             let mut g = card(&ui, &p).child(title(ui.i18n.tr("lesson-glossary"), &ui));
             for term in &open.glossary {
@@ -560,7 +601,7 @@ impl Shell {
         }
         match self.quiz_block(cx) {
             Some(q) => col = col.child(q),
-            None if open.state != LessonState::Locked => {
+            None if open.state != LessonState::Locked && self.lesson.preview.is_none() => {
                 let label = if open.state == LessonState::Done || open.quiz_passed {
                     "lesson-retake-quiz"
                 } else {

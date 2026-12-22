@@ -904,3 +904,9 @@ The author: "quero o mais completo". Theory does not depend on the table; holdin
 - Level tests for Avançado and Pró draw from quizzes only; nothing in them needs the library or a mode the app lacks.
 - A lesson without a `practice` gets its theme's default at the table (D27), always 6-max cash. Lessons of the other formats need a way to say "none", and a theme of their own ("Outros formatos"). The Home's table step then follows the last lesson done **that has a practice** (amends D27).
 - ICM, bubble factor and the like enter as calculation functions, since lesson numbers are computed, never typed (D5).
+
+### As built (2026-12-22, #125: the solver spot)
+- A spot is a fenced `spot` block in the lesson's text, so it sits where the author wants it and a lesson can have several. It is drawn as the reviews draw a spot: the table with hero's options, then the table's explanation, the author's note and how the hand got there, beside the table or under it in a narrow column.
+- **The first answer ever given** to a spot in a lesson is stored like a spot-mode decision, so a miss feeds the reviews (which deal fresh boards of the same family, as always). Redoing it, today or in another session, is graded and not stored.
+- A locked lesson can be read (D24), and its spots can be played too.
+- `content-check` pins the five configurations and plays each spot by the rules; `tools/lesson-spots` checks them against a library folder.

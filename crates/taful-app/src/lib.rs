@@ -23,6 +23,7 @@
 //!   (D29).
 //! - [`next_step`]: the one thing every style's Home suggests doing now
 //!   (D27).
+//! - [`lesson_spot`]: solver spots inside lessons (D33).
 //! - [`logo`]: the Taful mark as geometry, for icons painted in code (D20).
 //! - [`hand_history`] and [`import`]: hands imported from PokerStars and GG
 //!   hand histories, replayed and graded like full hands (D31).
@@ -43,6 +44,7 @@ pub mod import;
 pub mod insight;
 pub mod layout;
 pub mod layout_edit;
+pub mod lesson_spot;
 pub mod lessons;
 pub mod live;
 pub mod logo;

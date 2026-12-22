@@ -146,3 +146,18 @@ level-question-current = Current
 study-level-title = Your level
 study-level-line = The Journey starts at { $level }.
 study-level-change = Change
+
+## Solver spot inside a lesson (D33)
+
+lesson-spot-title = Your turn: { $spot }
+lesson-spot-loading = Setting up the spot…
+lesson-spot-loading-river = Solving the river…
+lesson-spot-redo = Redo the spot
+lesson-spot-recorded = This first answer counts as a table decision. Redoing the spot does not.
+lesson-spot-not-recorded = Just practice: the first answer is the one that counts.
+lesson-spot-note = Lesson note
+lesson-spot-unavailable = A solver spot goes here
+lesson-spot-no-library = It uses the postflop library, which is not installed on this computer. Pick its folder in Settings. The lesson works without it.
+lesson-spot-no-flop = The installed library does not have this flop yet. The lesson works without it.
+lesson-spot-no-profile = The installed library has no data for this spot's profile. The lesson works without it.
+lesson-spot-not-in-library = The installed library does not have this situation. The lesson works without it.
