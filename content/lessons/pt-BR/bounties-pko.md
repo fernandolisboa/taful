@@ -105,4 +105,4 @@ Em alguns torneios, o valor do bounty é sorteado na hora da eliminação, em ge
 
 ## No Taful
 
-A mesa ainda não joga torneios. Antes de jogar um PKO, faça a conta do bounty inicial em casa: ela é a mesma no torneio inteiro, e na mesa basta multiplicar.
+A mesa ainda não joga torneios. Antes de jogar um PKO, faça a conta do bounty inicial em casa: ela vale até perto dos prêmios, e na mesa basta multiplicar.

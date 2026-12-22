@@ -105,4 +105,4 @@ In some tournaments the value of the bounty is drawn when the player is knocked 
 
 ## In Taful
 
-The table does not play tournaments yet. Before you play a PKO, work out the starting bounty at home: it is the same for the whole tournament, and at the table you only have to multiply.
+The table does not play tournaments yet. Before you play a PKO, work out the starting bounty at home: it holds until you get near the prizes, and at the table you only have to multiply.
