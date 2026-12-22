@@ -11,6 +11,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::expr::{self, ExprError, Placeholder, SpotProvider};
 use crate::picture::{self, Picture};
+use crate::spot::{self, SpotDraft};
 
 /// What completes a lesson and unlocks the next ones.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -116,6 +117,12 @@ impl Lesson {
             .collect()
     }
 
+    /// The solver spots in the body, in order (blocks that do not parse are
+    /// left out; [`Lesson::render`] reports them).
+    pub fn spots(&self) -> Vec<SpotDraft> {
+        render_markdown(&self.body).spots().cloned().collect()
+    }
+
     /// Term ids linked from the body (`term:` links).
     pub fn linked_terms(&self) -> Vec<String> {
         let mut out = Vec::new();
@@ -159,6 +166,8 @@ pub enum Block {
     Rule,
     /// A fenced block of a picture kind ([`picture`]): cards or a table.
     Picture(Picture),
+    /// A solver spot to play ([`spot`], D33).
+    Spot(Box<SpotDraft>),
 }
 
 /// A rendered lesson.
@@ -168,6 +177,14 @@ pub struct Document {
 }
 
 impl Document {
+    /// The solver spots, in order.
+    pub fn spots(&self) -> impl Iterator<Item = &SpotDraft> {
+        self.blocks.iter().filter_map(|b| match b {
+            Block::Spot(s) => Some(&**s),
+            _ => None,
+        })
+    }
+
     /// Plain text of the whole document (tests, search).
     pub fn plain_text(&self) -> String {
         let spans = |s: &[Span]| s.iter().map(|s| s.text.as_str()).collect::<String>();
@@ -183,6 +200,7 @@ impl Document {
                 Block::Code(c) => c.clone(),
                 Block::Rule => String::new(),
                 Block::Picture(p) => p.text(),
+                Block::Spot(s) => s.note.clone(),
             })
             .collect::<Vec<_>>()
             .join("\n\n")
@@ -218,12 +236,14 @@ fn push(spans: &mut Vec<Span>, style: &Style, text: &str, code: bool) {
 }
 
 /// Markdown → blocks. Unsupported constructs (tables, images, HTML) render
-/// as their text; a picture block that does not parse renders as code.
+/// as their text; a picture or spot block that does not parse renders as
+/// code.
 pub fn render_markdown(text: &str) -> Document {
     render_blocks(text).0
 }
 
-/// [`render_markdown`], plus the errors of picture blocks that do not parse.
+/// [`render_markdown`], plus the errors of picture and spot blocks that do not
+/// parse.
 fn render_blocks(text: &str) -> (Document, Vec<String>) {
     let mut errors = Vec::new();
     let mut fence: Option<String> = None;
@@ -235,7 +255,7 @@ fn render_blocks(text: &str) -> (Document, Vec<String>) {
     let mut in_quote = false;
     let mut code: Option<String> = None;
     let opts = Options::ENABLE_STRIKETHROUGH;
-    for ev in Parser::new_ext(text, opts) {
+    for (ev, range) in Parser::new_ext(text, opts).into_offset_iter() {
         match ev {
             Event::Start(Tag::Emphasis) => style.italic += 1,
             Event::End(TagEnd::Emphasis) => style.italic = style.italic.saturating_sub(1),
@@ -287,7 +307,27 @@ fn render_blocks(text: &str) -> (Document, Vec<String>) {
                 fence = match kind {
                     CodeBlockKind::Fenced(info) => {
                         let info = info.trim();
-                        picture::KINDS.contains(&info).then(|| info.to_owned())
+                        let word = info
+                            .split(|c: char| !c.is_alphanumeric())
+                            .next()
+                            .unwrap_or_default();
+                        let kind = picture::KINDS
+                            .into_iter()
+                            .chain([spot::KIND])
+                            .find(|k| k.eq_ignore_ascii_case(word));
+                        if let Some(k) = kind
+                            && k != info
+                        {
+                            errors.push(format!("a {k} block opens with ```{k}, not ```{info}"));
+                        }
+                        // Without its end, the block takes the rest of the lesson.
+                        let closed = text[range].trim_end().lines().skip(1).last();
+                        if let Some(k) = kind
+                            && !closed.is_some_and(|l| l.ends_with("```") || l.ends_with("~~~"))
+                        {
+                            errors.push(format!("a {k} block has no closing ```"));
+                        }
+                        kind.filter(|k| *k == info).map(str::to_owned)
                     }
                     CodeBlockKind::Indented => None,
                 };
@@ -296,13 +336,17 @@ fn render_blocks(text: &str) -> (Document, Vec<String>) {
             Event::End(TagEnd::CodeBlock) => {
                 if let Some(c) = code.take() {
                     let block = match fence.take() {
-                        Some(kind) => match Picture::parse(&kind, &c) {
-                            Ok(p) => Block::Picture(p),
-                            Err(e) => {
+                        Some(kind) => {
+                            let parsed = if kind == spot::KIND {
+                                SpotDraft::parse(&c).map(|s| Block::Spot(Box::new(s)))
+                            } else {
+                                Picture::parse(&kind, &c).map(Block::Picture)
+                            };
+                            parsed.unwrap_or_else(|e| {
                                 errors.push(e);
                                 Block::Code(c.trim_end().to_owned())
-                            }
-                        },
+                            })
+                        }
                         None => Block::Code(c.trim_end().to_owned()),
                     };
                     blocks.push(block);
@@ -482,6 +526,38 @@ Facing a half-pot bet you need {{ calc: pot_odds(pot=100, bet=50) | pct(1) }} [e
         assert!(matches!(&d.blocks[0], Block::List { ordered: true, items } if items.len() == 2));
         assert_eq!(d.blocks[1], Block::Code("x = 1".into()));
         assert_eq!(d.blocks[2], Block::Rule);
+    }
+
+    #[test]
+    fn spots() {
+        let head = "+++\nid = \"x\"\nversion = 1\ntitle = \"t\"\n+++\n";
+        let l = Lesson::parse(
+            "en-US",
+            &format!(
+                "{head}Before.\n\n```spot\nconfig: btn-bb-srp\nflop: Kd7c2h\nhero: BB AsKc\n\
+                 note: Price: {{{{ calc: pot_odds(pot=100, bet=50) | pct(1) }}}}.\n```\n\nAfter.\n"
+            ),
+        )
+        .unwrap();
+        let doc = l.render(None).unwrap();
+        assert_eq!(doc.blocks.len(), 3);
+        assert_eq!(doc.spots().next().unwrap().note, "Price: 25.0%.");
+        assert_eq!(l.spots().len(), 1);
+        let bad = Lesson::parse("en-US", &format!("{head}```spot\nflop: Kd\n```\n")).unwrap();
+        assert_eq!(bad.render(None).unwrap_err().len(), 1);
+        assert!(bad.spots().is_empty());
+
+        // Fences that would show the source or swallow the text.
+        let spot = "config: btn-bb-srp\nflop: Kd7c2h\nhero: BB AsKc\nnote: Why.\n";
+        for (text, want) in [
+            (format!("```spot\n{spot}\n## More\n\nText.\n"), "no closing"),
+            (format!("```Spot\n{spot}```\n"), "not ```Spot"),
+            (format!("```spot (nit)\n{spot}```\n"), "not ```spot (nit)"),
+        ] {
+            let l = Lesson::parse("en-US", &format!("{head}{text}")).unwrap();
+            let e = l.render(None).unwrap_err();
+            assert!(e.len() == 1 && e[0].contains(want), "{e:?}");
+        }
     }
 
     #[test]

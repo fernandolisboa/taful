@@ -89,6 +89,7 @@ taful/
 │  ├─ library-build/    # offline: preflop solve, postflop batch solves, export to Taful format,
 │  │                    # river-solver validation. Depends on our postflop-solver fork (AGPL).
 │  ├─ content-check/    # CLI wrapper over taful-content checks, used by CI.
+│  ├─ lesson-spots/     # offline: looks the lessons' solver spots up in a postflop library folder (D33).
 │  └─ arch-check/       # CI: crate dependency direction + no AGPL/GPL in shipped graphs (cargo metadata).
 ├─ content/
 │  ├─ lessons/{en-US,pt-BR}/*.md
@@ -438,6 +439,7 @@ Facing a half-pot bet you need {{ calc: pot_odds(pot=100, bet=50) | pct(1) }} eq
 3. Locales disagree on id, version or placeholder set.
 4. The catalog has a lesson without a known level or theme, a cycle, a missing prerequisite, a prerequisite in a higher level or later in the Jornada, or a lesson with no unlock.
 5. A glossary term is undefined in `i18n/*/glossary.ftl`.
+6. A solver spot in a lesson (D33) names an unknown configuration or profile, or its cards or line cannot happen by the rules, or it differs between locales. What only the postflop library knows is checked by `tools/lesson-spots`.
 
 ### 12.4 Versioning
 

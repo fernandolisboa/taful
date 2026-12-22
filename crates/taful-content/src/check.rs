@@ -1,10 +1,10 @@
 //! Content checks (spec §12.3). `content-check` fails the build when:
 //!
-//! 1. any placeholder or picture errors in any locale;
+//! 1. any placeholder, picture or solver spot errors in any locale;
 //! 2. a rendered value differs from its pinned snapshot (drift); snapshots
 //!    are rewritten with `content-check --bless`;
 //! 3. locales disagree on id, version, front matter, placeholder set or
-//!    pictures (captions aside);
+//!    pictures (captions aside) or solver spots (notes aside);
 //! 4. the catalog has a lesson without a known level or theme, a cycle, a
 //!    missing prerequisite, a prerequisite in a higher level or later in the
 //!    Jornada, a lesson with no unlock, or an unknown table practice;
@@ -17,7 +17,11 @@
 //!    lesson names one that does not exist;
 //! 8. a quiz with three or more choice questions has every right answer in
 //!    the same place (choices are shown in authored order, so always picking
-//!    the same button would pass it).
+//!    the same button would pass it);
+//! 9. a lesson's solver spot (D33) names an unknown configuration or
+//!    profile, repeats a card, or breaks the rules of the game before the
+//!    decision (`SpotDraft::check`), or a lesson has the same spot twice.
+//!    Whether the library holds the spot is `tools/lesson-spots`' job.
 //!
 //! Plus the structural checks those rules need: every lesson is in the
 //! catalog once and exists in every locale, every quiz belongs to the lesson
@@ -198,6 +202,15 @@ pub fn check_library(lib: &Library, content: &Files, i18n: &Files) -> Vec<Findin
                 f.push(Finding::new(
                     &path,
                     format!("pictures (cards or seats) differ from {SOURCE_LOCALE}"),
+                ));
+            }
+            let shapes = |l: &crate::lesson::Lesson| -> Vec<_> {
+                l.spots().iter().map(|s| s.shape()).collect()
+            };
+            if shapes(l) != shapes(src) {
+                f.push(Finding::new(
+                    &path,
+                    format!("solver spots differ from {SOURCE_LOCALE}"),
                 ));
             }
         }
@@ -588,6 +601,26 @@ pub fn check_library(lib: &Library, content: &Files, i18n: &Files) -> Vec<Findin
                     &path,
                     "a lesson with a guided hand unlocks with a quiz",
                 ));
+            }
+        }
+    }
+
+    // ---- 9. solver spots (D33) ---------------------------------------------------------------
+    for (id, by_locale) in &lib.lessons {
+        for (loc, l) in by_locale {
+            let path = format!("lessons/{loc}/{id}.md");
+            let mut seen = BTreeSet::new();
+            for (i, spot) in l.spots().iter().enumerate() {
+                let n = i + 1;
+                if !seen.insert(spot.key()) {
+                    f.push(Finding::new(&path, format!("spot {n} repeats another one")));
+                }
+                // The other locales have the same spots (rule 3).
+                if loc == SOURCE_LOCALE {
+                    for e in spot.check(lib.profiles.keys().map(String::as_str)) {
+                        f.push(Finding::new(&path, format!("spot {n}: {e}")));
+                    }
+                }
             }
         }
     }

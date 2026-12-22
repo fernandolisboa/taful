@@ -19,6 +19,7 @@ pub const MIGRATIONS: &[&str] = &[
     include_str!("migrations/0006_imported_hands.sql"),
     include_str!("migrations/0007_texture_drills.sql"),
     include_str!("migrations/0008_range_hands.sql"),
+    include_str!("migrations/0009_lesson_spots.sql"),
 ];
 
 /// The schema version this binary writes.

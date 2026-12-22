@@ -223,6 +223,11 @@ impl Shell {
         if let Ok(id) = std::env::var("TAFUL_LESSON") {
             shell.open_lesson(&id);
         }
+        // Dev override (authoring, screenshots): TAFUL_LESSON_FILE=<path.md>
+        // shows a lesson file that is not in the catalog.
+        if let Some(path) = std::env::var_os("TAFUL_LESSON_FILE") {
+            shell.lesson.preview = Some(path.into());
+        }
         // Dev override (screenshots): TAFUL_GUIDED=<id> opens a guided hand on
         // the table, TAFUL_GUIDED_LESSON=<id> as if from that lesson.
         if let Ok(id) = std::env::var("TAFUL_GUIDED") {

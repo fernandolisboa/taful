@@ -190,6 +190,41 @@ impl Store {
     }
 }
 
+// ---- solver spots in lessons (D33) ----------------------------------------------------
+
+impl Store {
+    /// Whether the first answer to the spot `spot_key` of `lesson_id` was
+    /// recorded.
+    pub fn lesson_spot_answered(&self, lesson_id: &str, spot_key: &str) -> Result<bool> {
+        Ok(self.conn().query_row(
+            "SELECT EXISTS (SELECT 1 FROM lesson_spots
+             WHERE lesson_id = ?1 AND spot_key = ?2 AND deleted_at IS NULL)",
+            params![lesson_id, spot_key],
+            |r| r.get(0),
+        )?)
+    }
+
+    /// Notes that `decision_id` is the first answer to the spot.
+    pub fn note_lesson_spot(
+        &self,
+        lesson_id: &str,
+        spot_key: &str,
+        decision_id: &str,
+    ) -> Result<()> {
+        let now = self.now();
+        self.conn().execute(
+            "INSERT INTO lesson_spots (id, created_at, updated_at, lesson_id, spot_key, decision_id)
+             VALUES (?1, ?2, ?2, ?3, ?4, ?5)
+             ON CONFLICT (lesson_id, spot_key) DO UPDATE
+             SET deleted_at = NULL, updated_at = excluded.updated_at,
+                 decision_id = excluded.decision_id
+             WHERE lesson_spots.deleted_at IS NOT NULL",
+            params![new_id(), now, lesson_id, spot_key, decision_id],
+        )?;
+        Ok(())
+    }
+}
+
 // ---- attempts -------------------------------------------------------------------------
 
 /// A finished quiz.

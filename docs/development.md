@@ -15,6 +15,7 @@ See [spec §4](spec.md#4-workspace). In short:
 | `tools/arch-check` | Dependency-direction and license checks over `cargo metadata`. |
 | `tools/content-check` | Runs the content checks over `content/`. |
 | `tools/library-build` | Offline library build: preflop solver (M3), postflop batch (M4). The only crate allowed to link `postflop-solver` (pinned git rev, no default features). |
+| `tools/lesson-spots` | Offline: looks up the lessons' solver spots (D33) in a library folder and prints each one's frequencies and EVs, or why it does not resolve. |
 | `tools/profile-stats` | Offline: HUD stats of the bot profiles over the library and auto-tuning of `content/bots/*.toml` toward `targets.toml` (#31). Core + solver only. |
 | `library/` | Built library files in the static layout of spec §7.6 (`v1/<config key>/…`). In git: the preflop charts (embedded by `taful-app`) and `flops.txt`. The postflop files are too big for git and live in the app's library folder. |
 | `content/` | Bot profiles (`bots/*.toml`), themes, `catalog.toml` (lesson levels and themes, D23), lessons (`lessons/<locale>/*.md`), quizzes (`quizzes/*.toml`) and their render snapshots (`.snapshots/`), guided hands (`guided/*.toml`, D26), level tests (`tests/<level>.toml`, D24). Embedded into `taful-app` by its `build.rs`. |
@@ -196,6 +197,36 @@ A fenced block whose info string is `cards` or `seats` is drawn as a picture ins
 - `seats`: a table seen from above, `key: value` lines: `players` (2–9, default 6), `you` (drawn at the bottom, else the button is), `mark` (highlighted), `out` (faded), `order` (numbered 1, 2, 3…) and `blinds: yes` (the blinds' chips).
 
 Only captions are translated: `content-check` fails when a picture does not parse or when locales draw different cards or seats.
+
+## Solver spots in lessons (D33)
+
+A fenced block whose info string is `spot` puts one decision of the postflop library in the text (`crates/taful-content/src/spot.rs`, which documents every key):
+
+````text
+```spot
+config: btn-bb-srp
+flop: Kd 7c 2h
+turn: 4s
+line: BB:x,BTN:b180,BB:c / BB:x
+hero: BTN As Kc
+opponent: nit
+note: Shown after the answer. Everything from here to the end of the block.
+```
+````
+
+- **`config`** is one of the library's five configurations: `btn-bb-srp`, `co-bb-srp`, `sb-bb-srp` (single-raised), `btn-sb-3bp`, `co-btn-3bp` (3-bet pots). **`line`** is the postflop action before the decision, streets separated by `/`, amounts in chips as elsewhere (100 = 1 bb; a bet or raise is the street's total, `a` is all-in); empty or left out, the decision is the first one on the flop. **`hero`** is who acts next, with their hand. **`opponent`** (optional) is a bot profile. The **`note`** comes last, is the only translated part, is plain text (no bold, links or code; glossary terms are linked on their own) and takes calculation placeholders; never type solver frequencies in it.
+- **In the app:** `Trainers::lesson_spot` walks the library to the decision (a river is solved, in the background) and returns an ordinary postflop question, graded and explained like at the table. `App::answer_lesson_spot` stores the first answer ever given to a spot of a lesson as a spot-mode decision (table `lesson_spots`); redoing it is only graded. Editing anything but the note makes it a new spot. It never decides whether the lesson is done; without the library, the flop or the profile, a line says so in its place.
+- **`content-check`** plays the hand on the rules engine (configuration, profile, cards, turns, legal sizes) and needs no library.
+- **`lesson-spots`** checks what only the library knows. Run it on every spot you write, in release mode (a debug build solves rivers coarsely):
+
+  ```sh
+  cargo run --release -p taful-lesson-spots -- <library folder> [content folder] [--only <lesson id,…>]
+  # the full library, on the author's PC:
+  cargo run --release -p taful-lesson-spots -- D:\taful-library-out-v6
+  ```
+
+  The library folder is the one with `manifest.json`. For each spot it prints every action with the hand's and the range's frequencies, its EV and its grade (against a profile, also the reference EV), or `DOES NOT RESOLVE` and why: a flop not solved, a size outside the tree (with the sizes it has), a line too rare for the library, a hand that never gets there. It exits non-zero if any spot does not resolve. CI does not run it over the lessons: the full library is not there.
+- **Drafts:** `TAFUL_LESSON_FILE=<path.md>` with `TAFUL_SCREEN=lesson` shows a lesson file that is not in the catalog (screenshots, writing); answers given there are not stored. `TAFUL_LIBRARY_DIR=crates/taful-app/tests/fixtures/postflop-profiles` has `btn-sb-3bp` on two flops.
 
 ## Level question (D25)
 

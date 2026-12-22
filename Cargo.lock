@@ -5916,6 +5916,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "taful-lesson-spots"
+version = "0.1.0"
+dependencies = [
+ "taful-app",
+ "taful-content",
+]
+
+[[package]]
 name = "taful-library-build"
 version = "0.1.0"
 dependencies = [
