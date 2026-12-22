@@ -1,0 +1,18 @@
+# Level test of Pró (D24): optional in every study mode. It is the last
+# level, so passing opens nothing; it never marks lessons done (D25).
+# Each attempt draws `draw` questions spread over the level's lessons (one
+# per lesson, in a random order, before a second from any). Format:
+# crates/taful-content/src/level_test.rs.
+
+level = "pro"
+version = 1
+pass = 0.8
+draw = 10
+pool = [
+    "mixed-frequencies-quiz/who", "mixed-frequencies-quiz/bluff-ev", "mixed-frequencies-quiz/cost", "mixed-frequencies-quiz/read",
+    "node-locking-quiz/what", "node-locking-quiz/screen", "node-locking-quiz/swap", "node-locking-quiz/margin", "node-locking-quiz/limit",
+    "population-tendencies-quiz/river", "population-tendencies-quiz/call-ev", "population-tendencies-quiz/sample", "population-tendencies-quiz/priority", "population-tendencies-quiz/adjust",
+    "exploiting-profiles-quiz/nit-bet", "exploiting-profiles-quiz/maniac", "exploiting-profiles-quiz/station-value", "exploiting-profiles-quiz/tag", "exploiting-profiles-quiz/label",
+    "finding-leaks-quiz/total", "finding-leaks-quiz/order", "finding-leaks-quiz/ungraded", "finding-leaks-quiz/on-purpose", "finding-leaks-quiz/import-size",
+    "study-routine-quiz/first", "study-routine-quiz/minutes", "study-routine-quiz/theme", "study-routine-quiz/measure", "study-routine-quiz/bad-session",
+]

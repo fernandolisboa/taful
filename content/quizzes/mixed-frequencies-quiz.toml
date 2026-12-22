@@ -1,0 +1,48 @@
+id = "mixed-frequencies-quiz"
+version = 1
+lesson = "mixed-frequencies"
+pass = 0.75
+
+[[questions]]
+id = "who"
+kind = "choice"
+prompt = { en-US = "Why are two actions worth the same for a hand the solver mixes?", pt-BR = "Por que duas ações valem o mesmo para uma mão que o solver mistura?" }
+choices = [
+    { en-US = "Because the hand is weak", pt-BR = "Porque a mão é fraca" },
+    { en-US = "Because the board is dry", pt-BR = "Porque a mesa é seca" },
+    { en-US = "Because of how often the opponent folds, calls and bluffs", pt-BR = "Por causa de quanto o adversário folda, paga e blefa" },
+]
+answer = 2
+explanation = { en-US = "The opponent's frequencies create the indifference. When they change, it disappears.", pt-BR = "As frequências do adversário criam a indiferença. Quando elas mudam, ela some." }
+
+[[questions]]
+id = "bluff-ev"
+kind = "numeric"
+prompt = { en-US = "On the river you bet 10 bb into a 10 bb pot with a hand that never wins when called. The opponent folds 60%. How much does the bluff earn compared with giving up (in bb)?", pt-BR = "No river, você aposta 10 bb num pote de 10 bb com uma mão que nunca ganha se for paga. O adversário folda 60%. Quanto o blefe rende em relação a desistir (em bb)?" }
+answer = "{{ calc: bluff_ev(folds=0.6, pot=10, bet=10) | bb(1) }}"
+tolerance = 0.2
+explanation = { en-US = "0.6 × 10 − 0.4 × 10. Above the break-even point, the bluff stops being indifferent.", pt-BR = "0,6 × 10 − 0,4 × 10. Acima do ponto de empate, o blefe deixa de ser indiferente." }
+
+[[questions]]
+id = "cost"
+kind = "choice"
+prompt = { en-US = "A hand is a true mix between calling and folding. You always call with it. What does that cost?", pt-BR = "Uma mão é uma mistura de verdade entre call e fold. Você sempre paga com ela. Quanto isso custa?" }
+choices = [
+    { en-US = "Almost nothing, until someone notices and adjusts", pt-BR = "Quase nada, até alguém perceber e se ajustar" },
+    { en-US = "The whole pot, every time", pt-BR = "O pote inteiro, toda vez" },
+    { en-US = "Half of the EV of the hand", pt-BR = "Metade do EV da mão" },
+]
+answer = 0
+explanation = { en-US = "Both actions are worth almost the same. The frequency protects you from an opponent who adapts.", pt-BR = "As duas ações valem quase o mesmo. A frequência protege você de um adversário que se adapta." }
+
+[[questions]]
+id = "read"
+kind = "choice"
+prompt = { en-US = "You have a mix with a bluff-catcher, and you know this opponent bluffs too much. What do you do?", pt-BR = "Você tem uma mistura com um bluff-catcher e sabe que este adversário blefa demais. O que fazer?" }
+choices = [
+    { en-US = "Keep the solver's frequency", pt-BR = "Manter a frequência do solver" },
+    { en-US = "Always call", pt-BR = "Pagar sempre" },
+    { en-US = "Always fold", pt-BR = "Foldar sempre" },
+]
+answer = 1
+explanation = { en-US = "Extra bluffs make the call win on average. There is no reason left to fold part of the time.", pt-BR = "Os blefes a mais fazem o call ganhar em média. Não sobra motivo para foldar parte das vezes." }

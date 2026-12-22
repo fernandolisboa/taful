@@ -1,0 +1,60 @@
+id = "node-locking-quiz"
+version = 1
+lesson = "node-locking"
+pass = 0.75
+
+[[questions]]
+id = "what"
+kind = "choice"
+prompt = { en-US = "What does node locking do?", pt-BR = "O que o node locking faz?" }
+choices = [
+    { en-US = "It fixes the opponent's play at a point and recalculates yours", pt-BR = "Fixa a jogada do adversário num ponto e recalcula a sua" },
+    { en-US = "It blocks the opponent's best hands", pt-BR = "Bloqueia as melhores mãos do adversário" },
+    { en-US = "It makes the solver run faster", pt-BR = "Faz o solver rodar mais rápido" },
+]
+answer = 0
+explanation = { en-US = "The lock is on the opponent's strategy. The result is your best play against that mistake.", pt-BR = "A trava é na estratégia do adversário. O resultado é a sua melhor jogada contra aquele erro." }
+
+[[questions]]
+id = "screen"
+kind = "choice"
+prompt = { en-US = "In a turn spot against a Taful bot, what are the frequencies and the EVs on screen?", pt-BR = "Num spot de turn contra um bot do Taful, o que são as frequências e os EVs da tela?" }
+choices = [
+    { en-US = "Both are against the reference", pt-BR = "Os dois são contra a referência" },
+    { en-US = "Both are the bot's", pt-BR = "Os dois são do bot" },
+    { en-US = "The frequencies are the reference's; the EVs are against the bot", pt-BR = "As frequências são da referência; os EVs são contra o bot" },
+]
+answer = 2
+explanation = { en-US = "When the two disagree, that gap is the exploit.", pt-BR = "Quando os dois discordam, essa distância é o exploit." }
+
+[[questions]]
+id = "swap"
+kind = "choice"
+prompt = { en-US = "A turn bluff wins a lot against the nit. What happens with the same bluff against the calling station?", pt-BR = "Um blefe no turn ganha muito contra o nit. O que acontece com o mesmo blefe contra a calling station?" }
+choices = [
+    { en-US = "It wins the same", pt-BR = "Ganha o mesmo" },
+    { en-US = "It loses: they call with almost any pair", pt-BR = "Perde: ela paga com quase qualquer par" },
+    { en-US = "It wins more: they are a weak player", pt-BR = "Ganha mais: ela joga mal" },
+]
+answer = 1
+explanation = { en-US = "The answer depends on the mistake. One folds too much, the other calls too much.", pt-BR = "A resposta depende do erro. Um folda demais, a outra paga demais." }
+
+[[questions]]
+id = "margin"
+kind = "numeric"
+prompt = { en-US = "You bluff 15 bb into a 10 bb pot. How often must the opponent fold for it to break even, with no equity (in %)?", pt-BR = "Você blefa 15 bb num pote de 10 bb. Com que frequência o adversário precisa foldar para empatar, sem equity (em %)?" }
+answer = "{{ calc: alpha(pot=10, bet=15) | pct(0) }}"
+tolerance = 1.5
+explanation = { en-US = "Alpha = 15 / 25. If your read is only a little above that, there is no margin for being wrong.", pt-BR = "Alpha = 15 / 25. Se a sua leitura fica só um pouco acima disso, não há margem para errar." }
+
+[[questions]]
+id = "limit"
+kind = "choice"
+prompt = { en-US = "Against real people, how far do you follow the best response?", pt-BR = "Contra pessoas de verdade, até onde seguir a melhor resposta?" }
+choices = [
+    { en-US = "All the way: it is the most profitable", pt-BR = "Até o fim: é a mais lucrativa" },
+    { en-US = "In its direction, as far as the evidence goes", pt-BR = "Na direção dela, até onde vão as evidências" },
+    { en-US = "Never: only the equilibrium is right", pt-BR = "Nunca: só o equilíbrio está certo" },
+]
+answer = 1
+explanation = { en-US = "The best response is extreme and trusts the model fully. The read can be wrong and the opponent can change.", pt-BR = "A melhor resposta é extrema e confia no modelo por completo. A leitura pode estar errada e o adversário pode mudar." }

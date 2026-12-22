@@ -929,3 +929,12 @@ The author: "quero o mais completo". Theory does not depend on the table; holdin
 - New calculation functions: `icm`, `icm_call`, `bubble_factor` (each an error above 16 players with chips), `push_folds`, `push_ev`, `swing`, `loss_chance`, `downswing_chance`, `downswing_hands`, `miss_all`.
 - `equity_vs_range` takes an empty board: it simulates 100,000 deals with a fixed seed (within about 0.2 point, the same on every machine), since an exact preflop count is too slow to open a lesson with.
 - Win rate, deviation and share of paid tournaments in the variance lesson are stated as example inputs, not as statistics.
+
+### As built (2026-12-22, #130: Pró opens with exploits and study)
+- Lessons, in syllabus order: `mixed-frequencies`, `node-locking`, `population-tendencies`, `exploiting-profiles` (theme "reading"), `finding-leaks`, `study-routine` (theme "mind"). No level is "em breve" any more.
+- Node locking is taught through the bot profiles, which are strategies locked at every decision with hero's best response computed: the same hand is played against the nit and against the station. The app still has no node-locking tool, and the lesson says so.
+- The profiles lesson plays one board (K-8-3-5-9) against all four, so only the opponent changes between spots.
+- Population tendencies are written as experience, never as statistics; every number in that lesson is a computed example.
+- On the river, the frequencies shown against a profile come from an equilibrium re-solved with the range the bot brought there, so they differ from the reference's at the same node. The notes say so where the reader can notice it.
+- The bots scale the reference's fold share and look little at the bet size, so against the station and the maniac the best response can prefer an all-in of many times the pot. The node-locking lesson warns not to copy the size.
+- New calculation function: `bluff_ev`. The test of the last level has its own intro (`level-test-intro-last`): passing it opens nothing.

@@ -98,4 +98,12 @@ lessons = [
     # Study and mind.
     { id = "reading-the-solver", level = "avancado", theme = "mind", practice = "postflop" },
     { id = "variance-downswings", level = "avancado", theme = "mind" },
+
+    # ---- Pró: wants the top level; exploits and study first (D33) ----
+    { id = "mixed-frequencies", level = "pro", theme = "reading", practice = "postflop" },
+    { id = "node-locking", level = "pro", theme = "reading", practice = "postflop" },
+    { id = "population-tendencies", level = "pro", theme = "reading" },
+    { id = "exploiting-profiles", level = "pro", theme = "reading" },
+    { id = "finding-leaks", level = "pro", theme = "mind" },
+    { id = "study-routine", level = "pro", theme = "mind" },
 ]

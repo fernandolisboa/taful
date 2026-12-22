@@ -1222,11 +1222,7 @@ mod tests {
             group(&list, "iniciante").opens_with.as_deref(),
             Some("fundamentos")
         );
-        let soon = list.groups.last().unwrap();
-        assert!(
-            soon.is_soon() && soon.opens_with.is_none(),
-            "nothing to open"
-        );
+        assert_eq!(group(&list, "pro").opens_with.as_deref(), Some("avancado"));
         let first = list.lessons().next().unwrap().clone();
         assert!(list.is_next(&first.id));
         assert_eq!(list.next_test, None);
@@ -1366,8 +1362,8 @@ mod tests {
         );
         assert!(app.submit_level_test(&t, &[], 1).is_err());
         assert!(
-            app.level_test("pro", Locale::EnUs).is_err(),
-            "no lessons yet"
+            app.level_test("nowhere", Locale::EnUs).is_err(),
+            "no such level"
         );
     }
 
@@ -1380,6 +1376,7 @@ mod tests {
             ("iniciante", 12),
             ("intermediario", 12),
             ("avancado", 10),
+            ("pro", 10),
         ] {
             let lessons = lessons_of(&app, level);
             for _ in 0..5 {
@@ -1647,7 +1644,7 @@ mod tests {
         );
         let count = |id: &str| choices.iter().find(|c| c.id == id).unwrap().lessons;
         assert_eq!(count("fundamentos"), lessons_of(&app, "fundamentos").len());
-        assert_eq!(count("pro"), 0, "em breve");
+        assert_eq!(count("pro"), lessons_of(&app, "pro").len());
         app.set_start_level("iniciante").unwrap();
         assert!(!app.level_question_due().unwrap());
     }
@@ -1911,14 +1908,10 @@ mod tests {
         for l in journey.lessons() {
             assert_eq!(state(&themes, &l.id), Some(l.state), "{}", l.id);
         }
-        // Every level shows, the ones without lessons as "em breve".
+        // Every level shows, and none is "em breve" now that Pró is open.
         assert_eq!(journey.groups.len(), app.library.catalog.levels.len());
-        assert!(!journey.groups[0].is_soon());
+        assert!(journey.groups.iter().all(|g| !g.is_soon()));
         assert_eq!(journey.groups[0].title_key(), "level-primeiros-passos");
-        assert!(
-            journey.groups.last().unwrap().is_soon(),
-            "pró has no lessons yet"
-        );
         assert!(themes.groups.iter().all(|g| g.kind == GroupKind::Theme));
         // Within a theme, Jornada order.
         let order = app.library.catalog.order();

@@ -503,6 +503,22 @@ pub const FUNCTIONS: &[Function] = &[
         |a| num(calc::alpha(a.positive("pot")?, a.positive("bet")?)),
     ),
     f(
+        "bluff_ev",
+        &[("folds", Num), ("pot", Num), ("bet", Num)],
+        "EV of bluffing `bet` into `pot` with no equity when called, compared with giving up; the opponent folds a share `folds` (0–1).",
+        |a| {
+            let folds = a.num("folds");
+            if !(0.0..=1.0).contains(&folds) {
+                return err("`folds` must be in 0..1");
+            }
+            num(calc::bluff_ev(
+                folds,
+                a.positive("pot")?,
+                a.positive("bet")?,
+            ))
+        },
+    ),
+    f(
         "spr",
         &[("stack", Num), ("pot", Num)],
         "Stack-to-pot ratio.",
@@ -1030,6 +1046,11 @@ mod tests {
     fn functions() {
         assert_eq!(r("calc: mdf(pot=100, bet=50) | pct(0)").unwrap(), "67%");
         assert_eq!(r("calc: alpha(pot=100, bet=100) | pct(0)").unwrap(), "50%");
+        assert_eq!(
+            r("calc: bluff_ev(folds=0.4, pot=10, bet=5) | bb(1)").unwrap(),
+            "1.0 bb"
+        );
+        assert!(r("calc: bluff_ev(folds=40, pot=10, bet=5) | bb(1)").is_err());
         assert_eq!(r("calc: spr(stack=400, pot=100) | ratio").unwrap(), "4.0:1");
         assert_eq!(
             r("calc: geometric_bet(pot=10, stack=40, streets=2) | pct(0)").unwrap(),

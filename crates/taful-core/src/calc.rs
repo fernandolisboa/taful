@@ -35,6 +35,13 @@ pub fn alpha(pot: f64, bet: f64) -> f64 {
     bet / (pot + bet)
 }
 
+/// EV of a bluff of `bet` into `pot` with no equity when called, compared with
+/// giving up: the pot when the opponent folds (`folds`), minus the bet when
+/// they do not. Zero at `folds = alpha(pot, bet)`.
+pub fn bluff_ev(folds: f64, pot: f64, bet: f64) -> f64 {
+    folds * pot - (1.0 - folds) * bet
+}
+
 /// Stack-to-pot ratio.
 pub fn spr(stack: f64, pot: f64) -> f64 {
     stack / pot
@@ -825,6 +832,9 @@ mod tests {
         assert!((pot_odds(100.0, 100.0) - 1.0 / 3.0).abs() < 1e-12);
         assert!((mdf(100.0, 50.0) - 2.0 / 3.0).abs() < 1e-12);
         assert!((alpha(100.0, 100.0) - 0.5).abs() < 1e-12);
+        assert!(bluff_ev(alpha(10.0, 5.0), 10.0, 5.0).abs() < 1e-12);
+        assert!((bluff_ev(0.4, 10.0, 5.0) - 1.0).abs() < 1e-12);
+        assert!((bluff_ev(0.0, 10.0, 5.0) + 5.0).abs() < 1e-12);
         assert_eq!(spr(400.0, 100.0), 4.0);
         // 10 in the pot, 40 behind: a pot bet makes 30, then 30 behind is a
         // pot bet again. On one street it is the whole stack.

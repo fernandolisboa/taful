@@ -778,13 +778,19 @@ impl Shell {
                 let (questions, pass) =
                     test.map_or((0, 0.0), |t| (t.draw.min(t.pool.len()), t.pass));
                 let need = (pass * questions as f64 - 1e-9).ceil() as usize;
+                let last = self.app.library().catalog.levels.last() == Some(&level);
+                let intro = if last {
+                    "level-test-intro-last"
+                } else {
+                    "level-test-intro"
+                };
                 c = c
                     .child(
                         div()
                             .text_size(px(t.text_size.md))
                             .line_height(px(t.text_size.md * 1.5))
                             .child(ui.i18n.tr_args(
-                                "level-test-intro",
+                                intro,
                                 &[("questions", questions.into()), ("need", need.into())],
                             )),
                     )
