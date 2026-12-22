@@ -13,4 +13,9 @@ pool = [
     "overbets-quiz/alpha", "overbets-quiz/when", "overbets-quiz/nuts", "overbets-quiz/defend", "overbets-quiz/station",
     "blockers-quiz/ak-count", "blockers-quiz/bluff-pick", "blockers-quiz/catch-pick", "blockers-quiz/street",
     "planning-three-streets-quiz/growth", "planning-three-streets-quiz/value-count", "planning-three-streets-quiz/bluff-turns", "planning-three-streets-quiz/give-up",
+    "three-bet-pots-quiz/spr", "three-bet-pots-quiz/high-flop", "three-bet-pots-quiz/low-turn", "three-bet-pots-quiz/small-pair", "three-bet-pots-quiz/caller-defend",
+    "delayed-cbet-probe-quiz/name", "delayed-cbet-probe-quiz/second-check", "delayed-cbet-probe-quiz/probe-card", "delayed-cbet-probe-quiz/wait",
+    "protecting-checks-quiz/why", "protecting-checks-quiz/defend", "protecting-checks-quiz/which", "protecting-checks-quiz/passive",
+    "geometric-sizing-quiz/two-streets", "geometric-sizing-quiz/skipped", "geometric-sizing-quiz/why-equal", "geometric-sizing-quiz/which-hand",
+    "reading-the-solver-quiz/order", "reading-the-solver-quiz/mix", "reading-the-solver-quiz/rake", "reading-the-solver-quiz/ev-compare",
 ]

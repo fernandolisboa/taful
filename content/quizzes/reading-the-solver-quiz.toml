@@ -1,0 +1,52 @@
+id = "reading-the-solver-quiz"
+version = 1
+lesson = "reading-the-solver"
+pass = 0.75
+
+[[questions]]
+id = "order"
+kind = "choice"
+prompt = { en-US = "What do you read first in a solver spot?", pt-BR = "O que ler primeiro num spot do solver?" }
+choices = [
+    { en-US = "The exact frequency of your hand", pt-BR = "A frequência exata da sua mão" },
+    { en-US = "What the whole range does", pt-BR = "O que o range inteiro faz" },
+    { en-US = "The highest EV on screen", pt-BR = "O maior EV da tela" },
+]
+answer = 1
+explanation = { en-US = "The range plan is what you can take to other boards. Your hand is a detail inside it.", pt-BR = "O plano do range é o que dá para levar a outras mesas. A sua mão é um detalhe dentro dele." }
+
+[[questions]]
+id = "mix"
+kind = "choice"
+prompt = { en-US = "The solver bets a hand part of the time and checks it the rest. What does that say?", pt-BR = "O solver aposta uma mão parte do tempo e dá check no resto. O que isso diz?" }
+choices = [
+    { en-US = "The two actions are worth almost the same", pt-BR = "As duas ações valem quase o mesmo" },
+    { en-US = "The solver has not decided yet", pt-BR = "O solver ainda não decidiu" },
+    { en-US = "One of them is a mistake", pt-BR = "Uma delas é erro" },
+]
+answer = 0
+explanation = { en-US = "If one were clearly better, it would use only that one.", pt-BR = "Se uma fosse claramente melhor, ele usaria só essa." }
+
+[[questions]]
+id = "rake"
+kind = "choice"
+prompt = { en-US = "Taful's library has no rake. What changes at a table with rake?", pt-BR = "A biblioteca do Taful não tem rake. O que muda numa mesa com rake?" }
+choices = [
+    { en-US = "Nothing: rake does not change decisions", pt-BR = "Nada: rake não muda decisões" },
+    { en-US = "Close calls become better", pt-BR = "Os calls apertados melhoram" },
+    { en-US = "Close calls become worse", pt-BR = "Os calls apertados pioram" },
+]
+answer = 2
+explanation = { en-US = "The pot you win comes in smaller, so a call that broke even loses a little.", pt-BR = "O pote que você ganha vem menor, então um call que ficava no zero a zero perde um pouco." }
+
+[[questions]]
+id = "ev-compare"
+kind = "choice"
+prompt = { en-US = "Checking shows an EV of 9 bb and betting shows 7 bb. What does that mean?", pt-BR = "O check mostra EV de 9 bb e a aposta mostra 7 bb. O que isso quer dizer?" }
+choices = [
+    { en-US = "Both are good: both are positive", pt-BR = "As duas são boas: as duas são positivas" },
+    { en-US = "Betting gives up 2 bb compared with checking", pt-BR = "Apostar abre mão de 2 bb em relação ao check" },
+    { en-US = "Betting loses 7 bb", pt-BR = "Apostar perde 7 bb" },
+]
+answer = 1
+explanation = { en-US = "EV counts the pot that is already there. What matters is the gap to the best action.", pt-BR = "O EV conta o pote que já está lá. O que importa é a distância até a melhor ação." }

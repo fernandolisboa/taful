@@ -80,4 +80,9 @@ lessons = [
     { id = "overbets", level = "avancado", theme = "postflop" },
     { id = "blockers", level = "avancado", theme = "reading", practice = "postflop" },
     { id = "planning-three-streets", level = "avancado", theme = "postflop" },
+    { id = "three-bet-pots", level = "avancado", theme = "postflop" },
+    { id = "delayed-cbet-probe", level = "avancado", theme = "postflop" },
+    { id = "protecting-checks", level = "avancado", theme = "postflop" },
+    { id = "geometric-sizing", level = "avancado", theme = "postflop" },
+    { id = "reading-the-solver", level = "avancado", theme = "mind", practice = "postflop" },
 ]

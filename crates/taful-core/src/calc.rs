@@ -38,6 +38,14 @@ pub fn spr(stack: f64, pot: f64) -> f64 {
     stack / pot
 }
 
+/// The bet, as a fraction of the pot, that puts `stack` in with the same
+/// fraction on each of `streets` streets, every bet called (geometric
+/// sizing). Each called bet of fraction `f` multiplies the pot by `1 + 2f`,
+/// and the last pot is `pot + 2·stack`.
+pub fn geometric_bet(pot: f64, stack: f64, streets: u32) -> f64 {
+    ((1.0 + 2.0 * stack / pot).powf(1.0 / f64::from(streets)) - 1.0) / 2.0
+}
+
 /// Exact probability of hitting one of `outs` with `cards_to_come` (1 or 2)
 /// cards from `unseen` cards.
 pub fn hit_probability(outs: u32, cards_to_come: u32, unseen: u32) -> f64 {
@@ -602,6 +610,12 @@ mod tests {
         assert!((mdf(100.0, 50.0) - 2.0 / 3.0).abs() < 1e-12);
         assert!((alpha(100.0, 100.0) - 0.5).abs() < 1e-12);
         assert_eq!(spr(400.0, 100.0), 4.0);
+        // 10 in the pot, 40 behind: a pot bet makes 30, then 30 behind is a
+        // pot bet again. On one street it is the whole stack.
+        assert!((geometric_bet(10.0, 40.0, 2) - 1.0).abs() < 1e-12);
+        assert!((geometric_bet(10.0, 40.0, 1) - 4.0).abs() < 1e-12);
+        // Half pot three times from 10: 20, 40, 80, so 35 behind.
+        assert!((geometric_bet(10.0, 35.0, 3) - 0.5).abs() < 1e-12);
         // Flush draw flop → river: 9 outs of 47, two cards.
         assert!((hit_probability(9, 2, 47) - 0.349_676).abs() < 1e-6);
         assert!((hit_probability(9, 1, 46) - 9.0 / 46.0).abs() < 1e-12);

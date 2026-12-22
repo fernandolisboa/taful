@@ -1,0 +1,52 @@
+id = "delayed-cbet-probe-quiz"
+version = 1
+lesson = "delayed-cbet-probe"
+pass = 0.75
+
+[[questions]]
+id = "name"
+kind = "choice"
+prompt = { en-US = "The flop went check, check. The big blind, who called before the flop, bets first on the turn. What is this bet?", pt-BR = "O flop foi check, check. O big blind, que pagou antes do flop, aposta primeiro no turn. Que aposta é essa?" }
+choices = [
+    { en-US = "A probe", pt-BR = "Um probe" },
+    { en-US = "A delayed c-bet", pt-BR = "Um c-bet atrasado" },
+    { en-US = "A second barrel", pt-BR = "Um segundo barril" },
+]
+answer = 0
+explanation = { en-US = "The probe comes from the defender. The delayed c-bet comes from the player who raised before the flop.", pt-BR = "O probe vem de quem defendeu. O c-bet atrasado vem de quem deu raise antes do flop." }
+
+[[questions]]
+id = "second-check"
+kind = "choice"
+prompt = { en-US = "Why does the delayed c-bet work well after the big blind checks the turn too?", pt-BR = "Por que o c-bet atrasado funciona bem depois de o big blind dar check também no turn?" }
+choices = [
+    { en-US = "Because the turn never helps the big blind", pt-BR = "Porque o turn nunca ajuda o big blind" },
+    { en-US = "Because many of their strong hands would have bet the turn", pt-BR = "Porque muitas mãos fortes dele já teriam apostado no turn" },
+    { en-US = "Because the pot is bigger", pt-BR = "Porque o pote é maior" },
+]
+answer = 1
+explanation = { en-US = "The flop check says little; the second one takes strong hands out of the range.", pt-BR = "O check no flop diz pouco; o segundo tira mãos fortes do range." }
+
+[[questions]]
+id = "probe-card"
+kind = "choice"
+prompt = { en-US = "The flop was K-7-3, check, check. On which turn does the big blind like to probe more?", pt-BR = "O flop foi K-7-3, check, check. Em qual turn o big blind gosta mais de dar probe?" }
+choices = [
+    { en-US = "An ace", pt-BR = "Um ás" },
+    { en-US = "A queen", pt-BR = "Uma dama" },
+    { en-US = "A seven", pt-BR = "Um sete" },
+]
+answer = 2
+explanation = { en-US = "The big blind has more sevens than the raiser who checked. The ace and the queen help the raiser more.", pt-BR = "O big blind tem mais setes do que quem deu raise e deu check. O ás e a dama ajudam mais quem deu raise." }
+
+[[questions]]
+id = "wait"
+kind = "choice"
+prompt = { en-US = "You flopped two pair in the big blind and the button checked back. Why not just check the turn and wait?", pt-BR = "Você fez dois pares no flop no big blind e o botão deu check atrás. Por que não dar só check no turn e esperar?" }
+choices = [
+    { en-US = "Checking the turn is not allowed after a check", pt-BR = "Dar check no turn não é permitido depois de um check" },
+    { en-US = "The button can check again, and a street of value is gone", pt-BR = "O botão pode dar check de novo, e uma rodada de valor se perde" },
+    { en-US = "Two pair always loses if you wait", pt-BR = "Dois pares sempre perde se você esperar" },
+]
+answer = 1
+explanation = { en-US = "The button already showed they may not bet. Betting yourself builds the pot.", pt-BR = "O botão já mostrou que pode não apostar. Apostando, é você quem cresce o pote." }

@@ -1,0 +1,48 @@
+id = "protecting-checks-quiz"
+version = 1
+lesson = "protecting-checks"
+pass = 0.75
+
+[[questions]]
+id = "why"
+kind = "choice"
+prompt = { en-US = "What happens if you bet all your strong hands and check the rest?", pt-BR = "O que acontece se você aposta todas as mãos fortes e dá check com o resto?" }
+choices = [
+    { en-US = "The opponent can bet big after your check with little risk", pt-BR = "O adversário pode apostar grande depois do seu check com pouco risco" },
+    { en-US = "Your bets get called more often", pt-BR = "As suas apostas são pagas mais vezes" },
+    { en-US = "Nothing, if you are in position", pt-BR = "Nada, se você está em posição" },
+]
+answer = 0
+explanation = { en-US = "Your check is capped: no hand there can punish the bet.", pt-BR = "O seu check fica limitado: nenhuma mão ali pune a aposta." }
+
+[[questions]]
+id = "defend"
+kind = "numeric"
+prompt = { en-US = "You checked and face a bet of 75% of the pot. What share of the checking range is the minimum defense frequency (in %)?", pt-BR = "Você deu check e enfrenta uma aposta de 75% do pote. Que parte do range de check é a frequência mínima de defesa (em %)?" }
+answer = "{{ calc: mdf(pot=4, bet=3) | pct(0) }}"
+tolerance = 2
+explanation = { en-US = "MDF = pot / (pot + bet) = 4 / 7. Without good hands in the check, there is nothing to defend with.", pt-BR = "MDF = pote / (pote + aposta) = 4 / 7. Sem mãos boas no check, não há com o que defender." }
+
+[[questions]]
+id = "which"
+kind = "choice"
+prompt = { en-US = "Which strong hand loses the least by checking?", pt-BR = "Qual mão forte perde menos dando check?" }
+choices = [
+    { en-US = "A low overpair on 9-8-6 with two suited cards", pt-BR = "Um overpair baixo em 9-8-6 com duas cartas do mesmo naipe" },
+    { en-US = "Two pair on a board full of draws", pt-BR = "Dois pares numa mesa cheia de projetos" },
+    { en-US = "A set of kings on K-7-2 with three suits", pt-BR = "Trinca de reis em K-7-2 com três naipes" },
+]
+answer = 2
+explanation = { en-US = "Almost no card scares it, and it blocks the top pairs that would call.", pt-BR = "Quase nenhuma carta assusta essa mão, e ela bloqueia os top pairs que pagariam." }
+
+[[questions]]
+id = "passive"
+kind = "choice"
+prompt = { en-US = "The opponent almost never bets after you check. What do you do with your strong hands?", pt-BR = "O adversário quase nunca aposta depois do seu check. O que fazer com as mãos fortes?" }
+choices = [
+    { en-US = "Check them more, to trap", pt-BR = "Dar mais check, para armar" },
+    { en-US = "Bet them: nobody is attacking your check", pt-BR = "Apostar: ninguém está atacando o seu check" },
+    { en-US = "Fold them if they raise", pt-BR = "Foldar se ele der raise" },
+]
+answer = 1
+explanation = { en-US = "Protection only pays when the check is attacked. Here the check just loses a street of value.", pt-BR = "A proteção só vale quando o check é atacado. Aqui o check só perde uma rodada de valor." }

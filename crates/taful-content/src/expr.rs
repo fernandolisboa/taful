@@ -448,6 +448,22 @@ pub const FUNCTIONS: &[Function] = &[
         |a| num(calc::spr(a.positive("stack")?, a.positive("pot")?)),
     ),
     f(
+        "geometric_bet",
+        &[("pot", Num), ("stack", Num), ("streets", Num)],
+        "Bet, as a fraction of the pot, that gets `stack` in over `streets` (1 to 3) called bets of the same fraction.",
+        |a| {
+            let n = a.count("streets")?;
+            if !(1..=3).contains(&n) {
+                return err("`streets` must be 1, 2 or 3");
+            }
+            num(calc::geometric_bet(
+                a.positive("pot")?,
+                a.positive("stack")?,
+                n,
+            ))
+        },
+    ),
+    f(
         "call_ev",
         &[("equity", Num), ("pot", Num), ("bet", Num)],
         "EV of calling `bet` into `pot` (pot before the bet) with `equity` (0–1), no future betting.",
@@ -694,6 +710,10 @@ mod tests {
         assert_eq!(r("calc: mdf(pot=100, bet=50) | pct(0)").unwrap(), "67%");
         assert_eq!(r("calc: alpha(pot=100, bet=100) | pct(0)").unwrap(), "50%");
         assert_eq!(r("calc: spr(stack=400, pot=100) | ratio").unwrap(), "4.0:1");
+        assert_eq!(
+            r("calc: geometric_bet(pot=10, stack=40, streets=2) | pct(0)").unwrap(),
+            "100%"
+        );
         assert_eq!(r("calc: combos(range=\"AKs\") | int").unwrap(), "4");
         assert_eq!(r("calc: combos(range=\"AKo\") | int").unwrap(), "12");
         assert_eq!(r("calc: combos(range=\"QQ\") | int").unwrap(), "6");
@@ -748,6 +768,8 @@ mod tests {
             "calc pot_odds(pot=100, bet=50)",
             "loop: x()",
             "calc: hit_probability(outs=9, cards=3)",
+            "calc: geometric_bet(pot=10, stack=40, streets=0)",
+            "calc: geometric_bet(pot=10, stack=40, streets=4)",
             "calc: outs(hero=\"AhAh\", villain=\"KsKc\", board=\"Kh7h2d\")",
             "calc: cards(c=\"Zz\")",
             "spot: srp.freq(\"BTN\", \"bet33\")",
