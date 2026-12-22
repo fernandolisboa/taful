@@ -40,7 +40,7 @@ id = "passive"
 kind = "choice"
 prompt = { en-US = "The opponent almost never bets after you check. What do you do with your strong hands?", pt-BR = "O adversário quase nunca aposta depois do seu check. O que fazer com as mãos fortes?" }
 choices = [
-    { en-US = "Check them more, to trap", pt-BR = "Dar mais check, para armar" },
+    { en-US = "Check them more, to trap", pt-BR = "Dar mais check, como armadilha" },
     { en-US = "Bet them: nobody is attacking your check", pt-BR = "Apostar: ninguém está atacando o seu check" },
     { en-US = "Fold them if they raise", pt-BR = "Foldar se ele der raise" },
 ]

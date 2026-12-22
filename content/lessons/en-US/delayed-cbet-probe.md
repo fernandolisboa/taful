@@ -33,15 +33,37 @@ After two checks, the defender's range has lost most of its strong hands: many o
 - **bluffs that picked something up:** high cards that found a draw on the turn;
 - **protection:** the opponent's two overcards still have six outs against your pair.
 
-Hands with weak [showdown value](term:showdown-value), called only by better, stay in the check.
+Hands with weak [showdown value](term:showdown-value), called only by better, stay in the check. And checking is still the most common play on many turns: the delayed c-bet picks its hands, it is not automatic.
+
+You are the button with a pair of eights on K-7-5. The big blind checked and you checked back. The turn is a two, and they check again.
+
+```spot
+config: btn-bb-srp
+flop: Kc 7d 5d
+turn: 2s
+line: BB:x,BTN:x / BB:x
+hero: BTN 8h 8c
+note: A pair that did not want three streets on the flop now wants one. Hands like QJ and T9 fold, and each of them had six cards to pass the eights. Pairs of sevens still call, and some pairs of fives too. Queens check in this same situation: few cards can pass them, so they do not need protection.
+```
 
 ## The probe
 
-A player who checks back the flop is left with fewer very strong hands. If the turn helps the defender, betting is better than checking and waiting: the opponent can just check again and see the river for free.
+A player who checks back the flop is left with a more [capped](term:capped) range, with fewer very strong hands. If the turn helps the defender, betting is better than checking and waiting: the opponent can just check again and see the river for free.
 
 - **Good turns to probe:** low and medium cards, and ones that pair the second or third card of the flop. The defender has more of them.
 - **Bad turns:** an ace or a king, on most flops. The raiser has more of those cards.
 - **Hands:** two pair and sets that were waiting for a bet that never came, top pair, and draws that gain a lot from a fold.
+
+The same flop, from the other side. You are the big blind, the button checked back, and the turn is a seven.
+
+```spot
+config: btn-bb-srp
+flop: Kc 7d 5d
+turn: 7s
+line: BB:x,BTN:x /
+hero: BB 8h 7h
+note: The big blind has far more sevens than the button, who usually bets theirs on the flop. You made trips, and the button is left with weak kings and medium pairs that still call a pot-size bet. A check risks a free river, because the button also checks a large part of their range. With an ace instead of the seven, almost the whole big blind range would check.
+```
 
 ## What if you check?
 

@@ -25,7 +25,7 @@ A saída não é pagar com lixo. É ter chegado ao check com mãos boas.
 
 Nem toda mão forte serve. As melhores para guardar são as que perdem pouco por esperar:
 
-- **As que têm pouco a temer.** Poucas cartas do turn viram a mão contra você. Um par alto numa mesa que cobra pouco pode esperar. Um overpair baixo numa mesa cheia de projetos, bem menos.
+- **As que têm pouco a temer.** Poucas cartas do turn viram a mão contra você. Um par de ases numa mesa seca às vezes pode esperar: nenhuma carta alta passa na frente dele. Um overpair baixo numa mesa cheia de projetos, bem menos.
 - **As que bloqueiam os calls.** Com trinca da maior carta, sobram poucos top pairs para pagar. Deixe o adversário blefar ou acertar alguma coisa.
 - **As que aguentam uma aposta depois.** O check só protege se a mão continua quando ele aposta: paga ou dá [check-raise](term:check-raise).
 
@@ -39,7 +39,7 @@ flop: Qc 7d 2h
 turn: 4s
 line: SB:b500,BTN:c /
 hero: SB Qs Qh
-note: A mão mais forte da mesa, e apostar grande é erro. Com três damas ocupadas, sobra quase nenhum top pair para pagar uma aposta grande. E quase nenhuma carta do river ameaça a trinca. O check deixa o botão blefar ou apostar um par, e protege todas as mãos fracas que dão check junto. KK nesta mesma mesa faz o contrário: aposta grande, porque as damas do botão pagam.
+note: A mão mais forte da mesa, e apostar grande é erro. A aposta pequena vale quase o mesmo que o check, porque pares menores ainda pagam. Com três damas ocupadas, sobra quase nenhum top pair para pagar uma aposta grande. E quase nenhuma carta do river ameaça a trinca. O check deixa o botão blefar ou apostar um par, e protege todas as mãos fracas que dão check junto. KK nesta mesma mesa faz o contrário: aposta grande, porque as damas do botão pagam.
 ```
 
 ## Depois do check, faça a sua parte
@@ -60,7 +60,7 @@ note: O call mantém os blefes do botão vivos, e eles podem apostar de novo no 
 ## Fora de posição e em posição
 
 - **Fora de [posição](term:position)** o check é atacado na hora. É onde mais precisa de proteção, e o seu range de check é maior.
-- **Em posição**, dar check encerra a rodada. O ataque vem no turn, com o probe. Algumas mãos boas no check atrás fazem esse probe custar caro.
+- **Em posição**, dar check no flop encerra a rodada. O ataque vem no turn, com o probe. Algumas mãos boas no check atrás fazem esse probe custar caro.
 
 ## Quando não precisa
 

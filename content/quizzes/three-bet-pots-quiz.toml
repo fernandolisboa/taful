@@ -45,7 +45,7 @@ choices = [
     { en-US = "A set often loses in 3-bet pots", pt-BR = "A trinca costuma perder em potes de 3-bet" },
 ]
 answer = 0
-explanation = { en-US = "The chance to hit is the same. The price is higher and the stack left behind is smaller for the pot.", pt-BR = "A chance de acertar é a mesma. O preço é maior e o stack que sobra é menor." }
+explanation = { en-US = "The chance to hit is the same. The price is higher and the stack left behind is smaller relative to the pot.", pt-BR = "A chance de acertar é a mesma. O preço é maior e o stack que sobra é menor em relação ao pote." }
 
 [[questions]]
 id = "caller-defend"

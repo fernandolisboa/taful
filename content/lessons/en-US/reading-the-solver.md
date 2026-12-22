@@ -61,7 +61,7 @@ In a spot like this, neither one is a mistake against the reference, and the exa
 
 ## Common reading mistakes
 
-- **Copying one hand without looking at the range.** "The solver bets this pair" may be true only because the rest of the range makes the check work.
+- **Copying one hand without looking at the range.** "The solver bets this pair" may be true only because the rest of the range makes that bet work.
 - **Taking a rare line seriously.** After an action almost nobody takes, the strategy has little calculation behind it. Distrust conclusions drawn from there.
 - **Treating the frequency as a grade.** A rare action can cost almost nothing, and Taful's grade also looks at the EV.
 - **Expecting the opponent to play this way.** The equilibrium is the base. Against a clear mistake, the [exploit](term:exploit) wins more.

@@ -61,7 +61,7 @@ Num spot assim, nenhuma das duas é erro contra a referência, e a frequência e
 
 ## Erros comuns de leitura
 
-- **Copiar uma mão sem ver o range.** "O solver aposta com este par" pode ser verdade só porque o resto do range faz o check funcionar.
+- **Copiar uma mão sem ver o range.** "O solver aposta com este par" pode ser verdade só porque o resto do range faz essa aposta funcionar.
 - **Levar a sério uma linha rara.** Depois de uma ação que quase ninguém faz, a estratégia tem pouco cálculo por trás. Desconfie de conclusões tiradas dali.
 - **Tratar a frequência como nota.** Uma ação rara pode custar quase nada, e o Taful dá a nota olhando também o EV.
 - **Esperar que o adversário jogue assim.** O equilíbrio é a base. Contra um erro claro, o [exploit](term:exploit) ganha mais.

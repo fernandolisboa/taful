@@ -9,7 +9,7 @@ kind = "numeric"
 prompt = { en-US = "The pot has 10 bb, 40 bb are behind, and two streets are left. What is the geometric size (in % of the pot)?", pt-BR = "O pote tem 10 bb, sobram 40 bb atrás e faltam duas rodadas. Qual é o tamanho geométrico (em % do pote)?" }
 answer = "{{ calc: geometric_bet(pot=10, stack=40, streets=2) | pct(0) }}"
 tolerance = 5
-explanation = { en-US = "10 bb now makes a 30 bb pot with 30 bb behind: another pot-size bet.", pt-BR = "10 bb agora fazem um pote de 30 bb com 30 bb atrás: mais uma aposta do tamanho do pote." }
+explanation = { en-US = "10 bb now makes a {{ calc: mul(a=10, b=3) | bb(0) }} pot with {{ calc: add(a=40, b=-10) | bb(0) }} behind: another pot-size bet.", pt-BR = "10 bb agora fazem um pote de {{ calc: mul(a=10, b=3) | bb(0) }} com {{ calc: add(a=40, b=-10) | bb(0) }} atrás: mais uma aposta do tamanho do pote." }
 
 [[questions]]
 id = "skipped"

@@ -25,7 +25,7 @@ The way out is not to call with junk. It is to have reached the check with good 
 
 Not every strong hand will do. The best ones to hold back lose little by waiting:
 
-- **The ones with little to fear.** Few turn cards turn the hand against you. A high pair on a quiet board can wait. A low overpair on a board full of draws, much less.
+- **The ones with little to fear.** Few turn cards turn the hand against you. A pair of aces on a dry board can sometimes wait: no overcard can pass it. A low overpair on a board full of draws, much less.
 - **The ones that block the calls.** With a set of the top card, few top pairs are left to call you. Let the opponent bluff or hit something.
 - **The ones that can take a bet afterwards.** The check only protects if the hand continues when they bet: it calls or it [check-raises](term:check-raise).
 
@@ -39,7 +39,7 @@ flop: Qc 7d 2h
 turn: 4s
 line: SB:b500,BTN:c /
 hero: SB Qs Qh
-note: The strongest hand on the board, and a big bet is a mistake. With three queens taken, almost no top pair is left to call a big bet. And almost no river card threatens the set. The check lets the button bluff or bet a pair, and it protects all the weak hands that check along with it. KK on this same board does the opposite: it bets big, because the button's queens call.
+note: The strongest hand on the board, and a big bet is a mistake. The small bet is worth almost the same as the check, because smaller pairs still call it. With three queens taken, almost no top pair is left to call a big bet. And almost no river card threatens the set. The check lets the button bluff or bet a pair, and it protects all the weak hands that check along with it. KK on this same board does the opposite: it bets big, because the button's queens call.
 ```
 
 ## After the check, do your part
@@ -60,7 +60,7 @@ note: Calling keeps the button's bluffs alive, and they may bet again on the riv
 ## Out of position and in position
 
 - **Out of [position](term:position)** the check is attacked right away. That is where it needs protection most, and where your checking range is bigger.
-- **In position**, a check ends the street. The attack comes on the turn, with the probe. A few good hands in the check back make that probe expensive.
+- **In position**, a flop check ends the street. The attack comes on the turn, with the probe. A few good hands in the check back make that probe expensive.
 
 ## When you do not need it
 

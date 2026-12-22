@@ -33,15 +33,37 @@ Depois de dois checks, o range do defensor perdeu a maior parte das mãos fortes
 - **blefes que ganharam algo:** cartas altas que pegaram um projeto no turn;
 - **proteção:** duas cartas altas do adversário ainda têm seis outs contra o seu par.
 
-As mãos com [valor de showdown](term:showdown-value) fraco, que só são pagas por melhores, continuam no check.
+As mãos com [valor de showdown](term:showdown-value) fraco, que só são pagas por melhores, continuam no check. E o check ainda é a jogada mais comum em muitos turns: o c-bet atrasado escolhe as mãos, não é automático.
+
+Você é o botão com um par de oitos em K-7-5. O big blind deu check, você deu check atrás. O turn é um dois, e ele dá check de novo.
+
+```spot
+config: btn-bb-srp
+flop: Kc 7d 5d
+turn: 2s
+line: BB:x,BTN:x / BB:x
+hero: BTN 8h 8c
+note: Um par que não queria três rodadas no flop agora quer uma. Mãos como QJ e T9 foldam, e cada uma delas tinha seis cartas para passar na frente dos oitos. Pares de sete ainda pagam, e alguns de cinco também. As damas, nesta mesma situação, dão check: poucas cartas passam na frente delas, então não precisam de proteção.
+```
 
 ## O probe
 
-Quem dá check atrás no flop fica com menos mãos muito fortes. Se o turn ajuda quem defendeu, apostar é melhor do que dar check e esperar: o adversário pode simplesmente dar check de novo e ver o river de graça.
+Quem dá check atrás no flop fica com um range mais [limitado](term:capped), com menos mãos muito fortes. Se o turn ajuda quem defendeu, apostar é melhor do que dar check e esperar: o adversário pode simplesmente dar check de novo e ver o river de graça.
 
 - **Turns bons para o probe:** cartas baixas e médias, e as que pareiam a segunda ou a terceira carta do flop. O defensor tem mais delas.
 - **Turns ruins:** ás e rei, na maioria dos flops. Quem deu raise tem mais dessas cartas.
 - **Mãos:** dois pares e trincas que esperavam uma aposta que não veio, top pair, e projetos que ganham muito com um fold.
+
+O mesmo flop, do outro lado. Você é o big blind, o botão deu check atrás, e o turn é um sete.
+
+```spot
+config: btn-bb-srp
+flop: Kc 7d 5d
+turn: 7s
+line: BB:x,BTN:x /
+hero: BB 8h 7h
+note: O big blind tem bem mais setes do que o botão, que costuma apostar os dele no flop. Você fez trinca, e o botão fica com reis fracos e pares médios que ainda pagam uma aposta do tamanho do pote. O check arrisca ver o river de graça, porque ele também dá check com boa parte do range. Com um ás no lugar do sete, quase o range inteiro do big blind daria check.
+```
 
 ## E se você der check?
 
@@ -49,4 +71,4 @@ Dar check no turn com algumas mãos boas continua certo. Se você sempre dá pro
 
 ## Na mesa
 
-Contra quem dá c-bet com quase tudo, um check no flop diz muito: ele desistiu com frequência, e o probe rende mais. Contra quem dá check com mãos fortes para armar, aposte por valor e corte os blefes. Repare no que ele mostra no showdown depois de um flop sem aposta.
+Contra quem dá c-bet com quase tudo, um check no flop diz muito: ele desistiu com frequência, e o probe rende mais. Contra quem guarda mãos fortes no check como armadilha, aposte por valor e corte os blefes. Repare no que ele mostra no showdown depois de um flop sem aposta.
