@@ -25,7 +25,7 @@ Dezesseis jogadores é o máximo que a conta exata do [ICM](term:icm) alcança a
 
 ## Para quem o min-cash importa
 
-- **O stack de 8 bb** vale {{ calc: icm(stacks="100 75 60 50 45 40 40 35 35 30 30 25 25 20 15 8", payouts="27 18 12.5 9 7 5.5 4.3 3.3 2.6 2.2 1.9 1.8 1.7 1.6 1.6", player=16) | pct(1) }} dos prêmios. Quase tudo isso é o min-cash.
+- **O stack de 8 bb** vale {{ calc: icm(stacks="100 75 60 50 45 40 40 35 35 30 30 25 25 20 15 8", payouts="27 18 12.5 9 7 5.5 4.3 3.3 2.6 2.2 1.9 1.8 1.7 1.6 1.6", player=16) | pct(1) }} dos prêmios. O min-cash sozinho equivale a uns três quartos disso, e ainda não está garantido: é o stack com mais chance de ficar sem ele.
 - **O de 40 bb** vale {{ calc: icm(stacks="100 75 60 50 45 40 40 35 35 30 30 25 25 20 15 8", payouts="27 18 12.5 9 7 5.5 4.3 3.3 2.6 2.2 1.9 1.8 1.7 1.6 1.6", player=6) | pct(1) }}. O min-cash é só um quarto disso.
 - **O de 100 bb** vale {{ calc: icm(stacks="100 75 60 50 45 40 40 35 35 30 30 25 25 20 15 8", payouts="27 18 12.5 9 7 5.5 4.3 3.3 2.6 2.2 1.9 1.8 1.7 1.6 1.6", player=1) | pct(1) }}.
 
@@ -38,7 +38,7 @@ O curto joga para receber. Os outros jogam para chegar longe, e a bolha é uma c
 - **20 bb contra 100 bb:** {{ calc: bubble_factor(stacks="100 75 60 50 45 40 40 35 35 30 30 25 25 20 15 8", payouts="27 18 12.5 9 7 5.5 4.3 3.3 2.6 2.2 1.9 1.8 1.7 1.6 1.6", player=14, villain=1) }}. Depois, {{ calc: bubble_factor(stacks="100 75 60 50 45 40 40 35 35 30 30 25 25 20 15", payouts="27 18 12.5 9 7 5.5 4.3 3.3 2.6 2.2 1.9 1.8 1.7 1.6 1.6", player=14, villain=1) }}.
 - **100 bb contra 8 bb:** {{ calc: bubble_factor(stacks="100 75 60 50 45 40 40 35 35 30 30 25 25 20 15 8", payouts="27 18 12.5 9 7 5.5 4.3 3.3 2.6 2.2 1.9 1.8 1.7 1.6 1.6", player=1, villain=16) }}.
 
-Dois recados. O [bubble factor](term:bubble-factor) de quase todos despenca numa única mão: a que estoura a bolha. E o do segundo maior stack cai pouco, porque o que pesa para ele são os prêmios grandes, não o pequeno.
+Dois recados. O [bubble factor](term:bubble-factor) cai numa única mão, a que estoura a bolha, e cai mais para quem tem menos fichas. O do segundo maior stack é o que menos cai e continua alto, porque o que pesa para ele são os prêmios grandes, não o pequeno.
 
 ## O mesmo call, uma mão depois
 
@@ -63,7 +63,7 @@ Você não ficou mais corajoso. O preço mudou.
 **O curto.** Aqui moram os dois erros mais comuns:
 
 - **Pagar por impaciência.** Com 8 bb no big blind, contra o all-in do líder, as fichas pedem {{ calc: pot_odds(pot=3, bet=6) | pct(0) }} e o ICM, {{ calc: icm_call(fold="102 75 60 50 45 40 40 35 35 30 30 25 25 20 15 6", win="93 75 60 50 45 40 40 35 35 30 30 25 25 20 15 15", lose="108 75 60 50 45 40 40 35 35 30 30 25 25 20 15 0", payouts="27 18 12.5 9 7 5.5 4.3 3.3 2.6 2.2 1.9 1.8 1.7 1.6 1.6", player=16) | pct(0) }}.
-- **Foldar tudo.** Se há alguém mais curto, que paga os blinds antes de você, esperar pode ser certo. Se o mais curto é você, esperar só escolhe a hora em que os blinds o eliminam. Empurre uma mão razoável enquanto ainda assusta alguém.
+- **Foldar tudo.** Se há alguém mais curto, que paga os blinds antes de você, esperar pode ser certo. Se o mais curto é você, alguém ainda pode sair antes, mas cada volta dos blinds leva as fichas que fazem os outros foldarem. Empurre uma mão razoável enquanto ainda assusta alguém.
 
 **Contra o curto, o grande paga quase por fichas.** Se o de 8 bb empurra no small blind e o líder está no big blind, o call precisa de {{ calc: pot_odds(pot=3, bet=7) | pct(0) }} em fichas e {{ calc: icm_call(fold="98 75 60 50 45 40 40 35 35 30 30 25 25 20 15 10", win="108 75 60 50 45 40 40 35 35 30 30 25 25 20 15 0", lose="91 75 60 50 45 40 40 35 35 30 30 25 25 20 15 17", payouts="27 18 12.5 9 7 5.5 4.3 3.3 2.6 2.2 1.9 1.8 1.7 1.6 1.6", player=1) | pct(0) }} em ICM.
 

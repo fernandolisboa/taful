@@ -30,7 +30,7 @@ explanation = { en-US = "ICM weighs on any bet that puts your stack at risk, on 
 [[questions]]
 id = "chop"
 kind = "choice"
-prompt = { en-US = "Three left, prizes of 50%, 30% and 20%. You have 8 bb and the leader, with 80, offers a split by chips. What do you answer?", pt-BR = "Restam três, com prêmios de 50%, 30% e 20%. Você tem 8 bb, e o líder, com 80, propõe dividir por fichas. O que você responde?" }
+prompt = { en-US = "Three left, prizes of 50%, 30% and 20%, stacks of 80, 12 and 8 bb. You have 8, and the leader offers a split by chips. What do you answer?", pt-BR = "Restam três, com prêmios de 50%, 30% e 20% e stacks de 80, 12 e 8 bb. Você tem 8, e o líder propõe dividir por fichas. O que você responde?" }
 choices = [
     { en-US = "Accept: it is the fairest way", pt-BR = "Aceita: é a conta mais justa" },
     { en-US = "Ask for the ICM numbers, which give you more", pt-BR = "Pede a conta por ICM, que dá mais a você" },
@@ -42,7 +42,7 @@ explanation = { en-US = "A split by chips favors the biggest stack. Here it woul
 [[questions]]
 id = "seat"
 kind = "choice"
-prompt = { en-US = "The leader sits on your left. How does your plan change?", pt-BR = "O líder está sentado à sua esquerda. Como muda o seu plano?" }
+prompt = { en-US = "Final table: the leader sits on your left. How does your plan change?", pt-BR = "Mesa final: o líder está sentado à sua esquerda. Como muda o seu plano?" }
 choices = [
     { en-US = "Open fewer hands, and prefer those that can stand an all-in", pt-BR = "Abrir menos mãos, e preferir as que aguentam um all-in" },
     { en-US = "Open more hands, because they are afraid of busting", pt-BR = "Abrir mais mãos, porque ele tem medo de sair" },

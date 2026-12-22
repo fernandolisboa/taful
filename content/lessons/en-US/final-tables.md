@@ -28,7 +28,7 @@ The jumps grow. Climbing one place early in the final table is good; being alive
 The stacks, in big blinds: 90, 70, 55, 45, 40, 35, 30, 25 and 5. Some [bubble factors](term:bubble-factor):
 
 - **70 against 90:** {{ calc: bubble_factor(stacks="90 70 55 45 40 35 30 25 5", payouts="30 20 14 10 8 6.5 5 3.7 2.8", player=2, villain=1) }}. Second in chips against the leader, the most expensive one again.
-- **90 against 70:** {{ calc: bubble_factor(stacks="90 70 55 45 40 35 30 25 5", payouts="30 20 14 10 8 6.5 5 3.7 2.8", player=1, villain=2) }}. The leader suffers too: this is the only opponent who can really hurt them.
+- **90 against 70:** {{ calc: bubble_factor(stacks="90 70 55 45 40 35 30 25 5", payouts="30 20 14 10 8 6.5 5 3.7 2.8", player=1, villain=2) }}. The leader suffers too: this is the opponent who can hurt them most.
 - **45 against 90:** {{ calc: bubble_factor(stacks="90 70 55 45 40 35 30 25 5", payouts="30 20 14 10 8 6.5 5 3.7 2.8", player=4, villain=1) }}.
 - **45 against 40:** {{ calc: bubble_factor(stacks="90 70 55 45 40 35 30 25 5", payouts="30 20 14 10 8 6.5 5 3.7 2.8", player=4, villain=5) }}. Even when one narrowly [covers](term:cover) the other, an all-in between medium stacks is expensive for both.
 - **25 against 90:** {{ calc: bubble_factor(stacks="90 70 55 45 40 35 30 25 5", payouts="30 20 14 10 8 6.5 5 3.7 2.8", player=8, villain=1) }}.
@@ -84,8 +84,8 @@ ICM treats everyone as equal. If you play much better than the others and the st
 ## Summary
 
 - Count the stacks before each hand: who covers whom, and who is about to bust.
-- Medium against medium is the clash nobody wants. Medium against leader is the one the leader wants.
-- Play for the last three prizes, not for the next step.
+- Medium against medium is the clash neither of them wants. Medium against leader is the one the leader wants.
+- Play for the last three prizes, not only for the next step. The exception is when someone much smaller is about to bust: then waiting pays.
 
 ## In Taful
 

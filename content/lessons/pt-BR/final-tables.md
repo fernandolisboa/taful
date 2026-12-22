@@ -28,7 +28,7 @@ Os saltos crescem. Subir uma posição no começo da mesa final é bom; estar vi
 Os stacks, em big blinds: 90, 70, 55, 45, 40, 35, 30, 25 e 5. Alguns [bubble factors](term:bubble-factor):
 
 - **70 contra 90:** {{ calc: bubble_factor(stacks="90 70 55 45 40 35 30 25 5", payouts="30 20 14 10 8 6.5 5 3.7 2.8", player=2, villain=1) }}. O segundo colocado contra o líder, de novo o mais caro.
-- **90 contra 70:** {{ calc: bubble_factor(stacks="90 70 55 45 40 35 30 25 5", payouts="30 20 14 10 8 6.5 5 3.7 2.8", player=1, villain=2) }}. O líder também sofre: é o único adversário que o machuca.
+- **90 contra 70:** {{ calc: bubble_factor(stacks="90 70 55 45 40 35 30 25 5", payouts="30 20 14 10 8 6.5 5 3.7 2.8", player=1, villain=2) }}. O líder também sofre: é o adversário que mais o machuca.
 - **45 contra 90:** {{ calc: bubble_factor(stacks="90 70 55 45 40 35 30 25 5", payouts="30 20 14 10 8 6.5 5 3.7 2.8", player=4, villain=1) }}.
 - **45 contra 40:** {{ calc: bubble_factor(stacks="90 70 55 45 40 35 30 25 5", payouts="30 20 14 10 8 6.5 5 3.7 2.8", player=4, villain=5) }}. Mesmo [cobrindo](term:cover) por pouco, um all-in entre stacks médios custa caro para os dois.
 - **25 contra 90:** {{ calc: bubble_factor(stacks="90 70 55 45 40 35 30 25 5", payouts="30 20 14 10 8 6.5 5 3.7 2.8", player=8, villain=1) }}.
@@ -84,8 +84,8 @@ A conta por ICM trata todos como iguais. Se você joga bem melhor que os outros 
 ## Resumo
 
 - Conte os stacks antes de cada mão: quem cobre quem, e quem está para sair.
-- Médio contra médio é o confronto que ninguém quer. Médio contra líder é o que o líder quer.
-- Jogue para os últimos três prêmios, não para o próximo degrau.
+- Médio contra médio é o confronto que nenhum dos dois quer. Médio contra líder é o que o líder quer.
+- Jogue para os últimos três prêmios, não só para o próximo degrau. A exceção é quando alguém bem menor está para sair: aí esperar vale a pena.
 
 ## No Taful
 

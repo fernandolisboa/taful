@@ -25,7 +25,7 @@ Sixteen players is the most the exact [ICM](term:icm) math reaches here. In a to
 
 ## Who cares about the min-cash
 
-- **The 8 bb stack** is worth {{ calc: icm(stacks="100 75 60 50 45 40 40 35 35 30 30 25 25 20 15 8", payouts="27 18 12.5 9 7 5.5 4.3 3.3 2.6 2.2 1.9 1.8 1.7 1.6 1.6", player=16) | pct(1) }} of the prizes. Almost all of that is the min-cash.
+- **The 8 bb stack** is worth {{ calc: icm(stacks="100 75 60 50 45 40 40 35 35 30 30 25 25 20 15 8", payouts="27 18 12.5 9 7 5.5 4.3 3.3 2.6 2.2 1.9 1.8 1.7 1.6 1.6", player=16) | pct(1) }} of the prizes. The min-cash alone is about three quarters of that number, and it is not guaranteed yet: this stack is the most likely to miss it.
 - **The 40 bb stack** is worth {{ calc: icm(stacks="100 75 60 50 45 40 40 35 35 30 30 25 25 20 15 8", payouts="27 18 12.5 9 7 5.5 4.3 3.3 2.6 2.2 1.9 1.8 1.7 1.6 1.6", player=6) | pct(1) }}. The min-cash is only a quarter of it.
 - **The 100 bb stack** is worth {{ calc: icm(stacks="100 75 60 50 45 40 40 35 35 30 30 25 25 20 15 8", payouts="27 18 12.5 9 7 5.5 4.3 3.3 2.6 2.2 1.9 1.8 1.7 1.6 1.6", player=1) | pct(1) }}.
 
@@ -38,7 +38,7 @@ The short stack plays to get paid. The others play to go deep, and the bubble is
 - **20 bb against 100 bb:** {{ calc: bubble_factor(stacks="100 75 60 50 45 40 40 35 35 30 30 25 25 20 15 8", payouts="27 18 12.5 9 7 5.5 4.3 3.3 2.6 2.2 1.9 1.8 1.7 1.6 1.6", player=14, villain=1) }}. Afterwards, {{ calc: bubble_factor(stacks="100 75 60 50 45 40 40 35 35 30 30 25 25 20 15", payouts="27 18 12.5 9 7 5.5 4.3 3.3 2.6 2.2 1.9 1.8 1.7 1.6 1.6", player=14, villain=1) }}.
 - **100 bb against 8 bb:** {{ calc: bubble_factor(stacks="100 75 60 50 45 40 40 35 35 30 30 25 25 20 15 8", payouts="27 18 12.5 9 7 5.5 4.3 3.3 2.6 2.2 1.9 1.8 1.7 1.6 1.6", player=1, villain=16) }}.
 
-Two messages. Almost everyone's [bubble factor](term:bubble-factor) collapses in a single hand: the one that bursts the bubble. And the second-biggest stack's drops little, because what weighs on them is the big prizes, not the small one.
+Two messages. The [bubble factor](term:bubble-factor) drops in a single hand, the one that bursts the bubble, and it drops more for those with fewer chips. The second-biggest stack's drops least and stays high, because what weighs on them is the big prizes, not the small one.
 
 ## The same call, one hand later
 
@@ -63,7 +63,7 @@ You did not get braver. The price changed.
 **The short one.** The two most common mistakes live here:
 
 - **Calling out of impatience.** With 8 bb in the big blind, facing the leader's all-in, chips ask for {{ calc: pot_odds(pot=3, bet=6) | pct(0) }} and ICM for {{ calc: icm_call(fold="102 75 60 50 45 40 40 35 35 30 30 25 25 20 15 6", win="93 75 60 50 45 40 40 35 35 30 30 25 25 20 15 15", lose="108 75 60 50 45 40 40 35 35 30 30 25 25 20 15 0", payouts="27 18 12.5 9 7 5.5 4.3 3.3 2.6 2.2 1.9 1.8 1.7 1.6 1.6", player=16) | pct(0) }}.
-- **Folding everything.** If someone is shorter and pays the blinds before you, waiting can be right. If you are the shortest, waiting only picks the moment when the blinds knock you out. Push a reasonable hand while you still scare someone.
+- **Folding everything.** If someone is shorter and pays the blinds before you, waiting can be right. If you are the shortest, someone else may still bust first, but each round of blinds takes away the chips that make others fold. Push a reasonable hand while you still scare someone.
 
 **Against the short stack, the big one calls almost by chips.** If the 8 bb stack pushes from the small blind into the leader's big blind, the call needs {{ calc: pot_odds(pot=3, bet=7) | pct(0) }} in chips and {{ calc: icm_call(fold="98 75 60 50 45 40 40 35 35 30 30 25 25 20 15 10", win="108 75 60 50 45 40 40 35 35 30 30 25 25 20 15 0", lose="91 75 60 50 45 40 40 35 35 30 30 25 25 20 15 17", payouts="27 18 12.5 9 7 5.5 4.3 3.3 2.6 2.2 1.9 1.8 1.7 1.6 1.6", player=1) | pct(0) }} by ICM.
 

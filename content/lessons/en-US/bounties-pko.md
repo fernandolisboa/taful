@@ -68,7 +68,7 @@ Now the same all-in, but for 40,000 chips. You still cover and call 39,000 more:
 - **with the one of {{ calc: bounty_chips(cash=5, prize=10, stack=10000) | int }}:** {{ calc: bounty_call(pot=3000, bet=39000, bounty=5000) | pct(0) }};
 - **with the one of {{ calc: bounty_chips(cash=10, prize=10, stack=10000) | int }}:** {{ calc: bounty_call(pot=3000, bet=39000, bounty=10000) | pct(0) }}.
 
-The bounty is the same, and it almost vanished from the math. **What matters is the size of the bounty compared with the pot.** A big bounty on a short stack: call with many more hands. An ordinary bounty on a deep stack: play almost as in a normal tournament.
+The bounty is the same, and now it weighs much less. **What matters is the size of the bounty compared with the pot.** A big bounty on a short stack: call with many more hands. An ordinary bounty on a deep stack: play almost as in a normal tournament.
 
 ## The others can do the math too
 
@@ -81,7 +81,7 @@ The bounty is the same, and it almost vanished from the math. **What matters is 
 
 At the final table the two forces pull in opposite directions: [ICM](term:icm) makes the call more expensive, and the bounty makes it cheaper. Go back to the five-player table of the pressure lesson: A has 120,000 chips, C has 60,000 and E has 20,000, with blinds of 2,000/4,000.
 
-Assume a PKO with 450 in prizes, and that each opponent's bounty pays 13.50 in cash: {{ calc: div(a=13.5, b=450) | pct(0) }} of all the prizes. A is in the big blind and the small blind goes all-in.
+Assume it is another PKO, with 450 in prizes, and that each opponent's bounty pays 13.50 in cash: {{ calc: div(a=13.5, b=450) | pct(0) }} of all the prizes. A is in the big blind and the small blind goes all-in.
 
 - **C pushes (15 bb):** A's call needed {{ calc: icm_call(fold="112000 80000 68000 40000 20000", win="180000 80000 0 40000 20000", lose="56000 80000 124000 40000 20000", payouts="40 25 16 11 8", player=1) | pct(0) }} with ICM alone. With the bounty, it needs {{ calc: icm_bounty_call(fold="112000 80000 68000 40000 20000", win="180000 80000 0 40000 20000", lose="56000 80000 124000 40000 20000", payouts="40 25 16 11 8", player=1, bounty=3) | pct(0) }}.
 - **E pushes (5 bb):** it needed {{ calc: icm_call(fold="112000 80000 60000 40000 28000", win="140000 80000 60000 40000 0", lose="96000 80000 60000 40000 44000", payouts="40 25 16 11 8", player=1) | pct(0) }}. With the bounty, {{ calc: icm_bounty_call(fold="112000 80000 60000 40000 28000", win="140000 80000 60000 40000 0", lose="96000 80000 60000 40000 44000", payouts="40 25 16 11 8", player=1, bounty=3) | pct(0) }}.
@@ -90,18 +90,18 @@ Against E, A calls with any hand that wins {{ calc: icm_bounty_call(fold="112000
 
 What if A pushes and C decides? C does not cover A. **There is no bounty for them to win:** the price is still {{ calc: icm_call(fold="128000 80000 52000 40000 20000", win="64000 80000 116000 40000 20000", lose="180000 80000 0 40000 20000", payouts="40 25 16 11 8", player=3) | pct(0) }}. In a PKO, the advantage of covering is even bigger.
 
-This math uses ICM for the prizes only, and leaves out the bounties each player could still win later. As the final table goes on, the bounty on everyone's head grows: look at it before each all-in.
+This math uses ICM for the prizes only, and leaves out the bounties each player could still win later. As the tournament goes on, the bounties left tend to be bigger: look at each player's before an all-in.
 
 ## Mystery bounty
 
-In some tournaments the value of the bounty is drawn when the player is knocked out, usually only from a certain stage on. The math is the same, with the **average** of the envelopes still in play. If the biggest ones are gone, the average dropped, and your calls should shrink with it. Before the bounty stage, knocking someone out pays nothing.
+In some tournaments the value of the bounty is drawn when the player is knocked out, usually only from a certain stage on. The math of the call is the same, with the **average** of the envelopes still in play. You usually get the whole envelope, and nothing goes on your head. If the biggest ones are gone, the average dropped, and your calls should shrink with it. Before the bounty stage, knocking someone out pays nothing.
 
 ## Step by step
 
 1. Do I cover them? If not, forget the bounty.
 2. How much cash do I get, and what is that worth in chips?
 3. Add it to the final pot and divide the call by that total.
-4. Are we near the big prizes? Ask for more equity than the chip math says.
+4. Are we near the big prizes? The starting price of a chip no longer holds. If the call risks most of your stack, ask for more equity. If it risks little, the bounty can weigh even more than the chip math says.
 
 ## In Taful
 

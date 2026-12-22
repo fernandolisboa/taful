@@ -68,7 +68,7 @@ Agora o mesmo all-in, mas com 40.000 fichas. Você ainda cobre e paga mais 39.00
 - **com o de {{ calc: bounty_chips(cash=5, prize=10, stack=10000) | int }}:** {{ calc: bounty_call(pot=3000, bet=39000, bounty=5000) | pct(0) }};
 - **com o de {{ calc: bounty_chips(cash=10, prize=10, stack=10000) | int }}:** {{ calc: bounty_call(pot=3000, bet=39000, bounty=10000) | pct(0) }}.
 
-O bounty é o mesmo e quase sumiu da conta. **O que importa é o tamanho do bounty comparado com o pote.** Bounty grande em stack curto: pague com muito mais mãos. Bounty comum em stack fundo: jogue quase como num torneio normal.
+O bounty é o mesmo e agora pesa bem menos. **O que importa é o tamanho do bounty comparado com o pote.** Bounty grande em stack curto: pague com muito mais mãos. Bounty comum em stack fundo: jogue quase como num torneio normal.
 
 ## Os outros também sabem fazer a conta
 
@@ -81,7 +81,7 @@ O bounty é o mesmo e quase sumiu da conta. **O que importa é o tamanho do boun
 
 Na mesa final, as duas forças puxam para lados opostos: o [ICM](term:icm) encarece o call, e o bounty o barateia. Volte à mesa de cinco da lição de pressão: A tem 120.000 fichas, C tem 60.000 e E tem 20.000, com blinds de 2.000/4.000.
 
-Suponha um PKO com 450 em prêmios, e que o bounty de cada adversário pague 13,50 em dinheiro: {{ calc: div(a=13.5, b=450) | pct(0) }} de todos os prêmios. A está no big blind e o small blind vai all-in.
+Suponha que seja outro PKO, com 450 em prêmios, e que o bounty de cada adversário pague 13,50 em dinheiro: {{ calc: div(a=13.5, b=450) | pct(0) }} de todos os prêmios. A está no big blind e o small blind vai all-in.
 
 - **C empurra (15 bb):** o call de A pedia {{ calc: icm_call(fold="112000 80000 68000 40000 20000", win="180000 80000 0 40000 20000", lose="56000 80000 124000 40000 20000", payouts="40 25 16 11 8", player=1) | pct(0) }} só com ICM. Com o bounty, pede {{ calc: icm_bounty_call(fold="112000 80000 68000 40000 20000", win="180000 80000 0 40000 20000", lose="56000 80000 124000 40000 20000", payouts="40 25 16 11 8", player=1, bounty=3) | pct(0) }}.
 - **E empurra (5 bb):** pedia {{ calc: icm_call(fold="112000 80000 60000 40000 28000", win="140000 80000 60000 40000 0", lose="96000 80000 60000 40000 44000", payouts="40 25 16 11 8", player=1) | pct(0) }}. Com o bounty, {{ calc: icm_bounty_call(fold="112000 80000 60000 40000 28000", win="140000 80000 60000 40000 0", lose="96000 80000 60000 40000 44000", payouts="40 25 16 11 8", player=1, bounty=3) | pct(0) }}.
@@ -90,18 +90,18 @@ Contra E, A paga com qualquer mão que tenha {{ calc: icm_bounty_call(fold="1120
 
 E se for A quem empurra e C quem decide? C não cobre A. **Não há bounty para ele ganhar:** o preço continua em {{ calc: icm_call(fold="128000 80000 52000 40000 20000", win="64000 80000 116000 40000 20000", lose="180000 80000 0 40000 20000", payouts="40 25 16 11 8", player=3) | pct(0) }}. No PKO, a vantagem de quem cobre fica ainda maior.
 
-Esta conta usa o ICM só para os prêmios e ignora os bounties que cada um ainda ganharia depois. Conforme a mesa final avança, o bounty na cabeça de cada um cresce: olhe-o antes de cada all-in.
+Esta conta usa o ICM só para os prêmios e ignora os bounties que cada um ainda ganharia depois. Conforme o torneio avança, os bounties que restam tendem a ser maiores: olhe o de cada um antes de um all-in.
 
 ## Mystery bounty
 
-Em alguns torneios, o valor do bounty é sorteado na hora da eliminação, em geral só depois de certa fase. A conta é a mesma, com a **média** dos envelopes que ainda não saíram. Se os maiores já foram sorteados, a média caiu, e o seu call deve encolher junto. Antes da fase dos bounties, eliminar alguém não paga nada.
+Em alguns torneios, o valor do bounty é sorteado na hora da eliminação, em geral só depois de certa fase. A conta do call é a mesma, com a **média** dos envelopes que ainda não saíram. Em geral você recebe o envelope inteiro, e nada vai para a sua cabeça. Se os maiores já foram sorteados, a média caiu, e o seu call deve encolher junto. Antes da fase dos bounties, eliminar alguém não paga nada.
 
 ## Passo a passo
 
 1. Eu cubro? Se não, esqueça o bounty.
 2. Quanto recebo em dinheiro, e quanto isso vale em fichas?
 3. Some ao pote final e divida o call por esse total.
-4. Estamos perto dos prêmios grandes? Exija mais equity do que a conta em fichas diz.
+4. Estamos perto dos prêmios grandes? O preço inicial da ficha já não vale. Se o call arrisca a maior parte do seu stack, exija mais equity. Se arrisca pouco, o bounty pode pesar até mais do que a conta em fichas diz.
 
 ## No Taful
 

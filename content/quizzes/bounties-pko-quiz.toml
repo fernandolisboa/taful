@@ -41,7 +41,7 @@ choices = [
     { en-US = "The same in both", pt-BR = "Igual nos dois" },
 ]
 answer = 0
-explanation = { en-US = "The bounty weighs by its size compared with the pot. In a big pot it almost disappears.", pt-BR = "O bounty pesa conforme o seu tamanho comparado com o pote. Num pote grande, ele quase some." }
+explanation = { en-US = "The bounty weighs by its size compared with the pot. In a big pot it changes little.", pt-BR = "O bounty pesa conforme o seu tamanho comparado com o pote. Num pote grande, ele muda pouco." }
 
 [[questions]]
 id = "push"

@@ -34,7 +34,7 @@ explanation = { en-US = "8 / 18. Heads-up, ICM asks for the same as the chips.",
 [[questions]]
 id = "adjust"
 kind = "choice"
-prompt = { en-US = "In the final heads-up, your opponent folds most big blinds to your all-ins. What do you do?", pt-BR = "No heads-up final, o adversário folda a maioria dos big blinds contra os seus all-ins. O que você faz?" }
+prompt = { en-US = "Final heads-up, 9 bb effective. In the big blind, your opponent folds about three times out of four to your all-ins. What do you do?", pt-BR = "Heads-up final, 9 bb efetivos. No big blind, o adversário folda cerca de três em cada quatro vezes contra os seus all-ins. O que você faz?" }
 choices = [
     { en-US = "Push more hands, even weak ones", pt-BR = "Empurra mais mãos, até as fracas" },
     { en-US = "Push only strong hands, since those get called", pt-BR = "Empurra só mãos fortes, já que são essas que ele paga" },

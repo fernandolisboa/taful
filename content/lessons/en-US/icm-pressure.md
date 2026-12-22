@@ -34,7 +34,7 @@ Look at C's bubble factor against each of them:
 - **against D:** {{ calc: bubble_factor(stacks="120000 80000 60000 40000 20000", payouts="40 25 16 11 8", player=3, villain=4) }};
 - **against E:** {{ calc: bubble_factor(stacks="120000 80000 60000 40000 20000", payouts="40 25 16 11 8", player=3, villain=5) }}.
 
-C does not have "a" bubble factor. They have one per opponent. Against players who cover them, losing costs almost twice what winning earns. Against players they cover, the math is close to a cash game's.
+C does not have "a" bubble factor. They have one per opponent. Against players who cover them, losing costs almost twice what winning earns. Against players they cover, the math is much closer to a cash game's.
 
 Now the whole tournament in four numbers:
 
@@ -57,7 +57,7 @@ A is in the small blind and C in the big blind. Everyone folds and the small bli
 - **A pushes, C decides.** In chips, the [pot odds](term:pot-odds) ask for {{ calc: pot_odds(pot=12000, bet=52000) | pct(0) }}. By ICM, {{ calc: icm_call(fold="128000 80000 52000 40000 20000", win="64000 80000 116000 40000 20000", lose="180000 80000 0 40000 20000", payouts="40 25 16 11 8", player=3) | pct(0) }}.
 - **Now swap the seats: C pushes, A decides.** In chips, {{ calc: pot_odds(pot=12000, bet=56000) | pct(0) }}. By ICM, {{ calc: icm_call(fold="112000 80000 68000 40000 20000", win="180000 80000 0 40000 20000", lose="56000 80000 124000 40000 20000", payouts="40 25 16 11 8", player=1) | pct(0) }}.
 
-The chips at stake are the same. Assume that in both cases the pusher does it with {{ calc: someone_has(range="22+,A2s+,A2o+,K2s+,K5o+,Q4s+,Q8o+,J6s+,J8o+,T6s+,T8o+,96s+,98o,85s+,75s+,64s+,54s", players=1) | pct(0) }} of hands. Against that range:
+The chips at stake are almost the same. Assume that in both cases the pusher does it with {{ calc: someone_has(range="22+,A2s+,A2o+,K2s+,K5o+,Q4s+,Q8o+,J6s+,J8o+,T6s+,T8o+,96s+,98o,85s+,75s+,64s+,54s", players=1) | pct(0) }} of hands. Against that range:
 
 - **AJs** has {{ calc: equity_vs_range(hero="AsJs", villain="22+,A2s+,A2o+,K2s+,K5o+,Q4s+,Q8o+,J6s+,J8o+,T6s+,T8o+,96s+,98o,85s+,75s+,64s+,54s", board="") | pct(0) }}: both call.
 - **ATo** has {{ calc: equity_vs_range(hero="AsTc", villain="22+,A2s+,A2o+,K2s+,K5o+,Q4s+,Q8o+,J6s+,J8o+,T6s+,T8o+,96s+,98o,85s+,75s+,64s+,54s", board="") | pct(0) }} and **77** has {{ calc: equity_vs_range(hero="7s7h", villain="22+,A2s+,A2o+,K2s+,K5o+,Q4s+,Q8o+,J6s+,J8o+,T6s+,T8o+,96s+,98o,85s+,75s+,64s+,54s", board="") | pct(0) }}: A calls, C folds.

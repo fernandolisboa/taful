@@ -209,7 +209,10 @@ pub fn icm_push_folds(
     if steal <= fold {
         return Err(IcmError::NothingToWin);
     }
-    Ok(((fold - called) / (steal - called)).max(0.0))
+    if called >= fold {
+        return Ok(0.0);
+    }
+    Ok((fold - called) / (steal - called))
 }
 
 fn same_table(outcomes: &[&[Chips]]) -> Result<(), IcmError> {
@@ -231,6 +234,9 @@ pub fn chip_chop(stacks: &[Chips], payouts: &[f64], player: usize) -> Result<f64
     icm_share(stacks, payouts, player)?;
     if payouts.len() != stacks.len() {
         return Err(IcmError::BadPayouts);
+    }
+    if stacks.contains(&0) {
+        return Err(IcmError::NoChips);
     }
     let total: f64 = payouts.iter().sum();
     let least = payouts.iter().copied().fold(f64::INFINITY, f64::min);
@@ -973,7 +979,9 @@ mod tests {
         assert!((folds(0.0, hu, &[1.0]).unwrap() - alpha(3.0, 19.0)).abs() < 1e-12);
         assert!((folds(0.25, hu, &[1.0]).unwrap() - 9.0 / 12.0).abs() < 1e-12);
         // Worth it even when always called.
-        assert_eq!(folds(0.5, hu, &[1.0]), Ok(0.0));
+        for equity in [0.5, 0.56, 0.8, 1.0] {
+            assert_eq!(folds(equity, hu, &[1.0]), Ok(0.0));
+        }
 
         // Three players, 4, 4 and 2 chips, two equal seats: a player's value
         // is the chance of not being last. Folding (3, 5, 2): last with
@@ -1013,6 +1021,7 @@ mod tests {
         assert!((chop - icm_share(&hu, &prizes, 0).unwrap()).abs() < 1e-12);
         assert_eq!(chip_chop(&s, &[1.0], 0), Err(IcmError::BadPayouts));
         assert_eq!(chip_chop(&s, &[1.0; 3], 3), Err(IcmError::NoSuchPlayer));
+        assert_eq!(chip_chop(&[6, 4, 0], &[1.0; 3], 0), Err(IcmError::NoChips));
     }
 
     #[test]

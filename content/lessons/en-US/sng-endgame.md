@@ -27,7 +27,7 @@ The [bubble factors](term:bubble-factor):
 - **Second against the leader:** {{ calc: bubble_factor(stacks="7000 4500 2000", payouts="50 30 20", player=2, villain=1) }}; **against the short stack:** {{ calc: bubble_factor(stacks="7000 4500 2000", payouts="50 30 20", player=2, villain=3) }}.
 - **Short against the leader:** {{ calc: bubble_factor(stacks="7000 4500 2000", payouts="50 30 20", player=3, villain=1) }}; **against second:** {{ calc: bubble_factor(stacks="7000 4500 2000", payouts="50 30 20", player=3, villain=2) }}.
 
-Only one number is still high: **second against the leader**. They have third prize in hand, but a smaller stack should go out first. The short stack has almost nothing to lose.
+Only one number is still high: **second against the leader**. They have third prize in hand, but a smaller stack should go out first. The short stack has much less to lose.
 
 ## The calls, one by one
 
@@ -41,7 +41,7 @@ The plan follows:
 
 - **Leader:** push a lot into second. It is the last place in the tournament where someone has to fold good hands to you.
 - **Second:** stay away from the leader without a strong hand, and attack the short stack. Against them you call almost by the [pot odds](term:pot-odds).
-- **Short:** play almost by chips. With a little over 3 bb, push soon: waiting for the other two to clash only works if it happens before the blinds do.
+- **Short:** play closer to the chips. With a little over 3 bb, push soon: waiting for the other two to clash only works if it happens before the blinds do.
 
 With three players, you pay a blind in two hands out of three. A round costs 1.5 bb in three hands, so folding "until a hand comes" is expensive for everyone.
 
@@ -82,7 +82,7 @@ With 9 bb effective, the game is almost all [push/fold](term:push-fold). You pus
 
 - A3o: {{ calc: push_ev(hero="Ah3c", calls="22+,A2s+,A2o+,K2s+,K2o+,Q2s+,Q7o+,J5s+,J8o+,T6s+,T8o+,97s+,87s", pot=1.5, risk=8.5, call=8) | bb(1) }}; J7o: {{ calc: push_ev(hero="Jh7c", calls="22+,A2s+,A2o+,K2s+,K2o+,Q2s+,Q7o+,J5s+,J8o+,T6s+,T8o+,97s+,87s", pot=1.5, risk=8.5, call=8) | bb(1) }}; T5o: {{ calc: push_ev(hero="Th5c", calls="22+,A2s+,A2o+,K2s+,K2o+,Q2s+,Q7o+,J5s+,J8o+,T6s+,T8o+,97s+,87s", pot=1.5, risk=8.5, call=8) | bb(1) }}; 72o: {{ calc: push_ev(hero="7h2c", calls="22+,A2s+,A2o+,K2s+,K2o+,Q2s+,Q7o+,J5s+,J8o+,T6s+,T8o+,97s+,87s", pot=1.5, risk=8.5, call=8) | bb(1) }}.
 
-Against someone still playing scared, even 72o makes a profit. Against someone who calls half of their hands, push only the ones that can stand a call. The ace does well against all three, because it beats almost everything without an ace or a pair.
+Against someone still playing scared, even 72o makes a profit. Against someone who calls half of their hands, push only the ones that can stand a call. The ace does well against all three, because it is ahead of almost everything without an ace or a pair.
 
 As in the other lessons, these ranges are assumptions, and the math only compares the all-in with folding. With medium hands, completing the small blind or making a minimum raise can be better, above all against someone who does not punish it with an all-in.
 

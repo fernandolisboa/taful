@@ -34,7 +34,7 @@ Veja o bubble factor de C contra cada um:
 - **contra D:** {{ calc: bubble_factor(stacks="120000 80000 60000 40000 20000", payouts="40 25 16 11 8", player=3, villain=4) }};
 - **contra E:** {{ calc: bubble_factor(stacks="120000 80000 60000 40000 20000", payouts="40 25 16 11 8", player=3, villain=5) }}.
 
-C não tem "um" bubble factor. Tem um para cada adversário. Contra quem o cobre, perder custa quase o dobro do que ganhar rende. Contra quem ele cobre, a conta fica perto da do cash game.
+C não tem "um" bubble factor. Tem um para cada adversário. Contra quem o cobre, perder custa quase o dobro do que ganhar rende. Contra quem ele cobre, a conta fica bem mais perto da do cash game.
 
 Agora o torneio inteiro em quatro números:
 
@@ -57,7 +57,7 @@ A está no small blind e C no big blind. Todos foldam, e o small blind vai all-i
 - **A empurra, C decide.** Em fichas, as [pot odds](term:pot-odds) pedem {{ calc: pot_odds(pot=12000, bet=52000) | pct(0) }}. Em ICM, {{ calc: icm_call(fold="128000 80000 52000 40000 20000", win="64000 80000 116000 40000 20000", lose="180000 80000 0 40000 20000", payouts="40 25 16 11 8", player=3) | pct(0) }}.
 - **Agora troque os lugares: C empurra, A decide.** Em fichas, {{ calc: pot_odds(pot=12000, bet=56000) | pct(0) }}. Em ICM, {{ calc: icm_call(fold="112000 80000 68000 40000 20000", win="180000 80000 0 40000 20000", lose="56000 80000 124000 40000 20000", payouts="40 25 16 11 8", player=1) | pct(0) }}.
 
-As fichas em jogo são as mesmas. Suponha que, nos dois casos, quem empurra faça isso com {{ calc: someone_has(range="22+,A2s+,A2o+,K2s+,K5o+,Q4s+,Q8o+,J6s+,J8o+,T6s+,T8o+,96s+,98o,85s+,75s+,64s+,54s", players=1) | pct(0) }} das mãos. Contra esse range:
+As fichas em jogo são quase as mesmas. Suponha que, nos dois casos, quem empurra faça isso com {{ calc: someone_has(range="22+,A2s+,A2o+,K2s+,K5o+,Q4s+,Q8o+,J6s+,J8o+,T6s+,T8o+,96s+,98o,85s+,75s+,64s+,54s", players=1) | pct(0) }} das mãos. Contra esse range:
 
 - **AJs** tem {{ calc: equity_vs_range(hero="AsJs", villain="22+,A2s+,A2o+,K2s+,K5o+,Q4s+,Q8o+,J6s+,J8o+,T6s+,T8o+,96s+,98o,85s+,75s+,64s+,54s", board="") | pct(0) }}: os dois pagam.
 - **ATo** tem {{ calc: equity_vs_range(hero="AsTc", villain="22+,A2s+,A2o+,K2s+,K5o+,Q4s+,Q8o+,J6s+,J8o+,T6s+,T8o+,96s+,98o,85s+,75s+,64s+,54s", board="") | pct(0) }} e **77** tem {{ calc: equity_vs_range(hero="7s7h", villain="22+,A2s+,A2o+,K2s+,K5o+,Q4s+,Q8o+,J6s+,J8o+,T6s+,T8o+,96s+,98o,85s+,75s+,64s+,54s", board="") | pct(0) }}: A paga, C folda.
@@ -83,7 +83,7 @@ Repare em duas coisas:
 **Quando você cobre:**
 
 - Ataque os stacks médios, que têm muito a perder e gente menor atrás deles. Eles precisam foldar quase tudo.
-- Não confunda pressão com teimosia. O stack de 5 bb quase não tem [fold equity](term:fold-equity) contra ele: ele vai pagar. Contra ele, empurre mãos que aguentam o call.
+- Não confunda pressão com teimosia. Contra o stack de 5 bb, você quase não tem [fold equity](term:fold-equity): ele vai pagar. Contra ele, empurre mãos que aguentam o call.
 - Perder para quem está logo abaixo de você também dói. O fator de A contra B é {{ calc: bubble_factor(stacks="120000 80000 60000 40000 20000", payouts="40 25 16 11 8", player=1, villain=2) }}, não 1.
 
 **Quando você é coberto:**

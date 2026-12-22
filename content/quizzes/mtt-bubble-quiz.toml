@@ -21,7 +21,7 @@ kind = "numeric"
 prompt = { en-US = "Bubble. You have 20 bb in the big blind, with a 1 bb ante. The small blind puts you all-in: you call 18 bb more, with 3 bb in the pot besides the two equal 18 bb bets. What equity would you need in chips (%)?", pt-BR = "Bolha. Você tem 20 bb no big blind, com ante de 1 bb. O small blind põe você all-in: você paga mais 18 bb, e há 3 bb no pote além das duas partes iguais de 18 bb. De quanta equity precisaria em fichas (%)?" }
 answer = '{{ calc: pot_odds(pot=3, bet=18) | pct(0) }}'
 tolerance = 1.5
-explanation = { en-US = "18 / (3 + 18 + 18). By ICM, on this lesson's bubble, it takes much more.", pt-BR = "18 / (3 + 18 + 18). Em ICM, na bolha desta lição, é preciso bem mais." }
+explanation = { en-US = "18 / (3 + 18 + 18). By ICM, on the bubble, it usually takes much more.", pt-BR = "18 / (3 + 18 + 18). Em ICM, na bolha, costuma ser preciso bem mais." }
 
 [[questions]]
 id = "min-cash"
@@ -33,7 +33,7 @@ choices = [
     { en-US = "The biggest stack", pt-BR = "O maior stack" },
 ]
 answer = 0
-explanation = { en-US = "For the short stack, the smallest prize is almost all the stack is worth. For the others it is a small part.", pt-BR = "Para o curto, o menor prêmio é quase tudo o que o stack vale. Para os outros, é uma parte pequena." }
+explanation = { en-US = "For the short stack, the smallest prize is a big part of what the stack is worth, and it is still in doubt. The others are much closer to having it.", pt-BR = "Para o curto, o menor prêmio é uma parte grande do que o stack vale, e ainda está em dúvida. Os outros estão bem mais perto de garanti-lo." }
 
 [[questions]]
 id = "count"
