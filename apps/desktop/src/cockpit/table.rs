@@ -221,7 +221,7 @@ fn word(ui: &Ui, story: &Story, hero: Seat, grades: &[(usize, Grade)]) -> (Vec<E
                     action: a.action,
                     hero: a.seat == hero,
                     pot_share: (matches!(a.action, Action::Bet(_)) && before > 0)
-                        .then(|| a.to as f64 / before as f64),
+                        .then_some(a.to as f64 / before as f64),
                     grade: grades.iter().find(|(s, _)| *s == a.step).map(|(_, g)| *g),
                     opening_fold,
                 });
