@@ -936,7 +936,7 @@ The author: "quero o mais completo". Theory does not depend on the table; holdin
 - The profiles lesson plays one board (K-8-3-5-9) against all four, so only the opponent changes between spots.
 - Population tendencies are written as experience, never as statistics; every number in that lesson is a computed example.
 - On the river, the frequencies shown against a profile come from an equilibrium re-solved with the range the bot brought there, so they differ from the reference's at the same node. The notes say so where the reader can notice it.
-- The bots scale the reference's fold share and look little at the bet size, so against the station and the maniac the best response can prefer an all-in of many times the pot. The node-locking lesson warns not to copy the size.
+- The bots scale the reference's fold share and look little at the bet size, so against the station and the maniac the best response can prefer an all-in of many times the pot. The node-locking lesson warns not to copy the size. (Fixed on the river by D34.)
 - New calculation function: `bluff_ev`. The test of the last level has its own intro (`level-test-intro-last`): passing it opens nothing.
 
 ### As built (2026-12-22, #131: cash in depth)
@@ -958,3 +958,25 @@ The author: "quero o mais completo". Theory does not depend on the table; holdin
 - The live lesson teaches the live logger and says what it cannot grade. A nine-handed hand folded to the LJ can be logged as six-handed, since the LJ then plays UTG's spot (as the full ring lesson says).
 - The living lesson treats the bills as a drain on the win rate, so the same formulas give the chance of a month that does not cover them and the risk of ruin. It opens by saying that nothing is guaranteed, gives example players and never a statistic, and names when to stop and look for help.
 - New calculation function: `bankroll_needed` (the bankroll that keeps the risk of ruin at a chosen value; works in big blinds or in money).
+
+
+---
+
+## D34 — Bots react to the bet size
+
+**Date:** 2026-12-28 · **Ref:** D8, D17, #27
+
+### Context
+- `fold_to_cbet` below zero scales the reference's fold share by the same factor at every size. Against a bet of many times the pot the reference folds almost everything, so the station (×0.483) and the maniac (×0.566) called several times too often, and hero's best response became a huge all-in.
+- Measured on Kc8d3h with a reduced tree (one solve per spot, 20 rivers each). In BTN vs BB single-raised pots the all-in was the best river action with 50% of hero's hands against the station and 39% against the maniac; the reference plays it with 5–8%. The turn has the same problem. 3-bet pots, with less behind, are milder. The nit and the TAG fold more than the reference and were not measured.
+
+### Decision
+- New postflop key `fold_by_size` (off when absent). A negative fold shift then applies in full up to a pot-sized bet and falls with the log of the size to 0 at 4 times the pot, where the bot folds as much as the reference. Facing a raise, the size is the bet that would offer the same price. Positive shifts are unchanged.
+- On the same flop and spot, solved again with the bet sizes the lessons use, the river all-in went from the best action with 55% of hero's hands to 2% against the station, and from 37% to 1% against the maniac. Folds to half-pot and pot-sized bets did not move, so what D17 calibrated on bets up to the pot stays.
+- **Rejected:** shifting the odds of folding instead of the share. Without the fade the all-in stayed best with 26% of hands against the station. With it, the maniac folded more to river raises than before, and a bluff raise overtook the call the profiles lesson teaches. Also rejected: folding more than the reference to huge bets, which turns the all-in into the best bluff.
+- **River first, library later** (Fernando, 2026-12-28). The app solves rivers itself, so it turns the key on for every profile there, whatever the file says. The flop and the turn change only when the library is solved again with the key in `content/bots/*.toml`.
+
+### Implications
+- Until then the stored flop and turn EVs against a profile assume the old river. Against the station this changes the best turn action for part of the hands (0–56% depending on the node, average loss up to 1.8 bb in a 40 bb pot); against the maniac, up to 53% at one node and little elsewhere. Measured with the odds version of the rule, so take it as an order of magnitude.
+- A key that is off is not written to the TOML, so today's manifest hash and library files stay valid.
+- Before the full re-solve, turn the key on in the station and the maniac, check fold to c-bet with `profile-stats` and solve about 30 flops to measure it again (D17). The full library is the same 1,000 solves, about 70 hours on the build PC. Then reread the lesson spots against the two, and the "It exploits the model" point of the node-locking lesson.

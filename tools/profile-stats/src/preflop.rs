@@ -280,6 +280,7 @@ mod tests {
                 fold_to_raise: 0.0,
                 bluff_value_shift: 0.0,
                 aggression: 0.0,
+                fold_by_size: false,
             },
             sizing: SizingPreference {
                 prefer: Sizing::Reference,

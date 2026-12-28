@@ -24,7 +24,7 @@ use postflop_solver::{Action as SAction, Game, GameNode, PostFlopGame, PostFlopN
 use rayon::prelude::*;
 use taful_core::action::Action;
 use taful_core::config::BB_CHIPS;
-use taful_core::profile::Profile;
+use taful_core::profile::{Price, Profile};
 use taful_solver::format::{
     ProfileNode, ProfileSection, ev_scale_for, quantize_ev, quantize_strategy,
 };
@@ -432,12 +432,18 @@ impl Ctx<'_> {
                     })
                     .collect()
             };
+            let to_call = f64::from(at.total[player ^ 1] - at.total[player]);
+            let price = Price {
+                facing: at.facing,
+                to_call,
+                pot: 2.0 * self.half_pot + f64::from(at.total[0] + at.total[1]),
+            };
             let locked = self.p.profile.postflop_strategy(
                 actions,
                 &rows(&ref_strategy, None),
                 &rows(&cfv, Some(&norm)),
                 &weights,
-                at.facing,
+                price,
             );
             let mut table = vec![0.0f32; k * n];
             for h in 0..n {
@@ -783,6 +789,7 @@ mod tests {
             fold_to_raise: 0.0,
             bluff_value_shift: 0.0,
             aggression: 0.0,
+            fold_by_size: false,
         };
         p.sizing.prefer = taful_core::profile::Sizing::Reference;
         p

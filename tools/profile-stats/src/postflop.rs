@@ -17,7 +17,7 @@ use std::path::Path;
 use taful_core::action::{Action, Line};
 use taful_core::cards::{Card, Hand, NUM_COMBOS};
 use taful_core::position::Position;
-use taful_core::profile::Profile;
+use taful_core::profile::{Price, Profile};
 use taful_core::range::HandClass;
 use taful_solver::format::{Child, LibraryFile, Node, ProfileSection};
 use taful_solver::postflop::profile_line_range;
@@ -123,6 +123,32 @@ impl FlopTree {
 
     pub fn players(&self) -> [Position; 2] {
         [self.roots[0].0, self.roots[1].0]
+    }
+
+    fn root_price(&self) -> Price {
+        Price {
+            pot: self.nodes[0].as_ref().map_or(0.0, |n| n.pot as f64),
+            ..Price::default()
+        }
+    }
+
+    /// The price at flop node `child`, reached from `node` by `action`: what
+    /// the actor put in beyond a call is what the other player has to call.
+    fn price_after(&self, node: &Node, price: Price, action: Action, child: usize) -> Price {
+        let pot = self.nodes[child].as_ref().map_or(node.pot, |n| n.pot) as f64;
+        if action.is_aggressive() {
+            Price {
+                facing: price.facing + 1,
+                to_call: pot - node.pot as f64 - price.to_call,
+                pot,
+            }
+        } else {
+            Price {
+                facing: price.facing,
+                to_call: 0.0,
+                pot,
+            }
+        }
     }
 
     fn root(&self, pos: Position) -> &[f32] {
@@ -268,13 +294,17 @@ pub fn measure(tree: &FlopTree, pos: Position, range: &[f32], source: Source<'_>
         opp_total,
         sums: &mut sums,
     };
-    ctx.visit(0, &bot, &opp, St::default());
+    let start = St {
+        price: tree.root_price(),
+        ..St::default()
+    };
+    ctx.visit(0, &bot, &opp, start);
     sums
 }
 
 #[derive(Clone, Copy, Default)]
 struct St {
-    facing: usize,
+    price: Price,
     bot_acted: bool,
     bot_aggressive: bool,
 }
@@ -296,7 +326,7 @@ impl Ctx<'_> {
         id: usize,
         node: &Node,
         actions: &[Action],
-        facing: usize,
+        price: Price,
         bot: &[f32],
         others: f64,
     ) -> (Vec<f32>, Vec<f32>) {
@@ -348,7 +378,7 @@ impl Ctx<'_> {
                     }
                 }
                 if let Source::Recompute { profile, .. } = self.source {
-                    out = profile.postflop_strategy(actions, &out, &ev, &weights, facing);
+                    out = profile.postflop_strategy(actions, &out, &ev, &weights, price);
                 }
                 for (h, r, w) in fixed {
                     out[h * k..(h + 1) * k].copy_from_slice(&r);
@@ -371,7 +401,9 @@ impl Ctx<'_> {
             _ => None,
         };
         let step = |st: St, a: usize, by_bot: bool| St {
-            facing: st.facing + usize::from(actions[a].is_aggressive()),
+            price: next(a).map_or(st.price, |c| {
+                self.tree.price_after(node, st.price, actions[a], c)
+            }),
             bot_acted: st.bot_acted || by_bot,
             bot_aggressive: st.bot_aggressive || (by_bot && actions[a].is_aggressive()),
         };
@@ -389,7 +421,7 @@ impl Ctx<'_> {
             return;
         }
         let others = opp.iter().map(|&w| f64::from(w)).sum::<f64>() / self.opp_total;
-        let (s, weights) = self.bot_strategy(id, node, &actions, st.facing, bot, others);
+        let (s, weights) = self.bot_strategy(id, node, &actions, st.price, bot, others);
         let mass: Vec<f64> = weights.iter().map(|&w| f64::from(w) * others).collect();
         let total: f64 = mass.iter().sum();
         if total <= 1e-15 {
@@ -412,11 +444,11 @@ impl Ctx<'_> {
         self.sums.aggr += aggr;
         self.sums.calls += calls;
         self.sums.passive_other += total - aggr - calls;
-        if self.aggressor && st.facing == 0 && !st.bot_acted {
+        if self.aggressor && st.price.facing == 0 && !st.bot_acted {
             self.sums.cbet_opp += total;
             self.sums.cbet += aggr;
         }
-        if !self.aggressor && st.facing == 1 && !st.bot_aggressive {
+        if !self.aggressor && st.price.facing == 1 && !st.bot_aggressive {
             self.sums.fcb_opp += total;
             self.sums.fcb += share(&|a| a == Action::Fold);
         }
@@ -505,8 +537,8 @@ pub fn diff_vs_stored(tree: &FlopTree, section: &ProfileSection) -> Result<(f32,
                 *w = 0.0;
             }
         }
-        let mut stack = vec![(0usize, bot, 0usize)];
-        while let Some((id, bot, facing)) = stack.pop() {
+        let mut stack = vec![(0usize, bot, tree.root_price())];
+        while let Some((id, bot, price)) = stack.pop() {
             let Some(node) = tree.nodes[id].as_ref() else {
                 continue;
             };
@@ -526,7 +558,7 @@ pub fn diff_vs_stored(tree: &FlopTree, section: &ProfileSection) -> Result<(f32,
                         _ => weights[h] = 0.0,
                     }
                 }
-                let s = profile.postflop_strategy(&actions, &strategy, &ev, &weights, facing);
+                let s = profile.postflop_strategy(&actions, &strategy, &ev, &weights, price);
                 let pn = &section.nodes[id];
                 let w_total: f32 = weights.iter().sum();
                 for &row in &pn.live {
@@ -551,10 +583,13 @@ pub fn diff_vs_stored(tree: &FlopTree, section: &ProfileSection) -> Result<(f32,
             }
             for (a, nb) in next_bot.into_iter().enumerate() {
                 if let Child::Node(c) = node.actions[a].child {
+                    if tree.nodes[c as usize].is_none() {
+                        continue;
+                    }
                     stack.push((
                         c as usize,
                         nb,
-                        facing + usize::from(actions[a].is_aggressive()),
+                        tree.price_after(node, price, actions[a], c as usize),
                     ));
                 }
             }

@@ -70,7 +70,7 @@ Há margem para errar um pouco. Se o seu exploit só ganha quando a leitura é e
 ## O que a melhor resposta não conta
 
 - **Ela é extrema.** Por não temer resposta, a conta manda "sempre" e "nunca". Isso deixa você tão explorável quanto ele. Contra gente de verdade, ande na direção da resposta, não até o fim dela.
-- **Ela explora o modelo, não só o jogador.** O bot da station olha pouco para o tamanho e paga até all-ins enormes. Por isso o app às vezes manda dar check com uma mão forte no flop e apostar tudo no river. Uma pessoa que paga demais costuma se assustar com um all-in de muitas vezes o pote. Leve a direção, "aposte maior por valor", e não o tamanho exato.
+- **Ela explora o modelo, não só o jogador.** No flop e no turn, o bot da station olha pouco para o tamanho e paga até all-ins enormes. Por isso o app às vezes manda apostar tudo no turn. No river ele já se assusta com um all-in de muitas vezes o pote, como costuma acontecer com quem paga demais. Leve a direção, "aposte maior por valor", e não o tamanho exato.
 - **Travar um ponto muda os outros.** Quem folda demais no flop chega ao turn com um range mais forte. Se ele só erra no flop, continuar blefando depois pode ser errado. O nit do Taful erra em todas as rodadas, e por isso insistir contra ele funciona.
 - **O adversário muda.** A trava é uma foto. Se ele começa a pagar, refaça.
 
