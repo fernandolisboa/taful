@@ -70,7 +70,7 @@ There is room to be a little wrong. If your exploit only wins when the read is e
 ## What the best response leaves out
 
 - **It is extreme.** Since it fears no answer, the math says "always" and "never". That leaves you as exploitable as they are. Against real people, move toward the response, not all the way to it.
-- **It exploits the model, not only the player.** The station bot pays little attention to size and calls even huge all-ins. That is why the app sometimes tells you to check a strong hand on the flop and bet everything on the river. A person who calls too much usually gets scared by an all-in of many times the pot. Take the direction, "bet bigger for value", not the exact size.
+- **It exploits the model, not only the player.** On the flop and the turn, the station bot pays little attention to size and calls even huge all-ins. That is why the app sometimes tells you to bet everything on the turn. On the river it already gets scared by an all-in of many times the pot, as a person who calls too much usually does. Take the direction, "bet bigger for value", not the exact size.
 - **Locking one point changes the others.** Someone who folds too much on the flop reaches the turn with a stronger range. If the flop is their only mistake, bluffing again later can be wrong. Taful's nit makes the mistake on every street, which is why keeping up the pressure works.
 - **The opponent changes.** The lock is a snapshot. If they start calling, redo it.
 

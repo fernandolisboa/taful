@@ -21,6 +21,7 @@ use taful_core::action::Action;
 use taful_core::cards::{Card, CardSet, Hand, NUM_COMBOS};
 use taful_core::config::{Chips, Rake};
 use taful_core::eval::Accum;
+use taful_core::profile::{Price, Profile};
 
 /// One bet-size option in postflop-solver syntax.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -1002,33 +1003,80 @@ pub fn profile_strategy(
     spot: &RiverSpot,
     solution: &RiverSolution,
     bot: usize,
-    profile: &taful_core::profile::Profile,
+    profile: &Profile,
 ) -> Vec<Vec<f32>> {
     let hands = &solution.hands[bot];
     let reach: Vec<f32> = hands.iter().map(|h| spot.ranges[bot][h.combo()]).collect();
     let mut out = vec![Vec::new(); solution.nodes.len()];
     if !solution.nodes.is_empty() {
-        lock_profile(solution, bot, profile, 0, &reach, 0, &mut out);
+        let start = Money {
+            pot: spot.pot,
+            stack: spot.stack,
+            street: [0, 0],
+            facing: 0,
+        };
+        lock_profile(solution, bot, profile, 0, &reach, start, &mut out);
     }
     out
+}
+
+/// Chips on the way down a river tree.
+#[derive(Clone, Copy)]
+struct Money {
+    /// In the middle at the start of the river.
+    pot: Chips,
+    /// Behind at the start of the river.
+    stack: Chips,
+    /// Put in on the river by each player.
+    street: [Chips; 2],
+    /// Bets and raises so far.
+    facing: usize,
+}
+
+impl Money {
+    fn after(mut self, player: usize, action: Action) -> Money {
+        self.street[player] = match action {
+            Action::Bet(to) | Action::Raise(to) => to,
+            Action::AllIn => self.stack,
+            Action::Call => self.street[player ^ 1],
+            Action::Fold | Action::Check => self.street[player],
+        };
+        self.facing += usize::from(action.is_aggressive());
+        self
+    }
+
+    fn price(&self, player: usize) -> Price {
+        Price {
+            facing: self.facing,
+            to_call: (self.street[player ^ 1] - self.street[player]) as f64,
+            pot: (self.pot + self.street[0] + self.street[1]) as f64,
+        }
+    }
 }
 
 fn lock_profile(
     sol: &RiverSolution,
     bot: usize,
-    profile: &taful_core::profile::Profile,
+    profile: &Profile,
     node: usize,
     reach: &[f32],
-    facing: usize,
+    money: Money,
     out: &mut [Vec<f32>],
 ) {
     let n = &sol.nodes[node];
     let k = n.actions.len();
-    let next_facing = |a: usize| facing + usize::from(n.actions[a].is_aggressive());
     if n.player != bot {
         for (a, c) in n.children.iter().enumerate() {
             if let Some(c) = *c {
-                lock_profile(sol, bot, profile, c, reach, next_facing(a), out);
+                lock_profile(
+                    sol,
+                    bot,
+                    profile,
+                    c,
+                    reach,
+                    money.after(n.player, n.actions[a]),
+                    out,
+                );
             }
         }
         return;
@@ -1040,8 +1088,13 @@ fn lock_profile(
             .flat_map(|h| (0..k).map(move |a| t[a * len + h]))
             .collect()
     };
-    let locked =
-        profile.postflop_strategy(&n.actions, &rows(&n.strategy), &rows(&n.ev), reach, facing);
+    let locked = profile.postflop_strategy(
+        &n.actions,
+        &rows(&n.strategy),
+        &rows(&n.ev),
+        reach,
+        money.price(bot),
+    );
     let mut table = vec![0.0f32; k * len];
     for h in 0..len {
         for a in 0..k {
@@ -1051,7 +1104,15 @@ fn lock_profile(
     for (a, c) in n.children.iter().enumerate() {
         if let Some(c) = *c {
             let r: Vec<f32> = (0..len).map(|h| reach[h] * table[a * len + h]).collect();
-            lock_profile(sol, bot, profile, c, &r, next_facing(a), out);
+            lock_profile(
+                sol,
+                bot,
+                profile,
+                c,
+                &r,
+                money.after(n.player, n.actions[a]),
+                out,
+            );
         }
     }
     out[node] = table;
@@ -1182,7 +1243,6 @@ mod tests {
 
     #[test]
     fn best_response_detail_and_profiled_rivers() {
-        use taful_core::profile::Profile;
         let s = spot(
             "AsKd7c4h2s",
             "AA,KK,77,AQ,KQ,QJs,T9s,65s",
@@ -1231,6 +1291,33 @@ mod tests {
                 .zip(&sol.nodes)
                 .all(|(d, n)| d.is_none() || n.player == 0)
         );
+        // With `fold_by_size` it still calls bets up to the pot too much, but
+        // folds to a big all-in as the solution does.
+        let mut deep = s.clone();
+        deep.stack = 20_000;
+        deep.tree.bets = parse_sizes("50%, a", false).unwrap();
+        let sol_deep = DcfrRiverSolver
+            .solve(&deep, &SolveOptions::default())
+            .unwrap();
+        let folds = |p: &Profile, bet: Action| {
+            let table = profile_strategy(&deep, &sol_deep, 1, p);
+            let root = &sol_deep.nodes[0];
+            let a = root.actions.iter().position(|&x| x == bet).unwrap();
+            let node = root.children[a].unwrap();
+            assert_eq!(sol_deep.nodes[node].actions[0], Action::Fold);
+            let hands = &sol_deep.hands[1];
+            let w = |i: usize| deep.ranges[1][hands[i].combo()];
+            (0..hands.len()).map(|i| w(i) * table[node][i]).sum::<f32>()
+                / (0..hands.len()).map(w).sum::<f32>()
+        };
+        let mut by_size = station.clone();
+        by_size.postflop.fold_by_size = true;
+        let (shove, small) = (Action::AllIn, Action::Bet(500));
+        let reference = folds(&neutral, shove);
+        assert!(folds(&station, shove) < 0.5 * reference);
+        assert!((folds(&by_size, shove) - reference).abs() < 1e-3);
+        assert!(folds(&by_size, small) < 0.7 * folds(&neutral, small));
+
         // Exploiting the station gains over playing the equilibrium.
         let reference = best_response(
             &s,

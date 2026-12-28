@@ -864,6 +864,7 @@ mod tests {
             fold_to_raise: 0.0,
             bluff_value_shift: 0.0,
             aggression: 0.0,
+            fold_by_size: false,
         };
         neutral.sizing.prefer = taful_core::profile::Sizing::Reference;
         let (_, reference, _) = solved_pruned("Td9d6h", &[], 1.0);

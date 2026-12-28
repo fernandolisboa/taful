@@ -40,6 +40,14 @@
 //!    `f × (1 + fold_to_cbet)` when it is negative; facing a raise
 //!    `fold_to_raise` does the same. Hands move by reference EV of their
 //!    best continuing action over folding, as preflop.
+//!
+//!    With [`fold_by_size`](PostflopDeviation::fold_by_size), a negative
+//!    shift `t` depends on the price instead: the odds of folding are
+//!    multiplied by `((1 + t) / (1 − t))^s`, where `s` is 1 up to a
+//!    pot-sized bet and falls with the log of the size to 0 at
+//!    [`REFERENCE_FOLD_POTS`] times the pot (see [`Price`]). At an even fold
+//!    share both forms agree. Scaling the share itself leaves a station
+//!    calling an all-in of many times the pot several times too often.
 //! 2. *Aggression.* Among the hands that do not fold, the share that bets
 //!    or raises moves toward all of them (`aggression > 0`) or none (`< 0`)
 //!    the same way, checks and calls ↔ bets and raises, by reference EV of
@@ -98,6 +106,56 @@ pub struct PostflopDeviation {
     pub fold_to_raise: f64,
     pub bluff_value_shift: f64,
     pub aggression: f64,
+    /// Folding less than the reference (a negative shift) fades out as the
+    /// bet grows; see the module docs. Library files embed the profile they
+    /// were built with, so an absent key means the plain shift. Not written
+    /// when off: the build hashes the TOML.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub fold_by_size: bool,
+}
+
+/// From this many times the pot, a profile with `fold_by_size` folds as much
+/// as the reference.
+pub const REFERENCE_FOLD_POTS: f64 = 4.0;
+
+/// What the actor faces at a postflop node.
+#[derive(Debug, Clone, Copy, PartialEq, Default)]
+pub struct Price {
+    /// Bets and raises already made on this street (0 = nobody bet, 1 =
+    /// facing a bet, 2+ = facing a raise).
+    pub facing: usize,
+    /// Chips to call.
+    pub to_call: f64,
+    /// Chips in the middle, the bet faced included.
+    pub pot: f64,
+}
+
+impl Price {
+    /// The bet faced as a multiple of the pot it was made into (for a raise,
+    /// the bet that would offer the same price).
+    fn pots(&self) -> f64 {
+        let before = self.pot - self.to_call;
+        if self.to_call <= 0.0 {
+            0.0
+        } else if before <= 0.0 {
+            f64::INFINITY
+        } else {
+            self.to_call / before
+        }
+    }
+}
+
+/// Fold share `f` under a negative shift `t` facing a bet of `pots` times
+/// the pot (`fold_by_size`).
+fn fold_by_size(f: f64, t: f64, pots: f64) -> f64 {
+    let strength = (1.0 - pots.max(1.0).ln() / REFERENCE_FOLD_POTS.ln()).max(0.0);
+    let k = ((1.0 + t) / (1.0 - t)).powf(strength);
+    let folds = f * k;
+    if folds > 0.0 {
+        folds / (folds + 1.0 - f)
+    } else {
+        0.0
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -237,15 +295,14 @@ impl Profile {
     ///
     /// Same shapes as [`preflop_strategy`](Self::preflop_strategy): rows are
     /// combos, `weights` is the bot's range at the node (any scale; dead
-    /// combos 0). `facing` is the number of bets and raises already made on
-    /// this street (0 = nobody bet, 1 = facing a bet, 2+ = facing a raise).
+    /// combos 0).
     pub fn postflop_strategy(
         &self,
         actions: &[Action],
         strategy: &[f32],
         ev: &[f32],
         weights: &[f32],
-        facing: usize,
+        price: Price,
     ) -> Vec<f32> {
         let k = actions.len();
         let n = weights.len();
@@ -273,9 +330,9 @@ impl Profile {
 
         // 1. Folding to a bet or a raise.
         if let Some(fold) = fold
-            && facing > 0
+            && price.facing > 0
         {
-            let adj = if facing == 1 {
+            let adj = if price.facing == 1 {
                 q.fold_to_cbet
             } else {
                 q.fold_to_raise
@@ -287,7 +344,12 @@ impl Profile {
             };
             let (have, cap) = masses(&s, k, &weights, &g);
             // Folding more means continuing less, and the other way round.
-            let target = toward(have, -adj, cap);
+            let target = if q.fold_by_size && adj < 0.0 && cap > 0.0 {
+                let f = (1.0 - have / cap).clamp(0.0, 1.0);
+                cap * (1.0 - fold_by_size(f, adj, price.pots()))
+            } else {
+                toward(have, -adj, cap)
+            };
             move_mass(&mut s, k, ev, &weights, &g, have, cap, target);
         }
         if aggressive.is_empty() || passive.is_empty() {
@@ -596,10 +658,20 @@ mod tests {
                 fold_to_raise: 0.0,
                 bluff_value_shift: 0.0,
                 aggression: 0.0,
+                fold_by_size: false,
             },
             sizing: SizingPreference {
                 prefer: Sizing::Reference,
             },
+        }
+    }
+
+    /// A pot-sized price.
+    fn at(facing: usize) -> Price {
+        Price {
+            facing,
+            to_call: 100.0,
+            pot: 200.0,
         }
     }
 
@@ -724,6 +796,7 @@ mod tests {
             fold_to_raise,
             bluff_value_shift: bvs,
             aggression,
+            fold_by_size: false,
         };
         p.sizing.prefer = prefer;
         p
@@ -755,7 +828,7 @@ mod tests {
         let (s, ev, w) = facing_bet();
         let p = postflop(0.0, 0.0, 0.0, 0.0, Sizing::Reference);
         for facing in 0..3 {
-            let out = p.postflop_strategy(&FACING_BET, &s, &ev, &w, facing);
+            let out = p.postflop_strategy(&FACING_BET, &s, &ev, &w, at(facing));
             for (a, b) in out.iter().zip(&s) {
                 assert!((a - b).abs() < 1e-6, "{out:?}");
             }
@@ -769,21 +842,72 @@ mod tests {
         // Facing a bet: fold share f → f + 0.5 (1 − f); the raise share
         // follows the continuing range (aggression 0).
         let nit = postflop(0.5, 0.0, 0.0, 0.0, Sizing::Reference);
-        let out = nit.postflop_strategy(&FACING_BET, &s, &ev, &w, 1);
+        let out = nit.postflop_strategy(&FACING_BET, &s, &ev, &w, at(1));
         let want = before + 0.5 * (1.0 - before);
         assert!((share(&out, 3, &w, &[0]) - want).abs() < 1e-5, "{out:?}");
         // The worst continuing hand folds first: the mixed one.
         assert!(out[6] > 0.99, "{out:?}");
         // Facing a raise the other parameter applies.
-        let out = nit.postflop_strategy(&FACING_BET, &s, &ev, &w, 2);
+        let out = nit.postflop_strategy(&FACING_BET, &s, &ev, &w, at(2));
         assert!((share(&out, 3, &w, &[0]) - before).abs() < 1e-5);
         // A station folds less: f → f × (1 − 0.5).
         let station = postflop(-0.5, -0.5, 0.0, 0.0, Sizing::Reference);
-        let out = station.postflop_strategy(&FACING_BET, &s, &ev, &w, 2);
+        let out = station.postflop_strategy(&FACING_BET, &s, &ev, &w, at(2));
         assert!((share(&out, 3, &w, &[0]) - before * 0.5).abs() < 1e-5);
         // Nothing to fold to at an unopened node.
-        let out = nit.postflop_strategy(&FACING_BET, &s, &ev, &w, 0);
+        let out = nit.postflop_strategy(&FACING_BET, &s, &ev, &w, at(0));
         assert!((share(&out, 3, &w, &[0]) - before).abs() < 1e-6);
+    }
+
+    #[test]
+    fn fold_by_size_fades_out_with_the_bet() {
+        // Same odds shift up to the pot, none from 4x: a station that folds
+        // half as often to a pot bet folds like the reference to a shove.
+        assert!((fold_by_size(0.5, -0.5, 1.0) - 0.25).abs() < 1e-12);
+        assert_eq!(fold_by_size(0.5, -0.5, 0.33), fold_by_size(0.5, -0.5, 1.0));
+        assert!((fold_by_size(0.9, -0.5, 4.0) - 0.9).abs() < 1e-12);
+        assert!((fold_by_size(0.9, -0.5, 18.0) - 0.9).abs() < 1e-12);
+        assert!((fold_by_size(0.9, -0.5, f64::INFINITY) - 0.9).abs() < 1e-12);
+        let mid = fold_by_size(0.9, -0.5, 2.0);
+        assert!(mid > fold_by_size(0.9, -0.5, 1.0) && mid < 0.9, "{mid}");
+        // Extremes stay finite.
+        assert_eq!(fold_by_size(1.0, -1.0, 1.0), 0.0);
+        assert_eq!(fold_by_size(1.0, -1.0, 9.0), 1.0);
+        assert_eq!(fold_by_size(0.0, -0.5, 1.0), 0.0);
+
+        let (s, ev, w) = facing_bet();
+        let before = share(&s, 3, &w, &[0]);
+        let folds = |p: &Profile, to_call: f64| {
+            let price = Price {
+                facing: 1,
+                to_call,
+                pot: 100.0 + to_call,
+            };
+            share(
+                &p.postflop_strategy(&FACING_BET, &s, &ev, &w, price),
+                3,
+                &w,
+                &[0],
+            )
+        };
+        let mut station = postflop(-0.5, 0.0, 0.0, 0.0, Sizing::Reference);
+        assert!((folds(&station, 1800.0) - before * 0.5).abs() < 1e-5);
+        station.postflop.fold_by_size = true;
+        assert!((folds(&station, 1800.0) - before).abs() < 1e-5);
+        assert!(folds(&station, 75.0) < before * 0.6);
+        // Folding more than the reference is not affected.
+        let mut nit = postflop(0.5, 0.0, 0.0, 0.0, Sizing::Reference);
+        let plain = folds(&nit, 1800.0);
+        nit.postflop.fold_by_size = true;
+        assert_eq!(folds(&nit, 1800.0), plain);
+    }
+
+    #[test]
+    fn fold_by_size_is_written_only_when_on() {
+        let mut p = postflop(-0.5, 0.0, 0.0, 0.0, Sizing::Reference);
+        assert!(!p.to_toml().contains("fold_by_size"));
+        p.postflop.fold_by_size = true;
+        assert_eq!(Profile::from_toml(&p.to_toml()).unwrap(), p);
     }
 
     #[test]
@@ -794,15 +918,25 @@ mod tests {
         ];
         let w = vec![1.0, 2.0, 1.0, 3.0];
         let before = share(&s, 3, &w, &[1, 2]);
-        let out = postflop(0.0, 0.0, 0.0, 0.5, Sizing::Reference)
-            .postflop_strategy(&OPEN, &s, &ev, &w, 0);
+        let out = postflop(0.0, 0.0, 0.0, 0.5, Sizing::Reference).postflop_strategy(
+            &OPEN,
+            &s,
+            &ev,
+            &w,
+            at(0),
+        );
         let after = share(&out, 3, &w, &[1, 2]);
         assert!(
             (after - (before + 0.5 * (1.0 - before))).abs() < 1e-5,
             "{before} → {after}"
         );
-        let out = postflop(0.0, 0.0, 0.0, -0.5, Sizing::Reference)
-            .postflop_strategy(&OPEN, &s, &ev, &w, 0);
+        let out = postflop(0.0, 0.0, 0.0, -0.5, Sizing::Reference).postflop_strategy(
+            &OPEN,
+            &s,
+            &ev,
+            &w,
+            at(0),
+        );
         assert!((share(&out, 3, &w, &[1, 2]) - before * 0.5).abs() < 1e-5);
     }
 
@@ -834,16 +968,31 @@ mod tests {
         let w = vec![1.0, 1.0, 1.0];
         let before = share(&s, 3, &w, &[1, 2]);
         let base = aggressive_strength(&s, 3, &ev, &s, &w, &[1, 2]);
-        let value = postflop(0.0, 0.0, 0.5, 0.0, Sizing::Reference)
-            .postflop_strategy(&OPEN, &s, &ev, &w, 0);
+        let value = postflop(0.0, 0.0, 0.5, 0.0, Sizing::Reference).postflop_strategy(
+            &OPEN,
+            &s,
+            &ev,
+            &w,
+            at(0),
+        );
         assert!((share(&value, 3, &w, &[1, 2]) - before).abs() < 1e-5);
         assert!(aggressive_strength(&value, 3, &ev, &s, &w, &[1, 2]) > base + 0.5);
         // Fully value-heavy: the strong hand bets everything it can.
-        let full = postflop(0.0, 0.0, 1.0, 0.0, Sizing::Reference)
-            .postflop_strategy(&OPEN, &s, &ev, &w, 0);
+        let full = postflop(0.0, 0.0, 1.0, 0.0, Sizing::Reference).postflop_strategy(
+            &OPEN,
+            &s,
+            &ev,
+            &w,
+            at(0),
+        );
         assert!((full[1] + full[2] - 0.9).abs() < 1e-5, "{full:?}");
-        let bluffy = postflop(0.0, 0.0, -0.5, 0.0, Sizing::Reference)
-            .postflop_strategy(&OPEN, &s, &ev, &w, 0);
+        let bluffy = postflop(0.0, 0.0, -0.5, 0.0, Sizing::Reference).postflop_strategy(
+            &OPEN,
+            &s,
+            &ev,
+            &w,
+            at(0),
+        );
         assert!((share(&bluffy, 3, &w, &[1, 2]) - before).abs() < 1e-5);
         assert!(aggressive_strength(&bluffy, 3, &ev, &s, &w, &[1, 2]) < base - 0.5);
     }
@@ -853,14 +1002,24 @@ mod tests {
         let s = vec![0.0, 0.4, 0.6, 1.0, 0.0, 0.0];
         let ev = vec![0.0; 6];
         let w = vec![1.0, 1.0];
-        let small =
-            postflop(0.0, 0.0, 0.0, 0.0, Sizing::Small).postflop_strategy(&OPEN, &s, &ev, &w, 0);
+        let small = postflop(0.0, 0.0, 0.0, 0.0, Sizing::Small).postflop_strategy(
+            &OPEN,
+            &s,
+            &ev,
+            &w,
+            at(0),
+        );
         assert!(
             (small[1] - 0.7).abs() < 1e-6 && (small[2] - 0.3).abs() < 1e-6,
             "{small:?}"
         );
-        let large =
-            postflop(0.0, 0.0, 0.0, 0.0, Sizing::Large).postflop_strategy(&OPEN, &s, &ev, &w, 0);
+        let large = postflop(0.0, 0.0, 0.0, 0.0, Sizing::Large).postflop_strategy(
+            &OPEN,
+            &s,
+            &ev,
+            &w,
+            at(0),
+        );
         assert!(
             (large[1] - 0.2).abs() < 1e-6 && (large[2] - 0.8).abs() < 1e-6,
             "{large:?}"
@@ -868,7 +1027,7 @@ mod tests {
         // One size (plus all-in): nothing to prefer.
         let one = [Action::Check, Action::Bet(150), Action::AllIn];
         let out =
-            postflop(0.0, 0.0, 0.0, 0.0, Sizing::Large).postflop_strategy(&one, &s, &ev, &w, 0);
+            postflop(0.0, 0.0, 0.0, 0.0, Sizing::Large).postflop_strategy(&one, &s, &ev, &w, at(0));
         assert!((out[1] - 0.4).abs() < 1e-6);
     }
 
@@ -923,19 +1082,23 @@ mod tests {
             q in prop::collection::vec(-1.0f64..=1.0, 4),
             facing in 0usize..3,
             prefer in 0u8..3,
+            fold_by_size: bool,
+            to_call in 0.0f64..5000.0,
         ) {
             let prefer = [Sizing::Reference, Sizing::Small, Sizing::Large][usize::from(prefer)];
-            let p = postflop(q[0], q[1], q[2], q[3], prefer);
+            let mut p = postflop(q[0], q[1], q[2], q[3], prefer);
+            p.postflop.fold_by_size = fold_by_size;
+            let price = Price { facing, to_call, pot: 300.0 + to_call };
             let actions: &[Action] = if facing == 0 { &OPEN } else { &FACING_BET };
-            let a = p.postflop_strategy(actions, &s, &ev, &w, facing);
-            prop_assert_eq!(&a, &p.postflop_strategy(actions, &s, &ev, &w, facing));
+            let a = p.postflop_strategy(actions, &s, &ev, &w, price);
+            prop_assert_eq!(&a, &p.postflop_strategy(actions, &s, &ev, &w, price));
             for row in a.chunks(3) {
                 prop_assert!(row.iter().all(|x| x.is_finite() && *x >= 0.0), "{:?}", row);
                 prop_assert!((row.iter().sum::<f32>() - 1.0).abs() < 1e-4, "{:?}", row);
             }
             // Scale-free in the weights.
             let w10: Vec<f32> = w.iter().map(|x| x * 10.0).collect();
-            let b = p.postflop_strategy(actions, &s, &ev, &w10, facing);
+            let b = p.postflop_strategy(actions, &s, &ev, &w10, price);
             for (x, y) in a.iter().zip(&b) {
                 prop_assert!((x - y).abs() < 1e-3);
             }

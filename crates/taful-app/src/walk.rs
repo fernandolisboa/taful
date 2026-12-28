@@ -57,7 +57,8 @@ struct RiverVs {
 struct Vs {
     /// Profile section in the file.
     index: usize,
-    /// The profile as the build locked it (the file's copy), for rivers.
+    /// The profile for rivers: the file's copy, always folding by bet size
+    /// (D34), also when the build locked the flop and turn without it.
     profile: Arc<Profile>,
     /// 0 = the bot is out of position.
     bot: usize,
@@ -174,8 +175,9 @@ impl Walk {
         let Some(index) = self.file.profile_index(id) else {
             return Ok(None);
         };
-        let profile = Profile::from_toml(&self.file.profile(index).profile)
+        let mut profile = Profile::from_toml(&self.file.profile(index).profile)
             .map_err(|e| PostflopError::Library(format!("profile `{id}` in the file: {e}")))?;
+        profile.postflop.fold_by_size = true;
         // The bot starts from the profile's own preflop range along the line
         // (#48; the reference range in a file without one), and follows the
         // profile from here on.
