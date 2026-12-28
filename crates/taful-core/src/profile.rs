@@ -42,12 +42,10 @@
 //!    best continuing action over folding, as preflop.
 //!
 //!    With [`fold_by_size`](PostflopDeviation::fold_by_size), a negative
-//!    shift `t` depends on the price instead: the odds of folding are
-//!    multiplied by `((1 + t) / (1 − t))^s`, where `s` is 1 up to a
-//!    pot-sized bet and falls with the log of the size to 0 at
-//!    [`REFERENCE_FOLD_POTS`] times the pot (see [`Price`]). At an even fold
-//!    share both forms agree. Scaling the share itself leaves a station
-//!    calling an all-in of many times the pot several times too often.
+//!    shift applies in full up to a pot-sized bet and falls with the log of
+//!    the size to 0 at [`REFERENCE_FOLD_POTS`] times the pot (see
+//!    [`Price`]). Without it a station calls an all-in of many times the pot
+//!    several times too often.
 //! 2. *Aggression.* Among the hands that do not fold, the share that bets
 //!    or raises moves toward all of them (`aggression > 0`) or none (`< 0`)
 //!    the same way, checks and calls ↔ bets and raises, by reference EV of
@@ -145,17 +143,11 @@ impl Price {
     }
 }
 
-/// Fold share `f` under a negative shift `t` facing a bet of `pots` times
-/// the pot (`fold_by_size`).
-fn fold_by_size(f: f64, t: f64, pots: f64) -> f64 {
-    let strength = (1.0 - pots.max(1.0).ln() / REFERENCE_FOLD_POTS.ln()).max(0.0);
-    let k = ((1.0 + t) / (1.0 - t)).powf(strength);
-    let folds = f * k;
-    if folds > 0.0 {
-        folds / (folds + 1.0 - f)
-    } else {
-        0.0
-    }
+/// How much of a negative fold shift applies facing a bet of `pots` times
+/// the pot (`fold_by_size`): all of it up to the pot, none from
+/// [`REFERENCE_FOLD_POTS`], linear in the log of the size between them.
+fn size_strength(pots: f64) -> f64 {
+    (1.0 - pots.max(1.0).ln() / REFERENCE_FOLD_POTS.ln()).max(0.0)
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -344,12 +336,12 @@ impl Profile {
             };
             let (have, cap) = masses(&s, k, &weights, &g);
             // Folding more means continuing less, and the other way round.
-            let target = if q.fold_by_size && adj < 0.0 && cap > 0.0 {
-                let f = (1.0 - have / cap).clamp(0.0, 1.0);
-                cap * (1.0 - fold_by_size(f, adj, price.pots()))
+            let adj = if q.fold_by_size && adj < 0.0 {
+                adj * size_strength(price.pots())
             } else {
-                toward(have, -adj, cap)
+                adj
             };
+            let target = toward(have, -adj, cap);
             move_mass(&mut s, k, ev, &weights, &g, have, cap, target);
         }
         if aggressive.is_empty() || passive.is_empty() {
@@ -861,19 +853,12 @@ mod tests {
 
     #[test]
     fn fold_by_size_fades_out_with_the_bet() {
-        // Same odds shift up to the pot, none from 4x: a station that folds
-        // half as often to a pot bet folds like the reference to a shove.
-        assert!((fold_by_size(0.5, -0.5, 1.0) - 0.25).abs() < 1e-12);
-        assert_eq!(fold_by_size(0.5, -0.5, 0.33), fold_by_size(0.5, -0.5, 1.0));
-        assert!((fold_by_size(0.9, -0.5, 4.0) - 0.9).abs() < 1e-12);
-        assert!((fold_by_size(0.9, -0.5, 18.0) - 0.9).abs() < 1e-12);
-        assert!((fold_by_size(0.9, -0.5, f64::INFINITY) - 0.9).abs() < 1e-12);
-        let mid = fold_by_size(0.9, -0.5, 2.0);
-        assert!(mid > fold_by_size(0.9, -0.5, 1.0) && mid < 0.9, "{mid}");
-        // Extremes stay finite.
-        assert_eq!(fold_by_size(1.0, -1.0, 1.0), 0.0);
-        assert_eq!(fold_by_size(1.0, -1.0, 9.0), 1.0);
-        assert_eq!(fold_by_size(0.0, -0.5, 1.0), 0.0);
+        assert_eq!(size_strength(0.0), 1.0);
+        assert_eq!(size_strength(1.0), 1.0);
+        assert!((size_strength(2.0) - 0.5).abs() < 1e-12);
+        assert!(size_strength(4.0).abs() < 1e-12);
+        assert_eq!(size_strength(18.0), 0.0);
+        assert_eq!(size_strength(f64::INFINITY), 0.0);
 
         let (s, ev, w) = facing_bet();
         let before = share(&s, 3, &w, &[0]);
@@ -894,7 +879,8 @@ mod tests {
         assert!((folds(&station, 1800.0) - before * 0.5).abs() < 1e-5);
         station.postflop.fold_by_size = true;
         assert!((folds(&station, 1800.0) - before).abs() < 1e-5);
-        assert!(folds(&station, 75.0) < before * 0.6);
+        assert!((folds(&station, 200.0) - before * 0.75).abs() < 1e-5);
+        assert!((folds(&station, 100.0) - before * 0.5).abs() < 1e-5);
         // Folding more than the reference is not affected.
         let mut nit = postflop(0.5, 0.0, 0.0, 0.0, Sizing::Reference);
         let plain = folds(&nit, 1800.0);
