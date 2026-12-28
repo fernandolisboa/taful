@@ -124,7 +124,10 @@ const SUMMARY_H: f32 = 88.;
 const NEXT_H: f32 = 72.;
 /// The narrowest a track's column gets: what the design gives it at 1280.
 const COLUMN_MIN: f32 = 224.;
+/// A row's height while its title fits on two lines; a longer title wraps
+/// on and the row grows with it (titles are never cut).
 const ROW_H: f32 = 54.;
+const ROW_PAD: f32 = 3.;
 /// A level without lessons yet ("em breve"), when the columns share a row.
 const SOON_W: f32 = 190.;
 
@@ -301,38 +304,47 @@ fn blocks(room: f32, n: usize, tracks: usize) -> (f32, f32, f32) {
 fn next_lesson(ui: &Ui, pal: &Pal, data: &Lessons, meta: bool, cx: &mut Context<Shell>) -> Div {
     let i18n = &ui.i18n;
     let next = match &data.summary.next {
+        // The title gets the whole cell up to the button, on two lines if
+        // it needs them; the detail line sits beside the label.
         Some(n) => div()
             .child(
                 div()
-                    .flex_shrink()
+                    .flex_1()
                     .min_w(px(0.))
                     .child(
-                        label(&i18n.tr("cockpit-next-lesson"), pal)
-                            .text_color(pal.amber)
-                            .whitespace_nowrap(),
+                        div()
+                            .flex()
+                            .items_center()
+                            .gap(px(10.))
+                            .child(
+                                label(&i18n.tr("cockpit-next-lesson"), pal)
+                                    .flex_none()
+                                    .text_color(pal.amber)
+                                    .whitespace_nowrap(),
+                            )
+                            .when(meta, |d| {
+                                d.child(
+                                    div()
+                                        .flex_1()
+                                        .min_w(px(0.))
+                                        .text_size(px(12.))
+                                        .text_color(pal.muted)
+                                        .truncate()
+                                        .child(super::home::next_meta(ui, n)),
+                                )
+                            }),
                     )
                     .child(
                         div()
                             .mt(px(3.))
                             .text_size(px(19.))
+                            .line_height(px(24.))
                             .font_weight(STRONG)
-                            .truncate()
+                            .line_clamp(2)
+                            .text_ellipsis()
                             .child(n.title.clone()),
                     ),
             )
-            .when(meta, |d| {
-                d.child(
-                    div()
-                        .flex_shrink()
-                        .min_w(px(0.))
-                        .mt(px(16.))
-                        .text_size(px(12.))
-                        .text_color(pal.muted)
-                        .truncate()
-                        .child(super::home::next_meta(ui, n)),
-                )
-            })
-            .child(div().flex_1())
             .child(
                 btn(
                     "cockpit_continue",
@@ -660,8 +672,9 @@ fn test_row(
         .flex_none()
         .items_center()
         .gap(px(8.))
-        .h(px(ROW_H))
+        .min_h(px(ROW_H))
         .px(px(12.))
+        .py(px(ROW_PAD))
         .bg(pal.panel2)
         .when(t.suggested, |d| {
             d.bg(linear_gradient(
@@ -688,18 +701,28 @@ fn test_row(
                 .text_color(if t.suggested { pal.amber } else { pal.dim })
                 .child("✦"),
         )
+        // The detail line runs under the button too: beside it, a narrow
+        // column would leave it a few characters per line.
         .child(
             div()
                 .flex_1()
                 .min_w(px(0.))
                 .child(
                     div()
-                        .text_size(px(12.5))
-                        .font_weight(FontWeight::MEDIUM)
-                        .line_height(relative(1.25))
-                        .truncate()
-                        .when(locked, |d| d.text_color(pal.locked_text))
-                        .child(i18n.tr("tree-test")),
+                        .flex()
+                        .items_center()
+                        .gap(px(8.))
+                        .child(
+                            div()
+                                .flex_1()
+                                .min_w(px(0.))
+                                .text_size(px(12.5))
+                                .font_weight(FontWeight::MEDIUM)
+                                .line_height(relative(1.25))
+                                .when(locked, |d| d.text_color(pal.locked_text))
+                                .child(i18n.tr("tree-test")),
+                        )
+                        .child(side),
                 )
                 .child(
                     div()
@@ -707,11 +730,9 @@ fn test_row(
                         .font_family(MONO)
                         .text_size(px(10.))
                         .text_color(pal.dim)
-                        .truncate()
                         .child(detail),
                 ),
         )
-        .child(side)
 }
 
 fn row(
@@ -767,8 +788,9 @@ fn row(
         .flex_none()
         .items_center()
         .gap(px(8.))
-        .h(px(ROW_H))
+        .min_h(px(ROW_H))
         .px(px(12.))
+        .py(px(ROW_PAD))
         .when(is_next, |d| {
             d.bg(linear_gradient(
                 90.,
@@ -812,7 +834,6 @@ fn row(
                         .text_size(px(12.5))
                         .font_weight(FontWeight::MEDIUM)
                         .line_height(relative(1.25))
-                        .truncate()
                         .when(locked, |d| d.text_color(pal.locked_text))
                         .child(lesson.title.clone()),
                 )
