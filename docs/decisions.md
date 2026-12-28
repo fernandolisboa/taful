@@ -944,6 +944,7 @@ The author: "quero o mais completo". Theory does not depend on the table; holdin
 - The 4-bet lesson takes both ranges from Taful's own preflop chart (button 4-bet against the big blind): the caller has no AA or KK and almost no AK, because the chart goes all-in with them. Equities use those ranges as authored inputs, so they do not follow a rebuilt chart.
 - The hard-rivers lesson plays one board (Q-8-2-5-3) four times, from both seats. Its point is a pair of hands the reference splits against intuition: facing an all-in of three times the pot, Q6 folds and 84 calls.
 - 3-bet, 4-bet and 5-bet sizes at 200 bb are stated as examples for the math, not as solver output.
+- Follow-up (2026-12-28): `four-bet-pots` and `facing-a-3bet` (Intermediário) gave textbook ranges that the chart does not play from the button and the big blind (QQ and ace-blocker 5-bet jams, A5s 4-bets). They now state the chart's ranges and say how the seat changes them. The percentages are typed from the chart, so a rebuilt chart means rereading both.
 
 ### As built (2026-12-22, #132: Pró tournaments)
 - Lessons, in syllabus order: `icm-pressure`, `mtt-bubble`, `final-tables`, `bounties-pko`, `sng-endgame` (theme "formats", no practice).

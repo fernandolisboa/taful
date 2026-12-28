@@ -4,7 +4,7 @@ version = 1
 title = "4-bets e potes de SPR baixo"
 prerequisites = ["facing-a-3bet", "spr-101"]
 tags = ["preflop", "postflop"]
-glossary = ["four-bet", "spr", "blocker"]
+glossary = ["four-bet", "five-bet", "spr", "blocker"]
 unlock = { quiz = "four-bet-pots-quiz" }
 minutes = 6
 +++
@@ -21,15 +21,27 @@ Compare com um pote de raise simples (SPR {{ calc: spr(stack=97.5, pot=5.5) | ra
 
 ## Enfrentando um 4-bet
 
-Contra um 4-bet você pode foldar, pagar ou ir all-in (um 5-bet). Os ranges agora são estreitos:
+Contra um 4-bet você pode foldar, pagar ou ir all-in (um [5-bet](term:five-bet)). Continue na mesma mão: você deu 3-bet do big blind e o botão aumentou para 21 bb. O chart do Taful faz isto:
 
-- **All-in:** AA e KK, parte de QQ e AK, e algumas mãos com [blocker](term:blocker) de ás que não podem pagar com lucro.
-- **Call:** em posição, mãos que acertam bem o flop e não estão dominadas: QQ, JJ, às vezes AK, AQs.
-- **Fold:** todo o resto. Um 3-bet de blefe que leva 4-bet normalmente folda.
+- **All-in, cerca de 16% das vezes:** AA, KK e quase sempre AK.
+- **Call, cerca de 52%:** QQ, JJ, TT, a maioria dos pares menores, AQ e mãos suited como AJs, ATs e KQs. O preço é bom: são 11,5 bb a mais, o que pede {{ calc: pot_odds(pot=19.5, bet=11.5) | pct(0) }} de equity.
+- **Fold, cerca de 32%:** o resto, como AJo, KQo e JTs. Um 3-bet de blefe que leva 4-bet normalmente folda.
+
+Por que QQ só paga? Por causa de quem paga um all-in: principalmente AA, KK, QQ e AK suited. Contra essas mãos, QQ tem {{ calc: equity_vs_range(hero="QsQd", villain="AA,KK,QQ,AKs", board="") | pct(0) }}, e o all-in faz foldar as mãos que QQ vence, como JJ. Com AK é diferente: ele é [blocker](term:blocker) de AA e KK e muitas vezes erra o flop, então ganha mais vendo as cinco cartas.
+
+## A posição muda a resposta
+
+Esse range é o dos blinds contra o botão. Em outras posições, o chart muda nas bordas:
+
+- **Contra um 4-bet do UTG:** o range do outro lado é mais fechado, então, no big blind, até KK e AK só pagam.
+- **No botão contra o cutoff:** nas poucas vezes em que o chart dá 3-bet com A5s, ele responde ao 4-bet com all-in. É aqui que aparece o blefe com blocker de ás.
+- **Blind contra blind:** os ranges são largos, e QQ também vai all-in.
 
 ## 4-bets de blefe
 
-4-bets de blefe precisam mais de blockers do que de jogabilidade: A5s bloqueia AA e AK e ainda tem um pouco de equity quando pago. Use poucos; a maioria dos jogadores não dá 3-bet o bastante para muitos 4-bets de blefe darem lucro.
+4-bets de blefe precisam mais de blockers do que de jogabilidade. Do botão contra o big blind, o chart usa parte de KJs e KTs: o rei bloqueia KK e AK. A5s bloqueia AA e AK, mas ali ganha mais pagando o 3-bet em posição. No UTG, A5s vira, sim, um 4-bet de blefe.
+
+Use poucos; a maioria dos jogadores não dá 3-bet o bastante para muitos 4-bets de blefe darem lucro.
 
 ## Depois do flop
 

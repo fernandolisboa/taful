@@ -4,7 +4,7 @@ version = 1
 title = "4-bets and low-SPR pots"
 prerequisites = ["facing-a-3bet", "spr-101"]
 tags = ["preflop", "postflop"]
-glossary = ["four-bet", "spr", "blocker"]
+glossary = ["four-bet", "five-bet", "spr", "blocker"]
 unlock = { quiz = "four-bet-pots-quiz" }
 minutes = 6
 +++
@@ -21,15 +21,27 @@ Compare a single-raised pot (SPR {{ calc: spr(stack=97.5, pot=5.5) | ratio }}) o
 
 ## Facing a 4-bet
 
-Against a 4-bet you can fold, call, or move all-in (a 5-bet). Ranges are narrow now:
+Against a 4-bet you can fold, call, or move all-in (a [5-bet](term:five-bet)). Stay in the same hand: you 3-bet from the big blind and the button made it 21 bb. This is what Taful's chart does:
 
-- **All-in:** AA and KK, some QQ and AK, and a few hands with an ace [blocker](term:blocker) that cannot call profitably.
-- **Call:** in position, hands that flop well and are not dominated: QQ, JJ, AK sometimes, AQs.
-- **Fold:** everything else. A 3-bet bluff that gets 4-bet usually folds.
+- **All-in, about 16% of the time:** AA, KK and almost always AK.
+- **Call, about 52%:** QQ, JJ, TT, most of the lower pairs, AQ and suited hands such as AJs, ATs and KQs. The price is good: 11.5 bb more, which needs {{ calc: pot_odds(pot=19.5, bet=11.5) | pct(0) }} equity.
+- **Fold, about 32%:** the rest, such as AJo, KQo and JTs. A 3-bet bluff that gets 4-bet usually folds.
+
+Why does QQ only call? Because of who calls an all-in: mostly AA, KK, QQ and suited AK. Against those hands QQ has {{ calc: equity_vs_range(hero="QsQd", villain="AA,KK,QQ,AKs", board="") | pct(0) }}, and the all-in makes the hands QQ beats, such as JJ, fold. AK is different: it is a [blocker](term:blocker) to AA and KK, and it often misses the flop, so it gains more from seeing all five cards.
+
+## The seat changes the answer
+
+That range is for the blinds against the button. In other seats the chart changes at the edges:
+
+- **Against a 4-bet from UTG:** the range you face is tighter, so from the big blind even KK and AK just call.
+- **On the button against the cutoff:** the few times the chart 3-bets A5s, it answers the 4-bet with an all-in. This is where the bluff with an ace blocker appears.
+- **Blind against blind:** ranges are wide, and QQ goes all-in too.
 
 ## 4-bet bluffs
 
-4-bet bluffs need blockers more than playability: A5s blocks AA and AK and still has a little equity when called. Keep them few; most players do not 3-bet enough to make many 4-bet bluffs profitable.
+4-bet bluffs need blockers more than playability. From the button against the big blind, the chart uses some KJs and KTs: the king blocks KK and AK. A5s blocks AA and AK, but there it earns more by calling the 3-bet in position. From UTG, A5s does become a 4-bet bluff.
+
+Keep them few; most players do not 3-bet enough to make many 4-bet bluffs profitable.
 
 ## After the flop
 
