@@ -172,10 +172,10 @@ impl FlopSums {
         self.fixed += w * o.fixed;
     }
     pub fn cbet_pct(&self) -> Option<f64> {
-        (self.cbet_opp > 1e-12).then(|| 100.0 * self.cbet / self.cbet_opp)
+        (self.cbet_opp > 1e-12).then_some(100.0 * self.cbet / self.cbet_opp)
     }
     pub fn fold_to_cbet_pct(&self) -> Option<f64> {
-        (self.fcb_opp > 1e-12).then(|| 100.0 * self.fcb / self.fcb_opp)
+        (self.fcb_opp > 1e-12).then_some(100.0 * self.fcb / self.fcb_opp)
     }
     /// Aggression factor: bets and raises per call (infinite when the bot
     /// bets but never calls).
