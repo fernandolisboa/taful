@@ -127,7 +127,7 @@ const COLUMN_MIN: f32 = 224.;
 /// A row's height while its title fits on two lines; a longer title wraps
 /// on and the row grows with it (titles are never cut).
 const ROW_H: f32 = 54.;
-const ROW_PAD: f32 = 3.;
+const ROW_PAD: f32 = 2.5;
 /// A level without lessons yet ("em breve"), when the columns share a row.
 const SOON_W: f32 = 190.;
 
