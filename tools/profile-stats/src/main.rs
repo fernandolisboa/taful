@@ -301,7 +301,7 @@ fn cmd_preflop(o: &Opts) -> Result<(), String> {
 
 fn print_flop(id: &str, s: &FlopSums) {
     let all = s.decisions() + s.missing;
-    let pct = |x: f64| fmt((all > 0.0).then(|| 100.0 * x / all), 1);
+    let pct = |x: f64| fmt((all > 0.0).then_some(100.0 * x / all), 1);
     println!(
         "{:<28} {:>6} {:>6} {:>6} {:>7} {:>7}",
         id,

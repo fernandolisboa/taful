@@ -194,7 +194,7 @@ impl App {
             .filter_map(|k| {
                 let of_kind: Vec<_> = recent.iter().filter(|a| a.exercise == k.id()).collect();
                 let right = of_kind.iter().filter(|a| a.correct).count();
-                (!of_kind.is_empty()).then(|| (k, right as f64 / of_kind.len() as f64))
+                (!of_kind.is_empty()).then_some((k, right as f64 / of_kind.len() as f64))
             })
             .collect();
         focus.sort_by(|a, b| a.1.total_cmp(&b.1));

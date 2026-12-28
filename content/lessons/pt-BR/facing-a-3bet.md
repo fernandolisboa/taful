@@ -29,7 +29,7 @@ A ideia da [frequência mínima de defesa](term:mdf) vale mais ou menos antes do
 
 ## 4-bets
 
-Dê 4-bet por valor com o topo (QQ+, AK) e acrescente alguns blefes com blockers, como A5s. O 4-bet do Taful é 2,2 vezes o 3-bet (cerca de 21 bb contra um 3-bet de 9,5 bb).
+Dê 4-bet por valor com o topo do seu range e acrescente alguns blefes com blockers. Do botão contra o big blind, o chart do Taful dá 4-bet com JJ+, quase todo TT e a maior parte de AK, e blefa com parte de KJs e KTs; A5s paga. No UTG contra os blinds, o range de valor é mais fechado, e A5s vira o blefe. O 4-bet do Taful é 2,2 vezes o 3-bet (cerca de 21 bb contra um 3-bet de 9,5 bb).
 
 ## A pergunta certa
 

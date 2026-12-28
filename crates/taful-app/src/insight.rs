@@ -218,7 +218,7 @@ fn preflop(
             won += combos * f64::from(tables.equity[class * HandClass::COUNT + b]);
             total += combos;
         }
-        (total > 0.0).then(|| VsRange {
+        (total > 0.0).then_some(VsRange {
             villain,
             equity: won / total,
         })

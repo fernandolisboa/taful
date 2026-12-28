@@ -29,7 +29,7 @@ The [minimum defense frequency](term:mdf) idea applies loosely before the flop: 
 
 ## 4-bets
 
-4-bet for value with the top (QQ+, AK) and add a few bluffs with blockers, like A5s. Taful's 4-bet is 2.2 times the 3-bet (about 21 bb over a 9.5 bb 3-bet).
+4-bet for value with the top of your range and add a few bluffs with blockers. From the button against the big blind, Taful's chart 4-bets JJ+, most TT and most AK, and bluffs with some KJs and KTs; A5s calls. From UTG against the blinds the value range is tighter, and A5s becomes the bluff. Taful's 4-bet is 2.2 times the 3-bet (about 21 bb over a 9.5 bb 3-bet).
 
 ## The question to ask
 
