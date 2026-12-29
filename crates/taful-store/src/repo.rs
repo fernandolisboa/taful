@@ -1371,7 +1371,9 @@ mod tests {
 
     #[test]
     fn attempts() {
-        let (s, _) = store();
+        let (s, t) = store();
+        // Attempts in the same millisecond have no order.
+        let tick = || t.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
         s.insert_calc_attempt(&NewCalcAttempt {
             exercise: "mdf",
             band: "bet_50",
@@ -1383,6 +1385,7 @@ mod tests {
             rating: "easy",
         })
         .unwrap();
+        tick();
         s.insert_calc_attempt(&NewCalcAttempt {
             exercise: "mdf",
             band: "bet_50",
@@ -1398,6 +1401,7 @@ mod tests {
         assert_eq!((st.attempts, st.correct), (2, 1));
         assert_eq!(st.mean_duration_ms, 3_000.0);
         assert_eq!(s.recent_calc_attempts(1).unwrap().len(), 1);
+        tick();
         s.insert_calc_attempt(&NewCalcAttempt {
             exercise: "spr",
             band: "low",
