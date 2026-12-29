@@ -20,6 +20,7 @@ use crate::felt::num;
 use crate::focus::Press;
 use crate::screen::Screen;
 use crate::shell::Shell;
+use crate::text_fit::OneLine;
 use crate::theme::alpha;
 
 // The design's sizes at 1600 × 900; widths stretch with the window.
@@ -595,7 +596,7 @@ fn leaks(ui: &Ui, pal: &Pal, list: &[Leak], w: f32, cx: &mut Context<Shell>) -> 
                     .child(
                         div()
                             .font_weight(FontWeight::MEDIUM)
-                            .truncate()
+                            .one_line()
                             .child(place),
                     )
                     // A flop's texture and the opponent take a second line.
@@ -799,7 +800,7 @@ fn tracks(
                     .flex_none()
                     .w(px(name_w))
                     .font_weight(FontWeight::MEDIUM)
-                    .truncate()
+                    .one_line()
                     .when(!open, |d| d.text_color(pal.dim))
                     .child(i18n.tr(&track.title_key())),
             )
@@ -1073,14 +1074,14 @@ fn shortcuts(ui: &Ui, pal: &Pal, d: &Dashboard, w: f32, cx: &mut Context<Shell>)
                         .child(
                             div()
                                 .font_weight(FontWeight::SEMIBOLD)
-                                .truncate()
+                                .one_line()
                                 .child(name),
                         )
                         .child(
                             div()
                                 .text_size(px(11.5))
                                 .text_color(pal.muted)
-                                .truncate()
+                                .one_line()
                                 .child(body),
                         ),
                 )

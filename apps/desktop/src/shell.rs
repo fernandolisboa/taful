@@ -1093,8 +1093,18 @@ impl Shell {
                 .items_center()
                 .gap(px(t.spacing.md))
                 .child(crate::tour::anchor("screen_title"))
-                .child(title)
-                .children(body.map(|b| b.flex_shrink().min_w_0().truncate()))
+                .child(
+                    // A narrow pane puts the description on its own line.
+                    div()
+                        .flex()
+                        .flex_shrink()
+                        .min_w_0()
+                        .flex_wrap()
+                        .items_center()
+                        .gap_x(px(t.spacing.md))
+                        .child(title)
+                        .children(body.map(|b| b.flex_shrink().min_w_0())),
+                )
                 .child(tour)
                 .into_any_element();
         }

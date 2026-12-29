@@ -14,6 +14,7 @@ use crate::glossary_tab::{ChipLook, Look};
 use crate::screen::Screen;
 use crate::shell::Shell;
 use crate::study::{GearLook, on_test_click};
+use crate::text_fit::OneLine;
 use crate::text_input::InputLook;
 use crate::theme::{Palette, alpha};
 
@@ -630,7 +631,7 @@ fn lesson_row(
         .min_w_0()
         .child(
             kit::sans_text(14.5, FontWeight::NORMAL)
-                .truncate()
+                .one_line()
                 .when(locked, |d| d.text_color(c.lesson_locked))
                 .child(SharedString::from(l.title.clone())),
         )

@@ -12,21 +12,28 @@ use taful_app::model::LessonState;
 use taful_app::next_step::{NextStep, StepLesson};
 use taful_app::today::Today;
 
-use super::chrome::MARGIN;
+use super::chrome::{MARGIN, NAV_H};
 use super::kit::{self, Fill, Pip, Raised};
 use super::paint::{self, Tex};
-use super::{Bx, CANVAS_W, bx, typo, u};
+use super::{Bx, CANVAS_W, bx, hold, small, squeeze, typo, u};
 use crate::focus::Press;
 use crate::screen::Screen;
 use crate::shell::Shell;
+use crate::text_fit::OneLine;
 use crate::theme::{Palette, alpha};
 
 const CARD_W: f32 = 344.;
 const CARD_H: f32 = 404.;
 const CARD_TOP: f32 = 232.;
 const CARD_STEP: f32 = 376.;
+/// The journey's line of text and its tiles.
+const TRACKS_TOP: f32 = 676.;
+const TILES_TOP: f32 = 718.;
+const TILE_H: f32 = 142.;
+/// Room under the tiles.
+const BOTTOM: f32 = 24.;
 /// A big card's width inside its border and padding.
-const CARD_INNER_W: f32 = CARD_W - 2. * 2.5 - 2. * 26.;
+const CARD_INNER_W: f32 = CARD_W - 2. * kit::SHEET_BORDER - 2. * 26.;
 /// The longest title two lines hold at the design's size.
 const TITLE_LETTERS: usize = 32;
 /// A card of the lesson's strip at full size.
@@ -62,7 +69,7 @@ struct Big {
     button: Option<Stateful<Div>>,
 }
 
-fn big(card: Big, slot: usize, bx: &Bx, p: &Palette) -> Div {
+fn big(card: Big, bx: &Bx, p: &Palette) -> Div {
     let tone = card.pip.tone(bx, p);
     // A title past two lines at the design's size is set smaller, so even
     // the longest (three lines) leaves room for the visual over the button.
@@ -71,18 +78,13 @@ fn big(card: Big, slot: usize, bx: &Bx, p: &Palette) -> Div {
     } else {
         31.
     };
-    let face = div()
+    // What wraps gets a definite width: the card's height is measured from
+    // it.
+    let inner = u(CARD_INNER_W);
+    let top = div()
         .flex()
         .flex_col()
-        .pt(u(22.))
-        .px(u(26.))
-        .pb(u(26.))
-        .child(
-            kit::icon(card.pip.path(), 150., alpha(tone, 0.07))
-                .absolute()
-                .right(u(14.))
-                .bottom(u(76.)),
-        )
+        .flex_none()
         .child(
             div().flex().child(
                 div()
@@ -104,6 +106,7 @@ fn big(card: Big, slot: usize, bx: &Bx, p: &Palette) -> Div {
             typo::caps(12., 800, 120)
                 .on(div())
                 .mt(u(16.))
+                .w(inner)
                 .text_color(card.pip.ink(bx, p))
                 .child(card.eyebrow.to_uppercase()),
         )
@@ -113,25 +116,52 @@ fn big(card: Big, slot: usize, bx: &Bx, p: &Palette) -> Div {
                 .on(div())
                 .mt(u(4.))
                 .mb(u(6.))
+                .w(inner)
                 .text_color(bx.ink)
                 .child(card.title),
         )
         .child(
             typo::text(15., 400)
                 .on(div())
+                .w(inner)
                 .text_color(bx.ink2)
                 .child(card.body),
         )
-        .children(card.visual.map(|v| v.mt(u(14.))))
+        .children(card.visual.map(|v| v.mt(u(14.)).w(inner)));
+    // No spacer that grows between the two: in a box as tall as its content
+    // it adds the box's padding to the height once more.
+    let face = div()
+        .flex()
+        .flex_col()
+        .justify_between()
+        .pt(u(22.))
+        .px(u(26.))
+        .pb(u(26.))
+        .child(
+            kit::icon(card.pip.path(), 150., alpha(tone, 0.07))
+                .absolute()
+                .right(u(14.))
+                .bottom(u(76.)),
+        )
+        .child(top)
         .children(card.corner.map(|c| c.absolute().top(u(22.)).right(u(22.))))
-        .child(div().flex_1())
-        .children(card.button.map(|b| b.w_full()));
-    kit::sheet(bx, face)
-        .absolute()
-        .left(u(MARGIN + slot as f32 * CARD_STEP))
-        .top(u(CARD_TOP))
+        // The button's drop hangs out of its box, which would leave it out
+        // of the card's height.
+        .child(
+            div()
+                .flex()
+                .flex_col()
+                .flex_none()
+                .h(u(kit::BTN_H))
+                .when(small(), |d| d.mt(u(12.)))
+                .children(card.button.map(|b| b.w_full())),
+        );
+    // As tall as the mockup's, and taller where a small window's text needs
+    // more lines (the row stretches all four).
+    kit::page_sheet(bx, face.h_full())
+        .relative()
         .w(u(CARD_W))
-        .h(u(CARD_H + 7.))
+        .min_h(u(CARD_H + kit::SHEET_DROP))
 }
 
 /// A tiny card of the lesson strip, `w` wide: done (a check), current
@@ -187,10 +217,13 @@ fn track_tile(
     bx: &Bx,
     p: &Palette,
 ) -> Div {
+    // A small window's names need the room.
+    let side = TILE_PX - 7. * squeeze();
+    let name_size = 17.5 - 4.5 * squeeze();
     let done = states.iter().filter(|s| **s == LessonState::Done).count();
     let current = states.iter().position(|s| *s == LessonState::Available);
     let (card_w, gap) = strip(
-        w - 2. * (TILE_PX + TILE_BORDER),
+        w - 2. * (side + TILE_BORDER),
         states.len(),
         TINY_W,
         (1.5, 3.),
@@ -218,12 +251,12 @@ fn track_tile(
         .border(u(TILE_BORDER))
         .border_color(alpha(bx.well, 0.55))
         .py(u(14.))
-        .px(u(TILE_PX))
+        .px(u(side))
         .child(
             div()
                 .flex()
                 .items_center()
-                .gap(u(10.))
+                .gap(u(10. - 4. * squeeze()))
                 .h(u(40.))
                 .child(
                     div()
@@ -250,7 +283,13 @@ fn track_tile(
                         .flex_1()
                         .min_w_0()
                         .whitespace_nowrap()
-                        .child(typo::disp(17.5, 700, 20).lh(1.1).on(div()).child(name))
+                        .child(
+                            typo::disp(name_size, 700, 20)
+                                .lh(1.1)
+                                .on(div())
+                                .when(small(), |d| d.one_line())
+                                .child(name),
+                        )
                         .child(
                             div()
                                 .flex()
@@ -332,7 +371,7 @@ pub fn view(shell: &mut Shell, cx: &mut Context<Shell>) -> AnyElement {
     let head = div()
         .absolute()
         .left(u(MARGIN))
-        .top(u(96.))
+        .top(u(96. - NAV_H))
         .flex()
         .flex_col()
         .child(
@@ -365,7 +404,7 @@ pub fn view(shell: &mut Shell, cx: &mut Context<Shell>) -> AnyElement {
     // would not fit the card (about 9.5 pixels a letter, tracked caps).
     let hero_eyebrow = {
         let full = words.eyebrow(&shell.ui);
-        if full.chars().count() as f32 * 9.5 <= CARD_INNER_W {
+        if full.chars().count() as f32 * hold(9.5, 12.) <= CARD_INNER_W {
             full
         } else {
             i18n.tr("next-step-label")
@@ -709,11 +748,10 @@ pub fn view(shell: &mut Shell, cx: &mut Context<Shell>) -> AnyElement {
 
     // ---- tracks ------------------------------------------------------------
     let row_head = div()
-        .absolute()
-        .left(u(MARGIN))
-        .right(u(MARGIN))
-        .top(u(676.))
         .flex()
+        .flex_none()
+        .mt(u(TRACKS_TOP - CARD_TOP - CARD_H - kit::SHEET_DROP))
+        .h(u(TILES_TOP - TRACKS_TOP))
         .justify_between()
         .items_baseline()
         .child(typo::disp(22., 800, 20).on(div()).child(i18n.tr_args(
@@ -764,35 +802,56 @@ pub fn view(shell: &mut Shell, cx: &mut Context<Shell>) -> AnyElement {
             &p,
         )
         .id(("home_track", k))
-        .absolute()
-        .left(u(MARGIN + k as f32 * (tile_w + gap)))
-        .top(u(718.))
+        .flex_none()
         .w(u(tile_w))
-        .h(u(142.))
+        .min_h(u(TILE_H))
         .cursor_pointer()
         .hover(|s| s.bg(alpha(bx.well, 0.55)))
         .press(cx.listener(|this, _, window, cx| this.select(Screen::SkillTree, window, cx)))
     });
     let tiles: Vec<_> = tiles.collect();
 
-    div()
-        .size_full()
-        .child(head)
-        .child(big(first, 0, &bx, &p).child(crate::tour::anchor("home_continue")))
-        .child(big(second, 1, &bx, &p))
-        .child(big(practice, 2, &bx, &p))
-        .child(big(calc, 3, &bx, &p))
+    let cards = div()
+        .relative()
+        .flex()
+        .flex_none()
+        .gap(u(CARD_STEP - CARD_W))
+        .child(big(first, &bx, &p).child(crate::tour::anchor("home_continue")))
+        .child(big(second, &bx, &p))
+        .child(big(practice, &bx, &p))
+        .child(big(calc, &bx, &p))
         .child(
             div()
                 .absolute()
-                .left(u(MARGIN + CARD_STEP))
-                .top(u(CARD_TOP))
+                .left(u(CARD_STEP))
+                .top_0()
+                .bottom_0()
                 .w(u(2. * CARD_STEP + CARD_W))
-                .h(u(CARD_H + 7.))
                 .child(crate::tour::anchor("home_stats")),
-        )
+        );
+    let page = div()
+        .relative()
+        .flex()
+        .flex_col()
+        .flex_none()
+        .w(u(CANVAS_W))
+        .px(u(MARGIN))
+        .pt(u(CARD_TOP - NAV_H))
+        .pb(u(BOTTOM))
+        .child(head)
+        .child(cards)
         .child(row_head)
-        .children(tiles)
+        .child(div().flex().flex_none().gap(u(gap)).children(tiles));
+    div()
+        .id("home_page")
+        .absolute()
+        .top(u(NAV_H))
+        .left_0()
+        .right_0()
+        .bottom_0()
+        .overflow_y_scroll()
+        .track_scroll(&shell.scroll)
+        .child(page)
         .into_any_element()
 }
 

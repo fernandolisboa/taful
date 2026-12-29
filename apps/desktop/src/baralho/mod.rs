@@ -122,6 +122,8 @@ pub(crate) type Tone = Rgba;
 thread_local! {
     /// Window pixels per design pixel, set at the top of each frame.
     static SCALE: Cell<f32> = const { Cell::new(1.) };
+    /// [`SCALE`] as the window set it, before any [`zoomed`].
+    static WINDOW_SCALE: Cell<f32> = const { Cell::new(1.) };
     /// The style's colors, read once per token set.
     static COLORS: RefCell<Option<(usize, Bx)>> = const { RefCell::new(None) };
 }
@@ -154,7 +156,52 @@ pub(crate) fn fit(window: &Window) -> f32 {
         .min(f32::from(vp.height) / CANVAS_H)
         .clamp(MIN_SCALE, MAX_SCALE);
     SCALE.with(|c| c.set(s));
+    WINDOW_SCALE.with(|c| c.set(s));
     s
+}
+
+/// The smallest text, in window pixels, once the canvas is drawn smaller
+/// than the mockup.
+pub(crate) const TEXT_FLOOR: f32 = 11.;
+
+/// The canvas is smaller than the mockup: text keeps a readable size and
+/// takes more of the canvas than the mockup gives it.
+pub(crate) fn small() -> bool {
+    WINDOW_SCALE.with(Cell::get) < 1.
+}
+
+/// How far the canvas is from the mockup's size: 0 at that size, 1 in the
+/// smallest window. Boxes that hold text grow with it.
+pub(crate) fn squeeze() -> f32 {
+    const LEAST: f32 = crate::MIN_WINDOW.0 / CANVAS_W;
+    ((1. - WINDOW_SCALE.with(Cell::get)) / (1. - LEAST)).clamp(0., 1.)
+}
+
+/// How much wider the panel beside a table gets in a small window, taken
+/// from the table, in design pixels.
+pub(crate) fn panel_grows() -> f32 {
+    86. * squeeze()
+}
+
+/// A text size of the mockup in window pixels. In a small window it stops
+/// shrinking at [`TEXT_FLOOR`]; body text stops a little above it, so the
+/// small print still reads as smaller.
+pub(crate) fn text_px(size: f32) -> f32 {
+    floored(size, scale(), small())
+}
+
+fn floored(size: f32, scale: f32, small: bool) -> f32 {
+    if !small {
+        return size * scale;
+    }
+    let least = TEXT_FLOOR + ((size - 13.) * 0.5).clamp(0., 1.5);
+    (size * scale).max(least)
+}
+
+/// A design width `w` that holds text of `size`: as much wider as the text
+/// is larger than the canvas around it.
+pub(crate) fn hold(w: f32, size: f32) -> f32 {
+    w * text_px(size) / (size * scale())
 }
 
 macro_rules! colors {
@@ -265,7 +312,7 @@ pub fn felt_table(
     extra: SeatExtras<'_>,
 ) -> Div {
     let bx = bx(ui);
-    let w = HOOK_TABLE_W * s;
+    let w = (HOOK_TABLE_W - panel_grows()) * s;
     let turn = !reveal && !extra.quiet;
     tabletop::fitted(w, w * tabletop::H / tabletop::W, || {
         // A revealed table is a hand that is over: nobody is to act.
@@ -294,7 +341,7 @@ pub fn log_table(
 /// The side panel next to a table in those screens: wide enough for the
 /// rows of [`explanation`].
 pub fn felt_panel(ui: &Ui, p: &Palette) -> Div {
-    card(ui, p).flex_none().w(u(HOOK_PANEL_W))
+    card(ui, p).flex_none().w(u(HOOK_PANEL_W + panel_grows()))
 }
 
 /// One card, `s` times the size of the cards in a line of text.
@@ -317,6 +364,20 @@ pub fn lesson_head_in_body(_: &Shell, _: &mut Context<Shell>) -> Option<AnyEleme
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn small_windows_keep_text_readable() {
+        let least = crate::MIN_WINDOW.0 / CANVAS_W;
+        for size in [10.5, 11., 12.5, 13., 14., 15., 16., 20., 46.] {
+            assert!(floored(size, least, true) >= TEXT_FLOOR, "{size}");
+            // Zoomed out inside a small window too.
+            assert!(floored(size, least * 0.5, true) >= TEXT_FLOOR, "{size}");
+            assert_eq!(floored(size, 1., false), size);
+        }
+        // Larger text stays larger, and no text grows past the mockup's.
+        assert!(floored(15., least, true) > floored(13., least, true));
+        assert_eq!(floored(46., least, true), 46. * least);
+    }
 
     /// Every color the code reads is in the style file (a missing one
     /// would draw transparent).

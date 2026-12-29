@@ -25,6 +25,7 @@ use crate::screen::Screen;
 use crate::screens::textures::{Target, TextureRun};
 use crate::shell::{KeyResult, Shell};
 use crate::style::by_style;
+use crate::text_fit::OneLine;
 use crate::theme::Palette;
 use crate::widgets::{button, muted, title};
 
@@ -486,7 +487,7 @@ pub(crate) fn key_cap(ui: &Ui, p: &Palette, key: impl Into<SharedString>, primar
         .rounded(px(t.radii.sm))
         .border_1()
         .border_color(crate::theme::alpha(ink, 0.35))
-        .text_size(px(t.text_size.sm - 1.))
+        .text_size(px(ui.small(t.text_size.sm - 1.)))
         .font_weight(FontWeight::MEDIUM)
         .text_color(ink)
         .child(key.into())
@@ -586,7 +587,7 @@ pub(crate) fn classic_look(shell: &Shell) -> Look {
                 })
                 .children(label.map(|l| {
                     div()
-                        .text_size(px(t.text_size.sm - 2.))
+                        .text_size(px(shell.ui.small(t.text_size.sm - 2.)))
                         .text_color(p.text_muted)
                         .child(l.to_uppercase())
                 }))
@@ -607,7 +608,7 @@ pub(crate) fn classic_look(shell: &Shell) -> Look {
                         .text_color(p.accent)
                         .child(l)
                 }))
-                .child(div().flex_1().min_w_0().overflow_hidden().child(text))
+                .child(div().flex_1().min_w_0().one_line().child(text))
         },
         head: |shell, mark, title, line| {
             let (p, t) = (&shell.palette, &shell.ui.theme);
@@ -729,7 +730,14 @@ pub(crate) fn classic_look(shell: &Shell) -> Look {
                     d.bg(crate::theme::alpha(p.accent, 0.14))
                 })
                 .child(div().w(px(104.)).flex_none().text_color(who_ink).child(who))
-                .child(div().font_weight(weight).text_color(what_ink).child(what))
+                .child(
+                    div()
+                        .min_w_0()
+                        .one_line()
+                        .font_weight(weight)
+                        .text_color(what_ink)
+                        .child(what),
+                )
         },
         decision: plain_decision,
         button: |shell, id, i, cmd| {
@@ -1158,7 +1166,7 @@ impl Shell {
                                 .justify_center()
                                 .size(px(t.text_size.md + t.spacing.sm))
                                 .rounded(px(t.radii.sm))
-                                .text_size(px(t.text_size.sm - 1.))
+                                .text_size(px(ui.small(t.text_size.sm - 1.)))
                                 .font_weight(FontWeight::BOLD)
                                 .map(|d| {
                                     if right {
@@ -1173,7 +1181,7 @@ impl Shell {
                         .children(note.map(|key| {
                             div()
                                 .flex_none()
-                                .text_size(px(t.text_size.sm - 1.))
+                                .text_size(px(ui.small(t.text_size.sm - 1.)))
                                 .text_color(if right { good } else { p.text_muted })
                                 .child(i18n.tr(key))
                         }))

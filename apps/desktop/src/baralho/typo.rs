@@ -2,11 +2,12 @@
 //! axes, so each (optical size, weight, tracking) the mockups use is a
 //! static font file with its own family name
 //! (`apps/desktop/assets/baralho/fonts/build.py`). Sizes are in design
-//! pixels (the 1600×900 mockup canvas) and scale with the window.
+//! pixels (the 1600×900 mockup canvas) and scale with the window, down to a
+//! readable size (`text_px`).
 
-use gpui::{FontWeight, SharedString, Styled};
+use gpui::{FontWeight, SharedString, Styled, px};
 
-use super::u;
+use super::text_px;
 
 macro_rules! fonts {
     (
@@ -147,16 +148,17 @@ impl Ty {
     pub fn on_px<E: Styled>(self, e: E) -> E {
         e.font_family(SharedString::new_static(self.family))
             .font_weight(FontWeight(f32::from(self.weight)))
-            .text_size(gpui::px(self.size))
-            .line_height(gpui::px((self.size * self.lh).round()))
+            .text_size(px(self.size))
+            .line_height(px((self.size * self.lh).round()))
     }
 
     /// Applies the style to an element.
     pub fn on<E: Styled>(self, e: E) -> E {
+        let size = text_px(self.size);
         e.font_family(SharedString::new_static(self.family))
             .font_weight(FontWeight(f32::from(self.weight)))
-            .text_size(u(self.size))
-            .line_height(u(self.size * self.lh))
+            .text_size(px(size))
+            .line_height(px(size * self.lh))
     }
 }
 

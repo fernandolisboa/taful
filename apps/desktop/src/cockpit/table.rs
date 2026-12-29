@@ -33,6 +33,7 @@ use crate::Ui;
 use crate::felt::{action_keys, action_label, bb, num, spot_label};
 use crate::focus::{MENU, Press, layer};
 use crate::screens::table::{Busy, Mode, TableEvent, TableScreen};
+use crate::text_fit::OneLine;
 use crate::theme::alpha;
 use crate::widgets::glossed;
 
@@ -740,7 +741,7 @@ fn edit_bar(screen: &TableScreen, arranged: bool, pal: &Pal, cx: &mut Context<Ta
             div()
                 .flex_1()
                 .min_w(px(0.))
-                .truncate()
+                .one_line()
                 .text_size(px(12.5))
                 .text_color(color)
                 .child(warning.unwrap_or_else(|| {

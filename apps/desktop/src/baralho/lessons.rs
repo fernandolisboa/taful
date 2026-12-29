@@ -9,7 +9,7 @@ use taful_app::model::LessonState;
 use super::chrome::{MARGIN, NAV_H, heading};
 use super::kit::{self, Fill, Pip, Raised};
 use super::paint::{self, Tex};
-use super::{Bx, CANVAS_H, CANVAS_W, Tone, bx, typo, u};
+use super::{Bx, CANVAS_H, CANVAS_W, Tone, bx, scale, small, squeeze, text_px, typo, u, zoomed};
 use crate::focus::Press;
 use crate::glossary_tab::{ChipLook, Look};
 use crate::screen::Screen;
@@ -422,6 +422,10 @@ pub fn view(shell: &mut Shell, cx: &mut Context<Shell>) -> AnyElement {
             .into_any_element();
     }
     let mut page = div().relative().w(u(CANVAS_W)).child(head);
+    // A small window keeps the cards at the mockup's size, which their
+    // titles need, on as many lines as that takes.
+    let lift = if small() { 1. / scale() } else { 1. };
+    let label_w = LABEL_W + 40. * squeeze();
     let mut y = ROW_TOP;
     let mut n = 0usize;
     // Groups with lessons take the suits in order, as on the home; an
@@ -492,7 +496,7 @@ pub fn view(shell: &mut Shell, cx: &mut Context<Shell>) -> AnyElement {
             .flex_none()
             .items_center()
             .gap(u(14.))
-            .w(u(LABEL_W))
+            .w(u(label_w))
             .child(
                 Raised {
                     face: if soon { bx.back_locked } else { bx.cream },
@@ -594,12 +598,16 @@ pub fn view(shell: &mut Shell, cx: &mut Context<Shell>) -> AnyElement {
                 }
             })
             .collect();
-        let room = CANVAS_W - MARGIN - LABEL_W - RIGHT;
+        let room = (CANVAS_W - MARGIN - label_w - RIGHT) / lift;
         let lines = lines(&widths, room);
-        let mut column = div().flex().flex_col().gap(u(ROW_STEP - ROW_H));
+        let mut column = div().flex().flex_col().gap(u((ROW_STEP - ROW_H) * lift));
         let mut lessons = track.lessons.iter().enumerate();
         for (count, gap) in &lines {
-            let mut cards = div().flex().items_center().h(u(ROW_H)).gap(u(*gap));
+            let mut cards = div()
+                .flex()
+                .items_center()
+                .h(u(ROW_H * lift))
+                .gap(u(*gap * lift));
             for (k, lesson) in lessons.by_ref().take(*count) {
                 n += 1;
                 let id = lesson.id.clone();
@@ -608,30 +616,34 @@ pub fn view(shell: &mut Shell, cx: &mut Context<Shell>) -> AnyElement {
                         this.open_lesson(&id);
                         this.select(Screen::Lesson, window, cx);
                     });
-                let card = if next.as_deref() == Some(lesson.id.as_str()) {
-                    // With only the guided hand left, the button plays it.
-                    let play = lesson.guided_pending.clone().map(|hand| {
-                        let lesson = lesson.id.clone();
-                        cx.listener(move |this: &mut Shell, _: &gpui::ClickEvent, window, cx| {
-                            cx.stop_propagation();
-                            this.play_lesson_hand(&lesson, &hand, window, cx);
-                        })
-                    });
-                    next_card(k, lesson, pip, tone, n, &bx, i18n, play)
-                } else {
-                    match lesson.state {
-                        LessonState::Locked => locked_card(k + 1, &lesson.title, &bx),
-                        state => open_card(
-                            k + 1,
-                            &lesson.title,
-                            pip,
-                            tone,
-                            (state == LessonState::Done).then_some(p.grade_best),
-                            lesson.guided_pending.is_some(),
-                            &bx,
-                        ),
+                let card = zoomed(lift, || {
+                    if next.as_deref() == Some(lesson.id.as_str()) {
+                        // With only the guided hand left, the button plays it.
+                        let play = lesson.guided_pending.clone().map(|hand| {
+                            let lesson = lesson.id.clone();
+                            cx.listener(
+                                move |this: &mut Shell, _: &gpui::ClickEvent, window, cx| {
+                                    cx.stop_propagation();
+                                    this.play_lesson_hand(&lesson, &hand, window, cx);
+                                },
+                            )
+                        });
+                        next_card(k, lesson, pip, tone, n, &bx, i18n, play)
+                    } else {
+                        match lesson.state {
+                            LessonState::Locked => locked_card(k + 1, &lesson.title, &bx),
+                            state => open_card(
+                                k + 1,
+                                &lesson.title,
+                                pip,
+                                tone,
+                                (state == LessonState::Done).then_some(p.grade_best),
+                                lesson.guided_pending.is_some(),
+                                &bx,
+                            ),
+                        }
                     }
-                };
+                });
                 cards = cards.child(
                     card.id(("lesson", n))
                         .cursor_pointer()
@@ -654,10 +666,10 @@ pub fn view(shell: &mut Shell, cx: &mut Context<Shell>) -> AnyElement {
                 .child(column),
         );
         first = false;
-        y += lines.len() as f32 * ROW_STEP;
+        y += lines.len() as f32 * ROW_STEP * lift;
     }
     // The last row's cards, their drop and a margin under them.
-    let height = (y - (ROW_STEP - ROW_H) + BOTTOM).max(CANVAS_H);
+    let height = (y - (ROW_STEP - ROW_H) * lift + BOTTOM).max(CANVAS_H);
     div()
         .id("lessons_page")
         .absolute()
@@ -782,8 +794,8 @@ fn glossary_look(shell: &Shell) -> Look {
             placeholder: c.mut_ink,
             caret: c.ink,
             selection: alpha(c.amber, 0.45),
-            text_size: f(15.),
-            line_height: f(21.),
+            text_size: text_px(15.),
+            line_height: text_px(15.) * 1.4,
             clear: Some((Default::default(), c.mut_ink, c.ink)),
         },
         count: |shell, text| {
@@ -836,7 +848,7 @@ fn glossary_look(shell: &Shell) -> Look {
             text: c.ink,
             locked: c.mut_ink,
             done: shell.palette.grade_best,
-            text_size: f(13.),
+            text_size: text_px(13.),
             height: f(26.),
         },
         gap: f(22.),

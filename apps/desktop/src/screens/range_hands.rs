@@ -393,19 +393,20 @@ impl Shell {
     fn hands_summary_grid(&self, spot: &RangeSpot, cell: f32, ui: &Ui, p: &Palette) -> Div {
         let t = &ui.theme;
         let sum = SessionSummary::of(&self.ranges.hands.results);
-        let text_size = (cell * 0.32).clamp(8., 13.);
+        let text_size = ui.small((cell * 0.32).clamp(8., 13.));
         let labeled = cell >= 20.;
         let rows = (0..13).map(|row| {
             let cells = (0..13).map(|col| {
                 let class = HandClass::from_grid_pos(row, col);
                 let i = class.index();
                 let look = Look::chart(&spot.freqs[i]);
-                cell_box(look, cell, p)
+                cell_box(look, cell, ui, p)
                     .when(sum.missed[i], |d| {
                         d.border_2().border_color(p.grade_mistake).child(corner(
                             "×",
                             cell,
                             p.grade_mistake,
+                            ui,
                             p,
                         ))
                     })

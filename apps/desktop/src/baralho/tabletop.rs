@@ -11,7 +11,7 @@ use taful_app::template::street_id;
 
 use super::kit::{self, CardSize, Raised};
 use super::paint::{self, Tex};
-use super::{Bx, Tone, typo, u, zoomed};
+use super::{Bx, Tone, hold, scale, squeeze, text_px, typo, u, zoomed};
 use crate::Ui;
 use crate::felt::{SeatExtras, anim_id, bb};
 use crate::motion;
@@ -220,7 +220,14 @@ fn bet_at(k: usize, (x, y): (f32, f32)) -> (f32, f32) {
     if k == 0 {
         (x - 113., y - 170.)
     } else if y < TOP_ROW {
-        (x, y + 58.)
+        // The pot's name keeps its size on a small table and comes up to
+        // the chips of the seat over it: they move aside.
+        let aside = if (x - CENTER.0).abs() < 60. {
+            135. * squeeze()
+        } else {
+            0.
+        };
+        (x + aside, y + 58.)
     } else {
         (x + (CENTER.0 - x) * 0.38, y + (CENTER.1 - y) * 0.47)
     }
@@ -362,10 +369,19 @@ fn plate(
             bx.seat_fold_mut,
         ),
     };
+    // Four letters ("UTG1") fill the mockup's badge; in a small window it
+    // gets wider for them.
+    let side = hold(33., 14.5).max(42.);
+    let wide = if label.len() > 3 {
+        hold(42., 14.5).max(side)
+    } else {
+        side
+    };
     let badge = typo::disp(14.5, 800, 20)
         .on(div())
         .flex_none()
-        .size(u(42.))
+        .w(u(wide))
+        .h(u(side))
         .rounded(u(11.))
         .flex()
         .items_center()
@@ -380,6 +396,9 @@ fn plate(
             .border_color(bx.deep),
         Plate::Folded => badge.bg(bx.seat_fold_badge).text_color(bx.seat_fold_text),
     };
+    // Tall enough for the stack and the action over each other.
+    let words = text_px(19.) * 1.05 + text_px(12.5) * 1.4;
+    let h = (words / scale() + 2. * 3.5).max(58.);
     let body = div()
         .flex()
         .flex_col()
@@ -423,7 +442,7 @@ fn plate(
             .child(body),
     )
     .min_w(u(146.))
-    .h(u(58. + drop));
+    .h(u(h + drop));
     if kind != Plate::Hero {
         if !turn {
             return seat;

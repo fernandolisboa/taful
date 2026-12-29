@@ -10,6 +10,7 @@ use crate::Ui;
 use crate::focus::Press;
 use crate::screen::Screen;
 use crate::shell::{CONTENT_MAX_WIDTH, Shell, WORKBENCH_MAX_WIDTH};
+use crate::text_fit::OneLine;
 use taful_app::lessons::ViewBy;
 
 /// The rail's width and the status bar's height.
@@ -42,8 +43,8 @@ pub fn frame(shell: &mut Shell, window: &mut Window, cx: &mut Context<Shell>) ->
     let pal = Pal::new(&shell.ui);
     let view = view(shell, &pal, window, cx);
     let wide = f32::from(crate::caption::viewport(window).width) - RAIL >= WIDE_PANE;
-    let switch =
-        (shell.screen == Screen::SkillTree).then(|| super::lessons::view_switch(shell, &pal, cx));
+    let switch = (shell.screen == Screen::SkillTree)
+        .then(|| super::lessons::view_switch(shell, &pal, wide, cx));
     // The lesson page: the way back to the lessons, before its name (#155).
     let back = (shell.screen == Screen::Lesson).then(|| {
         div()
@@ -396,7 +397,7 @@ fn bar(
                 // A long lesson name gives way to the numbers.
                 .when(lesson.is_none(), |d| d.flex_none())
                 .when(lesson.is_some(), |d| {
-                    d.flex_shrink().min_w(px(0.)).truncate()
+                    d.flex_shrink().min_w(px(0.)).one_line()
                 })
                 .text_size(px(15.))
                 .font_weight(STRONG)
@@ -413,7 +414,7 @@ fn bar(
                 .min_w(px(0.))
                 .text_size(px(12.5))
                 .text_color(pal.muted)
-                .truncate()
+                .one_line()
                 .child(c)
         }))
         .children(switch)

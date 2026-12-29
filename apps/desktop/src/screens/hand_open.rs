@@ -570,6 +570,7 @@ impl Shell {
                         vs_profile: d.vs_profile.as_ref(),
                         to_call: None,
                         in_range: d.in_range,
+                        narrow: false,
                     },
                 )));
             }

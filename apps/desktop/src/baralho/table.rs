@@ -12,7 +12,7 @@ use taful_app::preflop::{Action, Chips, Seat};
 use taful_app::story::Story;
 
 use super::kit::{self, CardSize, Fill, Raised};
-use super::{Bx, CANVAS_W, bx, result, scale, tabletop, typo, u};
+use super::{Bx, CANVAS_W, bx, hold, panel_grows, result, scale, tabletop, typo, u};
 use crate::Ui;
 use crate::felt::{self, Explain, SeatExtras};
 use crate::focus::{MENU, PAGE, Press, layer};
@@ -81,13 +81,19 @@ fn count_session(s: &mut TableScreen) {
     s.baralho.counted.1 = done.max(graded.len());
 }
 
-/// A mockup rectangle in window pixels.
+/// A mockup rectangle in window pixels. In a small window the result card,
+/// whose text stops shrinking, takes some of the table's width.
 fn mock_rect(id: PanelId) -> Rect {
+    let wider = panel_grows();
+    let narrower = |[x, y, w, h]: [f32; 4]| [x, y, w - wider, h];
     let [x, y, w, h] = match id {
         PanelId::Controls => CONTROLS,
-        PanelId::Table => TABLE,
-        PanelId::Actions => ACTIONS,
-        PanelId::Explanation => RESULT,
+        PanelId::Table => narrower(TABLE),
+        PanelId::Actions => narrower(ACTIONS),
+        PanelId::Explanation => {
+            let [x, y, w, h] = RESULT;
+            [x - wider, y, w + wider, h]
+        }
         // Cockpit's panels: not in this style's layouts.
         PanelId::Line | PanelId::Evaluation | PanelId::Range => [0.; 4],
     };
@@ -818,7 +824,7 @@ fn story(
                     .when(playing && step == at, |d| d.bg(wash))
                     .hover(move |d| d.bg(wash))
                     .press(cx.listener(move |this, _, _, cx| this.jump_to(step, cx)))
-                    .child(div().flex_none().w(u(120.)).child(line.who))
+                    .child(div().flex_none().w(u(hold(120., 13.5))).child(line.who))
                     .child(
                         div()
                             .when(!line.fold, |d| d.font_weight(gpui::FontWeight::BOLD))
