@@ -21,14 +21,111 @@ use taful_app::layout_edit::{Landing, LayoutEditor, Refusal};
 use super::{TableEvent, TableScreen};
 use crate::Ui;
 
-/// Height of the edit bar above the grid, in pixels.
+/// Least height of the edit bar above the grid, in pixels: its hint wraps in
+/// a narrow window.
 pub(crate) const EDIT_BAR: f32 = 64.;
-/// Height of a panel's drag header, in pixels.
-const HEADER: f32 = 26.;
+/// Height of a panel's drag header, in pixels. While editing, a panel's
+/// content starts under it.
+pub(crate) const HEADER: f32 = 26.;
 /// Side of the resize handle, in pixels.
 const HANDLE: f32 = 14.;
 /// Smallest size a resize drags to, in cells (the editor refuses 0).
 const MIN_CELLS: f32 = 2.;
+
+/// Where the grid's rows are drawn while editing. A panel whose content and
+/// drag header need more than its cells gets taller rows, so nothing is
+/// covered and the panels under it move down. Rows only ever stretch, so the
+/// map between cells and pixels goes both ways and a drag can use it.
+#[derive(Debug, Clone, PartialEq)]
+pub(crate) struct RowMap {
+    /// The top of each row in pixels, then the bottom of the last one.
+    tops: Vec<f32>,
+}
+
+impl RowMap {
+    /// `rows` rows of `cell` pixels, stretched for each `(y, h, need)`: a
+    /// panel at row `y`, `h` rows tall, that needs `need` pixels.
+    pub(crate) fn new(rows: u16, cell: f32, needs: &[(f32, f32, f32)]) -> RowMap {
+        let mut map = RowMap {
+            tops: (0..=rows).map(|i| f32::from(i) * cell).collect(),
+        };
+        for &(y, h, need) in needs {
+            let short = need - (map.px(y + h) - map.px(y));
+            if short <= 0. || h <= 0. {
+                continue;
+            }
+            // Every row the panel touches takes its share. A panel off the
+            // grid lines covers its first and last rows in part, and gets
+            // that part of theirs.
+            let mut push = 0.;
+            for (i, top) in map.tops.iter_mut().enumerate().skip(1) {
+                let row = i as f32 - 1.;
+                if row + 1. > y && row < y + h {
+                    push += short / h;
+                }
+                *top += push;
+            }
+        }
+        map
+    }
+
+    /// The largest cell at which `layout` fits `w` × `h` with its rows
+    /// stretched, and the rows. `need` says what a panel needs at a cell
+    /// size, its drag header left out (0 = nothing beyond its cells).
+    pub(crate) fn fit(
+        layout: &Layout,
+        (w, h): (f32, f32),
+        min_cell: f32,
+        need: impl Fn(PanelId, f32) -> f32,
+    ) -> (f32, RowMap) {
+        let rows = layout.grid.rows;
+        let stretched = |cell: f32| {
+            let needs: Vec<_> = PanelId::ALL
+                .into_iter()
+                .filter_map(|id| {
+                    let p = layout.panel(id)?;
+                    Some((p.y, f32::from(p.h), need(id, cell) + HEADER))
+                })
+                .collect();
+            RowMap::new(rows, cell, &needs)
+        };
+        let mut cell = layout.cell_size(w, h, min_cell);
+        let mut map = stretched(cell);
+        // A smaller cell leaves the panels shorter still: a few rounds
+        // settle it.
+        for _ in 0..6 {
+            let extra = map.height() - f32::from(rows) * cell;
+            let next = layout.cell_size(w, h - extra, min_cell);
+            if (next - cell).abs() < 0.01 {
+                break;
+            }
+            cell = next;
+            map = stretched(cell);
+        }
+        (cell, map)
+    }
+
+    /// The whole grid's height.
+    pub(crate) fn height(&self) -> f32 {
+        self.tops.last().copied().unwrap_or(0.)
+    }
+
+    /// Pixels from the grid's top to `y` (in cells).
+    fn px(&self, y: f32) -> f32 {
+        let rows = self.tops.len() - 1;
+        let y = y.clamp(0., rows as f32);
+        let i = (y as usize).min(rows - 1);
+        self.tops[i] + (y - i as f32) * (self.tops[i + 1] - self.tops[i])
+    }
+
+    /// The other way: the cells down to `px` pixels.
+    fn cells(&self, px: f32) -> f32 {
+        let rows = self.tops.len() - 1;
+        let i = self.tops[1..rows].partition_point(|&t| t <= px);
+        let (top, bottom) = (self.tops[i], self.tops[i + 1]);
+        (i as f32 + (px - top) / (bottom - top).max(0.01)).clamp(0., rows as f32)
+    }
+}
 
 /// An edit session.
 pub(crate) struct Editing {
@@ -126,12 +223,21 @@ impl TableScreen {
     /// Where a panel is drawn: under the cursor while dragged.
     pub(crate) fn panel_rect(&self, layout: &Layout, id: PanelId, cell: f32) -> Option<Rect> {
         let (x, y, w, h) = self.panel_cells(layout, id)?;
+        let (y, h) = self.rows_px(y, h, cell);
         Some(Rect {
             x: x * cell,
-            y: y * cell,
+            y,
             w: w * cell,
-            h: h * cell,
+            h,
         })
+    }
+
+    /// `h` rows from row `y` in pixels: their top and height.
+    fn rows_px(&self, y: f32, h: f32, cell: f32) -> (f32, f32) {
+        match &self.rows {
+            Some(rows) => (rows.px(y), rows.px(y + h) - rows.px(y)),
+            None => (y * cell, h * cell),
+        }
     }
 
     /// A visible panel's position and size in cells: where the cursor has
@@ -149,9 +255,15 @@ impl TableScreen {
         let cell = self.cell.max(1.);
         let cell_y = self.cell_y.unwrap_or(cell).max(1.);
         let dx = f32::from(d.now.x - d.start.x) / cell;
-        let dy = f32::from(d.now.y - d.start.y) / cell_y;
+        let dy = f32::from(d.now.y - d.start.y);
         let (cols, rows) = (f32::from(layout.grid.cols), f32::from(layout.grid.rows));
         let (x, y, w, h) = d.from;
+        // The edge that follows the cursor: the bottom one in a resize.
+        let edge = if d.resize { y + h } else { y };
+        let dy = match &self.rows {
+            Some(map) => map.cells(map.px(edge) + dy) - edge,
+            None => dy / cell_y,
+        };
         if d.resize {
             let w = (w + dx).clamp(MIN_CELLS.min(w), (cols - x).max(1.));
             let h = (h + dy).clamp(MIN_CELLS.min(h), (rows - y).max(1.));
@@ -281,7 +393,10 @@ impl TableScreen {
             .justify_between()
             .gap(px(th.spacing.md))
             .w(px(width))
-            .h(px(EDIT_BAR))
+            .min_h(px(EDIT_BAR))
+            .pb(px(th.spacing.sm))
+            .relative()
+            .child(super::measure_height(self.bar_h.clone()))
             .child(
                 div()
                     .flex()
@@ -338,7 +453,9 @@ impl TableScreen {
         }
         let dots = dot_grid(
             layout.grid.cols,
-            layout.grid.rows,
+            (0..=layout.grid.rows)
+                .map(|j| self.rows_px(f32::from(j), 0., cell).0)
+                .collect(),
             cell,
             self.palette.border.into(),
         );
@@ -381,6 +498,7 @@ impl TableScreen {
         let d = e.drag?;
         let (p, th) = (self.palette, &self.ui.theme);
         let l = self.landing(e, &d);
+        let (top, height) = self.rows_px(l.y, f32::from(l.h), cell);
         let color = if l.allowed() {
             p.accent
         } else {
@@ -390,9 +508,9 @@ impl TableScreen {
             div()
                 .absolute()
                 .left(px(l.x * cell))
-                .top(px(l.y * cell))
+                .top(px(top))
                 .w(px(f32::from(l.w) * cell))
-                .h(px(f32::from(l.h) * cell))
+                .h(px(height))
                 .rounded(px(th.radii.md))
                 .border_2()
                 .border_dashed()
@@ -405,8 +523,9 @@ impl TableScreen {
         self.editing.as_ref()?.drag.map(|d| d.id)
     }
 
-    /// While editing, a panel's content is covered (no clicks reach it) and
-    /// gets a drag header and a resize handle.
+    /// While editing, a panel's content is covered (no clicks reach it, but
+    /// a long one still scrolls) and gets a drag header and a resize handle.
+    /// The caller starts the content [`HEADER`] down.
     pub(crate) fn edit_chrome(
         &self,
         id: PanelId,
@@ -431,7 +550,7 @@ impl TableScreen {
                     .rounded(px(th.radii.md))
                     .border_2()
                     .border_color(if dragged { p.accent } else { p.border })
-                    .occlude(),
+                    .block_mouse_except_scroll(),
             )
             .child(
                 div()
@@ -484,16 +603,16 @@ impl TableScreen {
 }
 
 /// One dot per grid corner, painted in a single canvas pass.
-fn dot_grid(cols: u16, rows: u16, cell: f32, color: Hsla) -> impl IntoElement {
+fn dot_grid(cols: u16, rows: Vec<f32>, cell: f32, color: Hsla) -> impl IntoElement {
     canvas(
         |_, _, _| (),
         move |bounds: Bounds<Pixels>, _, window, _| {
             const DOT: f32 = 2.;
             for i in 0..=cols {
-                for j in 0..=rows {
+                for &y in &rows {
                     let c = point(
                         bounds.origin.x + px(f32::from(i) * cell - DOT / 2.),
-                        bounds.origin.y + px(f32::from(j) * cell - DOT / 2.),
+                        bounds.origin.y + px(y - DOT / 2.),
                     );
                     window.paint_quad(fill(Bounds::new(c, size(px(DOT), px(DOT))), color));
                 }
@@ -527,5 +646,43 @@ fn refusal_text(ui: &Ui, r: &Refusal) -> String {
             )],
         ),
         Refusal::NoSuchPanel | Refusal::Invalid(_) => i18n.tr("layout-edit-refused-invalid"),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn rows_stretch_only_for_the_panels_that_need_it() {
+        let even = RowMap::new(27, 20., &[(0., 5., 90.)]);
+        assert_eq!(even.height(), 540.);
+        assert_eq!((even.px(5.), even.cells(100.)), (100., 5.));
+
+        // Controls of 5 rows that need 150 px, and actions at the bottom
+        // that need 130.
+        let map = RowMap::new(27, 20., &[(0., 5., 150.), (22., 5., 130.)]);
+        assert!((map.px(5.) - 150.).abs() < 0.01);
+        // The rows between them keep their size.
+        assert!((map.px(22.) - map.px(5.) - 340.).abs() < 0.01);
+        assert!((map.height() - 620.).abs() < 0.01);
+    }
+
+    #[test]
+    fn a_panel_off_the_grid_lines_gets_its_room() {
+        let map = RowMap::new(27, 20., &[(3.25, 4., 200.)]);
+        assert!((map.px(7.25) - map.px(3.25) - 200.).abs() < 0.01);
+    }
+
+    #[test]
+    fn pixels_and_cells_go_both_ways() {
+        let map = RowMap::new(27, 13., &[(0., 5., 226.), (22.5, 4., 90.)]);
+        for i in 0..=108 {
+            let y = i as f32 / 4.;
+            assert!((map.cells(map.px(y)) - y).abs() < 0.001, "{y}");
+        }
+        // Past the edges: the grid's.
+        assert_eq!(map.cells(-50.), 0.);
+        assert_eq!(map.cells(5000.), 27.);
     }
 }

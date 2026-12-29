@@ -105,6 +105,13 @@ pub struct TableScreen {
     /// The height of the controls' content on the last frame: in a small
     /// window they outgrow their panel and push the panels under it down.
     pub(crate) controls_h: Rc<Cell<f32>>,
+    /// The height of the actions' content on the last frame (the edit mode
+    /// makes room for it).
+    actions_h: Rc<Cell<f32>>,
+    /// The edit bar's height on the last frame.
+    bar_h: Rc<Cell<f32>>,
+    /// The grid's rows while editing, where they are not all a cell tall.
+    pub(crate) rows: Option<edit::RowMap>,
     /// Background work in flight, if any.
     pub(crate) busy: Option<Busy>,
     /// Bumped by every deal and action; a background result for an older
@@ -394,6 +401,7 @@ impl TableScreen {
         self.layout = layout;
         self.editing = None;
         self.cell_y = None;
+        self.rows = None;
     }
 
     pub fn new(
@@ -430,6 +438,9 @@ impl TableScreen {
             cell_y: None,
             grid_room: None,
             controls_h: Rc::default(),
+            actions_h: Rc::default(),
+            bar_h: Rc::default(),
+            rows: None,
             busy: None,
             generation: 0,
             _job: None,
@@ -2147,7 +2158,11 @@ impl TableScreen {
         // bar takes a strip above the grid while editing.
         let vp = crate::caption::viewport(window);
         let editing = self.is_editing();
-        let bar = if editing { edit::EDIT_BAR } else { 0. };
+        let bar = if editing {
+            self.bar_h.get().max(edit::EDIT_BAR)
+        } else {
+            0.
+        };
         let (w, h) = self.grid_room.take().unwrap_or((
             f32::from(vp.width) - crate::shell::NAV_WIDTH - 2. * th.spacing.xxl,
             f32::from(vp.height) - 2. * th.spacing.xxl - TITLE_ROOM,
@@ -2156,8 +2171,8 @@ impl TableScreen {
         let layout = self.shown_layout();
         // Controls taller than their panel (a small window: the pickers
         // keep their size and wrap) push the panels under it down, and the
-        // cells shrink to leave them that room. Not while editing: there a
-        // panel is exactly its cells.
+        // cells shrink to leave them that room. While editing the rows
+        // themselves stretch, for the drag headers too (`RowMap`).
         let controls = layout
             .panel(PanelId::Controls)
             .filter(|_| !editing)
@@ -2174,6 +2189,23 @@ impl TableScreen {
             }
             push = (need - rows * cell).max(0.).ceil();
         }
+        self.rows = None;
+        let felt_w: f32 = crate::style::by_style!(ui.style, FELT_WIDTH);
+        if editing {
+            let (controls, actions) = (self.controls_h.get(), self.actions_h.get());
+            let (fitted, rows) =
+                edit::RowMap::fit(&layout, (w, h), MIN_CELL, |id, cell| match id {
+                    PanelId::Controls => controls + th.spacing.xs,
+                    PanelId::Actions => actions + 2. * th.spacing.sm,
+                    // The table at its smallest, or as wide as its panel.
+                    PanelId::Table => layout.rect(id, cell).map_or(0., |r| {
+                        felt::TABLE_H * (r.w / felt_w).min(felt::fit_scale(0., 0.))
+                    }),
+                    _ => 0.,
+                });
+            cell = fitted;
+            self.rows = Some(rows);
+        }
         // The panels that start at or under the controls' bottom edge.
         let under = |r: Rect| match controls {
             Some((bottom, _)) if push > 0. && r.y >= bottom * cell - 0.5 => {
@@ -2184,7 +2216,16 @@ impl TableScreen {
         self.cell = cell;
         let scale = self
             .panel_rect(&layout, PanelId::Table, cell)
-            .map_or(1., |r| felt::fit_scale(r.w, r.h));
+            .map_or(1., |r| {
+                if editing {
+                    // All of it inside the panel, however small it gets.
+                    ((r.h - edit::HEADER) / felt::TABLE_H)
+                        .min(r.w / felt_w)
+                        .clamp(0.2, 1.8)
+                } else {
+                    felt::fit_scale(r.w, r.h)
+                }
+            });
         let parts = match self.mode {
             Mode::Hand => self.hand_parts(&trainers, scale, cx),
             Mode::Guided => self.guided_parts(scale, cx),
@@ -2195,7 +2236,14 @@ impl TableScreen {
             .relative()
             .flex_none()
             .w(px(cell * f32::from(layout.grid.cols)))
-            .h(px(cell * f32::from(layout.grid.rows) + push));
+            .h(px(self
+                .rows
+                .as_ref()
+                .map_or(cell * f32::from(layout.grid.rows) + push, |r| {
+                    r.height()
+                })));
+        // While editing every panel starts with its drag header.
+        let head = if editing { edit::HEADER } else { 0. };
         grid = self.edit_grid(grid, &layout, cell, cx);
         let mut parts = Some(parts);
         let mut controls = Some(controls);
@@ -2205,50 +2253,57 @@ impl TableScreen {
                 continue;
             };
             let r = if id == PanelId::Controls { r } else { under(r) };
-            let el: Div = match id {
-                PanelId::Controls => match controls.take() {
-                    Some(c) => Self::place(r).child(c),
-                    None => continue,
-                },
-                PanelId::Table => {
-                    let table = parts
-                        .as_mut()
-                        .map(|p| std::mem::replace(&mut p.table, div()));
-                    Self::place(r)
-                        .flex()
-                        .items_center()
-                        .justify_center()
-                        .children(table)
-                }
-                PanelId::Actions => {
-                    let actions = parts
-                        .as_mut()
-                        .map(|p| std::mem::replace(&mut p.actions, div()));
-                    Self::place(r)
-                        .flex()
-                        .items_start()
-                        .justify_center()
-                        .pt(px(th.spacing.sm))
-                        .children(actions)
-                }
-                PanelId::Explanation => {
-                    let panel = parts.take().map(|p| p.panel);
-                    Self::place(r).child(
-                        div()
-                            .id("explanation")
-                            .size_full()
-                            .overflow_y_scroll()
-                            .p(px(th.spacing.lg))
-                            .rounded(px(th.radii.lg))
-                            .bg(p.surface)
-                            .border_1()
-                            .border_color(p.border)
-                            .children(panel),
-                    )
-                }
-                // Cockpit's panels: not in the layouts this screen draws.
-                PanelId::Line | PanelId::Evaluation | PanelId::Range => continue,
-            };
+            let el: Div =
+                match id {
+                    PanelId::Controls => match controls.take() {
+                        Some(c) => Self::place(r)
+                            .pt(px(head))
+                            .when(editing, |d| d.px(px(th.spacing.sm)))
+                            .child(c),
+                        None => continue,
+                    },
+                    PanelId::Table => {
+                        let table = parts
+                            .as_mut()
+                            .map(|p| std::mem::replace(&mut p.table, div()));
+                        Self::place(r)
+                            .pt(px(head))
+                            .flex()
+                            .items_center()
+                            .justify_center()
+                            .children(table)
+                    }
+                    PanelId::Actions => {
+                        let actions = parts
+                            .as_mut()
+                            .map(|p| std::mem::replace(&mut p.actions, div()));
+                        Self::place(r)
+                            .flex()
+                            .items_start()
+                            .justify_center()
+                            .pt(px(head + th.spacing.sm))
+                            .children(actions.map(|a| {
+                                a.relative().child(measure_height(self.actions_h.clone()))
+                            }))
+                    }
+                    PanelId::Explanation => {
+                        let panel = parts.take().map(|p| p.panel);
+                        Self::place(r).pt(px(head)).child(
+                            div()
+                                .id("explanation")
+                                .size_full()
+                                .overflow_y_scroll()
+                                .p(px(th.spacing.lg))
+                                .rounded(px(th.radii.lg))
+                                .bg(p.surface)
+                                .border_1()
+                                .border_color(p.border)
+                                .children(panel),
+                        )
+                    }
+                    // Cockpit's panels: not in the layouts this screen draws.
+                    PanelId::Line | PanelId::Evaluation | PanelId::Range => continue,
+                };
             // The controls anchor sits on their content (it can outgrow
             // its panel); the other panels anchor the whole panel.
             let el = match id {

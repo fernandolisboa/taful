@@ -32,6 +32,10 @@ const GRID_BOTTOM: f32 = 890.;
 const GRID_MARGIN: f32 = 48.;
 /// Room kept inside each of the grid's panels.
 const INSET: f32 = 8.;
+/// What the controls' pills, and the action buttons with the session under
+/// them, take: the edit mode gives their panels at least that.
+const CONTROLS_NEED: f32 = 46.;
+const ACTIONS_NEED: f32 = 90.;
 /// The session strip shows this many grades.
 const DOTS: usize = 12;
 
@@ -846,6 +850,7 @@ fn replay_controls(s: &TableScreen, cx: &mut Context<TableScreen>) -> Option<Div
         div()
             .flex()
             .flex_none()
+            .flex_wrap()
             .items_center()
             .gap(u(8.))
             .pt(u(12.))
@@ -1409,16 +1414,37 @@ pub fn view(
     } else {
         0.
     };
+    s.rows = None;
     let (origin, cell) = if mock {
         ((0., 0.), 0.)
     } else {
         let top = GRID_TOP * k + bar_h;
-        let cell = layout.cell_size((CANVAS_W - 2. * GRID_MARGIN) * k, GRID_BOTTOM * k - top, 4.);
+        let area = ((CANVAS_W - 2. * GRID_MARGIN) * k, GRID_BOTTOM * k - top);
+        let cell = if editing {
+            let (cell, rows) =
+                crate::screens::table::edit::RowMap::fit(&layout, area, 4., |id, _| match id {
+                    PanelId::Controls => (CONTROLS_NEED + 2. * INSET) * k,
+                    PanelId::Actions => (ACTIONS_NEED + 2. * INSET) * k,
+                    _ => 0.,
+                });
+            s.rows = Some(rows);
+            cell
+        } else {
+            layout.cell_size(area.0, area.1, 4.)
+        };
         s.cell = cell;
         let width = cell * f32::from(layout.grid.cols);
         (((CANVAS_W * k - width) / 2., top), cell)
     };
     let inset = if mock { 0. } else { INSET };
+    let grid_h = s.rows.as_ref().map(|r| r.height());
+    // While editing every panel starts with its drag header, in window
+    // pixels.
+    let head = if editing {
+        crate::screens::table::edit::HEADER / k
+    } else {
+        0.
+    };
     let rect = |s: &TableScreen, id: PanelId| {
         if mock {
             Some(mock_rect(id))
@@ -1427,7 +1453,7 @@ pub fn view(
         }
     };
     // A panel's room for its content, in design pixels.
-    let room = |r: Rect| (r.w / k - 2. * inset, r.h / k - 2. * inset);
+    let room = |r: Rect| (r.w / k - 2. * inset, r.h / k - 2. * inset - head);
 
     let fit = rect(s, PanelId::Table).map_or((tabletop::W, tabletop::H), room);
     let scene = match s.mode {
@@ -1448,7 +1474,7 @@ pub fn view(
         grid.size_full()
     } else {
         grid.w(px(cell * f32::from(layout.grid.cols)))
-            .h(px(cell * f32::from(layout.grid.rows)))
+            .h(px(grid_h.unwrap_or(cell * f32::from(layout.grid.rows))))
     };
     grid = s.edit_grid(grid, &layout, cell, cx);
 
@@ -1467,6 +1493,7 @@ pub fn view(
     if let Some(r) = rect(s, PanelId::Table) {
         let el = TableScreen::place(r)
             .flex()
+            .pt(u(head))
             .items_center()
             .justify_center()
             .child(table)
@@ -1478,7 +1505,7 @@ pub fn view(
             .flex()
             .flex_col()
             .items_center()
-            .pt(u(11. + inset))
+            .pt(u(11. + inset + head))
             .px(u(inset))
             .child(
                 div()
@@ -1489,7 +1516,7 @@ pub fn view(
             )
             // A guided hand is not graded: no session under it.
             .when(s.mode != Mode::Guided, |d| {
-                d.child(session_strip(s, &bx).mt(u(33.)))
+                d.child(session_strip(s, &bx).mt(u(if editing { 10. } else { 33. })))
             });
         grid = add(s, grid, PanelId::Actions, el, cx);
     }
@@ -1528,6 +1555,7 @@ pub fn view(
         });
         let el = TableScreen::place(r)
             .p(u(inset))
+            .pt(u(inset + head))
             .children(sheet)
             .child(crate::tour::anchor("table_explanation"));
         grid = add(s, grid, PanelId::Explanation, el, cx);
@@ -1553,6 +1581,7 @@ pub fn view(
     if let Some(r) = rect(s, PanelId::Controls) {
         let el = TableScreen::place(r)
             .p(u(inset))
+            .pt(u(inset + head))
             .child(controls(s, &trainers, cx));
         grid = add(s, grid, PanelId::Controls, el, cx);
     }

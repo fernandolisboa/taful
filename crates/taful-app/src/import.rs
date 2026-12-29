@@ -1177,10 +1177,11 @@ mod tests {
         assert_eq!(again.skipped, 6);
         assert_eq!(a.recent_hands().unwrap().len(), 6);
 
-        // Mistakes became review items and leaks.
+        // Mistakes became review items and count for the leaks.
         if r.mistakes > 0 {
             assert!(a.store.count_due(i64::MAX, &["spot_template"]).unwrap() > 0);
-            assert!(!a.leaks().unwrap().is_empty());
+            let buckets = a.store.bucket_stats(crate::training::LEAK_WINDOW).unwrap();
+            assert!(buckets.iter().any(|b| b.mistakes > 0));
         }
         let grades: Vec<Grade> = a
             .store

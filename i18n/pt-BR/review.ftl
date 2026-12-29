@@ -23,7 +23,7 @@ home-calc-recent = { $correct } de { $total } certas nas suas últimas respostas
 home-calc-start = Treinar
 home-progress = { $done } de { $total } lições concluídas
 home-leaks-title = Maiores vazamentos
-home-leaks-body = Nenhum vazamento ainda. Eles aparecem quando as decisões avaliadas acumulam erros num tipo de spot.
+home-leaks-body = Nenhum vazamento ainda. Um tipo de spot aparece aqui depois de 10 decisões avaliadas, com pelo menos 2 erros.
 review-dealing = Distribuindo um spot…
 
 home-calc-short = Treine pot odds, outs e equity contra o relógio.
