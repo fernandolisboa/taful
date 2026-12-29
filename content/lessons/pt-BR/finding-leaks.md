@@ -36,7 +36,7 @@ As que têm nota contam: os erros vão para as suas Revisões, e as decisões en
 
 ## Leia a lista de leaks
 
-O Início mostra os seus maiores leaks. Cada um é um grupo de spots parecidos: configuração, rodada, tipo de decisão, textura da mesa e adversário. A ordem é pelo [EV](term:ev) total perdido, e não pelo tamanho do pior erro. Isso é de propósito:
+O Início mostra os seus maiores leaks. Cada um é um grupo de spots parecidos: configuração, rodada, tipo de decisão, textura da mesa e adversário. Um grupo só entra na lista depois de 10 decisões com pelo menos 2 erros. A ordem é pelo [EV](term:ev) total perdido, e não pelo tamanho do pior erro. Isso é de propósito:
 
 - **0,3 bb perdidos em cada uma de 40 decisões:** {{ calc: mul(a=0.3, b=40) | bb(0) }};
 - **4 bb perdidos em cada um de 2 erros enormes:** {{ calc: mul(a=4, b=2) | bb(0) }}.

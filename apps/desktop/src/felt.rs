@@ -16,16 +16,19 @@ use crate::theme::Palette;
 pub const FELT_W: f32 = 640.;
 pub const FELT_H: f32 = 300.;
 const SEAT_W: f32 = 120.;
-const SEAT_H: f32 = 72.;
+/// Room between a seat's box and its content, above and below.
+const SEAT_PAD: f32 = 3.;
+/// Line height of a seat's text, against its size.
+const SEAT_LEADING: f32 = 1.2;
 /// Room above and below the felt for the top and bottom seats.
 const PAD: f32 = 20.;
 const CARD_W: f32 = 26.;
 const CARD_H: f32 = 36.;
 pub const PANEL_W: f32 = 340.;
 
-/// A number in the UI locale.
+/// A number in the UI locale. One that rounds to zero has no minus sign.
 pub fn num(ui: &Ui, x: f64, decimals: usize) -> String {
-    let s = format!("{x:.decimals$}");
+    let s = fmt::plain(x, decimals);
     match ui.i18n.locale() {
         Locale::PtBr => s.replace('.', ","),
         Locale::EnUs => s,
@@ -264,8 +267,14 @@ pub fn table_classic(
     let (t, i18n) = (&ui.theme, &ui.i18n);
     let n = state.players().len();
     let (felt_w, felt_h, pad) = (FELT_W * s, FELT_H * s, PAD * s);
-    let (seat_w, seat_h) = (SEAT_W * s, SEAT_H * s);
     let (sm, md) = (t.text_size.sm * s, t.text_size.md * s);
+    let seat_line = sm * SEAT_LEADING;
+    // The name, the cards and the last action, whatever the theme's text
+    // size, and a pixel of border on each side.
+    let (seat_w, seat_h) = (
+        SEAT_W * s,
+        2. * seat_line + (CARD_H + 2. * 2. + 2. * SEAT_PAD) * s + 2.,
+    );
     let (cx0, cy0) = (felt_w / 2., felt_h / 2. + pad);
     let (rx, ry) = (
         felt_w / 2. - seat_w / 2. + 8. * s,
@@ -325,6 +334,7 @@ pub fn table_classic(
             .items_center()
             .justify_center()
             .gap(px(2. * s))
+            .line_height(px(seat_line))
             .child(
                 div()
                     .flex()
@@ -400,7 +410,7 @@ pub fn table_classic(
             return None;
         }
         let angle = seat_angle(seat);
-        let (x, y) = (cx0 + rx * 0.55 * angle.cos(), cy0 + ry * 0.5 * angle.sin());
+        let (x, y) = (cx0 + rx * 0.55 * angle.cos(), cy0 + ry * 0.42 * angle.sin());
         let (sx, sy) = (cx0 + rx * angle.cos(), cy0 + ry * angle.sin());
         let street = state.street();
         Some(motion::slide(

@@ -36,6 +36,11 @@ use crate::{App, Error, Result};
 
 /// Decisions in the rolling leak window (spec §13).
 pub const LEAK_WINDOW: u32 = 500;
+/// Mistakes a bucket needs before it ranks as a leak: a single one is an
+/// accident, however much it cost.
+pub const LEAK_MIN_MISTAKES: u32 = 2;
+/// Decisions a bucket needs before it ranks as a leak.
+pub const LEAK_MIN_DECISIONS: u32 = 10;
 /// Leaks shown on the home screen.
 pub const TOP_LEAKS: usize = 3;
 /// Hands kept in the hand-review list.
@@ -759,7 +764,8 @@ impl App {
     }
 
     /// The top leaks over the rolling window (spec §13): buckets with at
-    /// least one mistake, by total EV loss. Buckets against a profile this
+    /// least [`LEAK_MIN_MISTAKES`] in [`LEAK_MIN_DECISIONS`], by total EV
+    /// loss. Buckets against a profile this
     /// build no longer ships are left out (they cannot be drilled).
     pub fn leaks(&mut self) -> Result<Vec<Leak>> {
         self.leaks_top(TOP_LEAKS)
@@ -772,7 +778,11 @@ impl App {
             .store
             .bucket_stats(LEAK_WINDOW)?
             .into_iter()
-            .filter(|b| b.mistakes > 0 && b.total_ev_loss > 0.0)
+            .filter(|b| {
+                b.mistakes >= LEAK_MIN_MISTAKES
+                    && b.decisions >= LEAK_MIN_DECISIONS
+                    && b.total_ev_loss > 0.0
+            })
             .filter_map(|b| {
                 Some(Leak {
                     bucket: LeakBucket {
@@ -1066,6 +1076,7 @@ mod tests {
             let g = t.answer(&s, s.actions(&t)[0]).unwrap();
             assert_eq!(g.vs_profile.unwrap().profile, "calling-station");
         }
+        repeat_mistakes(&a);
         let leaks = a.leaks().unwrap();
         assert!(!leaks.is_empty());
         for l in &leaks {
@@ -1152,6 +1163,95 @@ mod tests {
         );
     }
 
+    /// Repeats the mistakes on record until every bucket with one is large
+    /// enough to rank as a leak, without touching the review items.
+    fn repeat_mistakes(a: &App) {
+        for b in a.store.bucket_stats(LEAK_WINDOW).unwrap() {
+            if b.mistakes == 0 {
+                continue;
+            }
+            for _ in b.decisions..LEAK_MIN_DECISIONS.max(b.decisions + LEAK_MIN_MISTAKES) {
+                a.store
+                    .insert_decision(&taful_store::NewDecision {
+                        hand_id: None,
+                        node_key: "repeat",
+                        hero_combo: "AsAh",
+                        chosen_action: "f",
+                        ev_per_action: serde_json::json!([]),
+                        frequencies: serde_json::json!([]),
+                        pot: 1.5,
+                        ev_loss: 0.1,
+                        grade: Grade::Inaccuracy.id(),
+                        thresholds_version: 1,
+                        context: Some(taful_store::DecisionContext {
+                            template_key: "repeat",
+                            spot: &b.spot,
+                            street: &b.street,
+                            node_type: &b.node_type,
+                            texture: b.texture.as_deref(),
+                            step: None,
+                            opponent: &b.opponent,
+                        }),
+                    })
+                    .unwrap();
+            }
+        }
+    }
+
+    /// One mistake is no leak, however much it cost, and neither is a
+    /// repeated one in too small a sample.
+    #[test]
+    fn a_leak_needs_a_repeated_mistake() {
+        let mut a = app();
+        let decide = |a: &App, node_type: &str, grade: Grade, loss: f64| {
+            a.store
+                .insert_decision(&taful_store::NewDecision {
+                    hand_id: None,
+                    node_key: "k",
+                    hero_combo: "AsAh",
+                    chosen_action: "f",
+                    ev_per_action: serde_json::json!([]),
+                    frequencies: serde_json::json!([]),
+                    pot: 1.5,
+                    ev_loss: loss,
+                    grade: grade.id(),
+                    thresholds_version: 1,
+                    context: Some(taful_store::DecisionContext {
+                        template_key: "t",
+                        spot: "preflop",
+                        street: "preflop",
+                        node_type,
+                        texture: None,
+                        step: None,
+                        opponent: "reference",
+                    }),
+                })
+                .unwrap();
+        };
+        // One huge mistake in a big enough sample.
+        decide(&a, "vs-allin", Grade::Blunder, 40.0);
+        for _ in 1..LEAK_MIN_DECISIONS {
+            decide(&a, "vs-allin", Grade::Best, 0.0);
+        }
+        // Repeated mistakes, one decision short of the sample.
+        for _ in 0..LEAK_MIN_MISTAKES {
+            decide(&a, "rfi", Grade::Mistake, 1.0);
+        }
+        for _ in LEAK_MIN_MISTAKES + 1..LEAK_MIN_DECISIONS {
+            decide(&a, "rfi", Grade::Best, 0.0);
+        }
+        assert_eq!(a.leaks().unwrap(), []);
+        decide(&a, "rfi", Grade::Best, 0.0);
+        let leaks = a.leaks().unwrap();
+        assert_eq!(leaks.len(), 1);
+        assert_eq!(leaks[0].bucket.node_type.id(), "rfi");
+        // The big one ranks first once it repeats.
+        decide(&a, "vs-allin", Grade::Inaccuracy, 0.2);
+        let leaks = a.leaks().unwrap();
+        assert_eq!(leaks.len(), 2);
+        assert_eq!(leaks[0].bucket.node_type.id(), "vs-allin");
+    }
+
     fn spot_actions(s: &DrillSpot, t: &Trainers) -> Vec<Action> {
         s.actions(t)
     }
@@ -1219,12 +1319,13 @@ mod tests {
         ));
 
         // Leaks split by profile; drilling the nit leak deals against it.
+        assert_eq!(a.leaks().unwrap(), [], "one mistake each is no leak yet");
+        repeat_mistakes(&a);
         let leaks = a.leaks().unwrap();
         let mut opponents: Vec<_> = leaks.iter().map(|l| l.bucket.opponent.clone()).collect();
         opponents.sort();
         assert_eq!(opponents, [None, nit.clone()]);
         for l in &leaks {
-            assert_eq!(l.decisions, 1);
             for seed in 0..3 {
                 let s = t.spot_for_bucket(&l.bucket, seed).unwrap();
                 assert_eq!(s.context(&t).bucket(), l.bucket);
@@ -1328,6 +1429,7 @@ mod tests {
                 .unwrap()
                 .is_none()
         );
+        repeat_mistakes(&a);
         let leaks = a.leaks().unwrap();
         assert_eq!(leaks.len(), 1);
         assert_eq!(leaks[0].bucket.opponent, None);
@@ -1384,6 +1486,7 @@ mod tests {
                 assert_eq!(s.context(&t).template, tpl, "{k}");
             }
         }
+        repeat_mistakes(&a);
         let leaks = a.leaks().unwrap();
         assert!(!leaks.is_empty() && leaks.len() <= TOP_LEAKS);
         assert!(
