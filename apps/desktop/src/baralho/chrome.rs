@@ -21,7 +21,7 @@ pub const NAV_H: f32 = 70.;
 pub const MARGIN: f32 = 64.;
 /// Width of a sheet that holds a reading column, and a sheet's padding.
 const SHEET_W: f32 = 1040.;
-const SHEET_PAD: f32 = 30.;
+pub const SHEET_PAD: f32 = 30.;
 
 /// The navigation's screens, left to right; settings sits at the right.
 const NAV: [Screen; 6] = [
@@ -288,9 +288,10 @@ fn sheet_page(
     )
     .then(|| SharedString::from(i18n.tr(shell.screen.body_key())));
     let replay = tour_pill(shell, bx, cx).mb(u(4.));
-    // A review in its frame lies straight on the felt (#152).
+    // A review in its frame and a hand being logged lie straight on the
+    // felt (#152).
     let bare = (shell.screen == Screen::Review && shell.review_framed())
-        || (shell.screen == Screen::HandReview && shell.hand_framed());
+        || (shell.screen == Screen::HandReview && (shell.hand_framed() || shell.log_dealt()));
     // What the sheet's padding leaves the screen, in window pixels.
     shell.room_w = (width - if bare { 0. } else { 2. * SHEET_PAD }) * super::scale();
     // The screens read their sizes from the theme: hand them a scaled one.

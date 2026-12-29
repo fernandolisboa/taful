@@ -1744,7 +1744,7 @@ impl TableScreen {
                     &self.ui,
                     p,
                     &Explain {
-                        to_call: q.state().bounds().map(|b| b.to_call),
+                        to_call: felt::call_cost(q.state()),
                         ..Explain::of(d)
                     },
                 )),

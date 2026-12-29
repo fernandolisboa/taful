@@ -144,6 +144,9 @@ pub(super) struct Scene<'a> {
     pub streets: Vec<Dealt>,
     /// Show every live hand.
     pub reveal: bool,
+    /// Seats whose cards are not known (an imported or logged hand's
+    /// opponents who did not show): face down even then.
+    pub hidden: Vec<bool>,
     pub wins: Vec<(Seat, Chips)>,
     /// Bot profile names by seat.
     pub tags: Vec<Option<String>>,
@@ -1449,6 +1452,7 @@ pub fn table(
                 evs,
                 streets,
                 reveal: over,
+                hidden: Vec::new(),
                 wins,
                 tags: hand.map_or_else(Vec::new, |h| crate::felt::seat_tags(&ui, &h.seat_profiles)),
                 hero_turn: !playing

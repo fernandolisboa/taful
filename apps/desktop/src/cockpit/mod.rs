@@ -22,7 +22,7 @@ mod state;
 mod table;
 
 pub use frame::{BAR, frame, lesson_head_in_body};
-pub use hands::{hand_ink, hand_list_chrome, hand_open, hand_scrub_ink};
+pub use hands::{hand_ink, hand_list_foot, hand_open, hand_scrub_ink, log_table, log_table_min};
 pub use home::home;
 pub use lessons::{lessons, level_look};
 pub use line::story_step;
@@ -80,6 +80,9 @@ pub const FONTS: &[&[u8]] = &[
 
 /// The window's base font.
 pub const FONT_FAMILY: Option<&str> = Some(kit::SANS);
+
+/// The logged hand's line is under its table.
+pub const LOG_TABLE_HAS_LINE: bool = true;
 
 /// Cockpit arranges its own panels (D32).
 pub const LAYOUT_SET: taful_app::layout::PanelSet = taful_app::layout::PanelSet::Cockpit;
