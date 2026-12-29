@@ -663,9 +663,14 @@ impl Shell {
         let half = ((self.room_w - gap) / 2.).floor();
         let lower = div()
             .flex()
-            .items_start()
             .gap(px(gap))
-            .map(|d| if beside { d } else { d.flex_col() })
+            .map(|d| {
+                if beside {
+                    d.items_start()
+                } else {
+                    d.flex_col()
+                }
+            })
             .child(theme_card.when(beside, |c| c.flex_none().w(px(half))))
             .child(layout_card.when(beside, |c| c.flex_none().w(px(half))));
         div()

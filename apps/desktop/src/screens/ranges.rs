@@ -205,7 +205,6 @@ impl Shell {
             }
         }
         self.ranges_clear();
-        self.ranges_read_history();
         self.hands_restart();
         // Dev override (screenshots): TAFUL_RANGES_HANDS=<n> answers the
         // first n hands of the first session, every third one wrong.
@@ -257,6 +256,7 @@ impl Shell {
         self.ranges.grade = None;
         self.ranges.drag = None;
         self.ranges.new_reviews = 0;
+        self.ranges_read_history();
         self.ranges.grade_failed = false;
     }
 
@@ -269,6 +269,9 @@ impl Shell {
                 self.ranges.new_reviews = g.verdicts.iter().filter(|v| v.is_mistake()).count();
                 self.ranges.grade = Some(g);
                 self.ranges_read_history();
+                // "This spot before" is about the earlier tries; this one
+                // is the result above it.
+                self.ranges.history.pop();
             }
             Err(e) => {
                 self.save_failed("grading the range", &e);
@@ -321,6 +324,8 @@ impl Shell {
         let graded = self.ranges.grade.is_some();
         match key {
             "enter" if graded => self.ranges_clear(),
+            // A second Enter clears the grid: a third must not grade it blank.
+            "enter" if self.ranges.painted.iter().all(|a| *a == Answer::Fold) => {}
             "enter" => self.ranges_grade(),
             "r" if mode == RangeMode::Play && !graded => self.ranges.brush = Answer::Raise,
             "c" if mode == RangeMode::Play && !graded => self.ranges.brush = Answer::Call,
@@ -894,7 +899,7 @@ impl Shell {
         let now = self.app.now();
         let rows =
             r.history.iter().rev().take(HISTORY_SHOWN).map(|a| {
-                let days = ((now - a.at).max(0) / 86_400_000) as u32;
+                let days = taful_app::ranges::days_since(a.at, now);
                 let when = match days {
                     0 => i18n.tr("ranges-before-today"),
                     1 => i18n.tr("ranges-before-yesterday"),
@@ -1515,8 +1520,9 @@ mod tests {
         // Room to spare: the width decides.
         assert_eq!(cell_size_in(GRID_CARD_W, 900.), cell_size(GRID_CARD_W));
         // 13 cells and 12 gaps in 300 px.
-        assert_eq!(cell_size_in(GRID_CARD_W, 300.), 21.);
-        assert!(13. * 21. + 12. * CELL_GAP <= 300.);
+        let cell = cell_size_in(GRID_CARD_W, 300.);
+        assert_eq!(cell, 21.);
+        assert!(13. * cell + 12. * CELL_GAP <= 300.);
         // Never below the smallest cell, whatever the window.
         assert_eq!(cell_size_in(GRID_CARD_W, 50.), CELL_MIN);
     }

@@ -44,6 +44,17 @@ fn decimals(unit: Unit) -> u8 {
     }
 }
 
+/// A bound of the accepted band, rounded towards the exact value, so that
+/// every answer inside the band as shown is graded right.
+fn inward(x: f64, unit: Unit, lower: bool) -> f64 {
+    let k = 10f64.powi(i32::from(decimals(unit)));
+    if lower {
+        (x * k - 1e-9).ceil() / k
+    } else {
+        (x * k + 1e-9).floor() / k
+    }
+}
+
 /// A value in the exercise's unit, formatted.
 pub fn value_text(x: f64, unit: Unit, locale: Locale) -> String {
     let n = fmt::number(x, decimals(unit), locale);
@@ -480,8 +491,11 @@ fn outcome_body(round: &CalcRound, o: &CalcOutcome, short: bool, ui: &Ui, p: &Pa
         ui.i18n.tr_args(
             "calc-accepted",
             &[
-                ("from", val(o.exact - o.tolerance).into()),
-                ("to", val(o.exact + o.tolerance).into()),
+                (
+                    "from",
+                    val(inward(o.exact - o.tolerance, unit, true)).into(),
+                ),
+                ("to", val(inward(o.exact + o.tolerance, unit, false)).into()),
             ],
         )
     } else {

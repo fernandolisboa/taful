@@ -541,14 +541,16 @@ impl App {
             Ok::<_, Error>(())
         })?;
         let mistakes = grade.verdicts.iter().filter(|v| v.is_mistake()).count() as u32;
-        self.remember_range_attempt(
-            &source_id,
-            RangeAttempt {
-                at: self.now(),
-                score: grade.score,
-                mistakes,
-            },
-        )?;
+        // The reviews are saved by now: a history that fails to save must
+        // not make the grading look lost, or a retry would rate them twice.
+        let attempt = RangeAttempt {
+            at: self.now(),
+            score: grade.score,
+            mistakes,
+        };
+        if let Err(e) = self.remember_range_attempt(&source_id, attempt) {
+            crate::log::record(format_args!("saving the range history: {e}"));
+        }
         Ok(grade)
     }
 
@@ -595,6 +597,23 @@ impl App {
         let value = serde_json::to_value(&all).expect("attempts serialize");
         Ok(self.store.set_setting(keys::RANGES_HISTORY, &value)?)
     }
+}
+
+/// Calendar days, in the local time zone, from `at` to `now`: 0 is today.
+pub fn days_since(at: crate::model::Millis, now: crate::model::Millis) -> u32 {
+    let date = |ms: crate::model::Millis| {
+        Some(
+            jiff::Timestamp::from_millisecond(ms)
+                .ok()?
+                .to_zoned(jiff::tz::TimeZone::system())
+                .date(),
+        )
+    };
+    let days = match (date(at), date(now)) {
+        (Some(a), Some(n)) => i64::from((n - a).get_days()),
+        _ => (now - at) / 86_400_000,
+    };
+    days.max(0) as u32
 }
 
 #[cfg(test)]
