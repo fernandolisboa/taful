@@ -48,8 +48,9 @@ table-next-spot = Próximo spot
 table-decisions = Suas decisões
 table-new-hand = Nova mão
 table-hand-over-settled = Fim da mão. Seu resultado: { $amount } bb.
+table-hand-over-only-fold = Neste ponto a única jogada da estratégia é o fold, então você deu fold sem pergunta. Seu resultado: { $amount } bb.
 table-hand-over-flop = O preflop acabou. O jogo pós-flop precisa da biblioteca pós-flop, que não está instalada.
-table-hand-over-left = Esta linha está fora da estratégia resolvida, então a mão termina aqui: { $line }
+table-hand-over-left = A mão para aqui: esta sequência de ações não está na solução. O que você jogou até agora já tem nota. Siga para a próxima mão.
 table-hand-ev-loss = EV perdido nesta mão: { $amount } bb
 
 ## Postflop spot mode (M4, spec §7)

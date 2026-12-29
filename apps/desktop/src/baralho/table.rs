@@ -7,7 +7,7 @@ use std::rc::Rc;
 
 use gpui::{AnyElement, Context, Div, ElementId, Stateful, Window, div, prelude::*, px};
 use taful_app::layout::{PanelId, Rect};
-use taful_app::model::{DrillSpot, FullHand, Grade, HandEnd, LeftReason, Trainers};
+use taful_app::model::{DrillSpot, Grade, HandEnd, Trainers};
 use taful_app::preflop::{Action, Chips, Seat};
 use taful_app::story::Story;
 
@@ -391,41 +391,6 @@ fn prompt_notes(ui: &Ui, p: &Palette, bx: &Bx, q: &DrillSpot) -> Vec<AnyElement>
         .collect()
 }
 
-/// How a full hand ended, in words.
-fn end_text(ui: &Ui, h: &FullHand) -> Option<String> {
-    let i18n = &ui.i18n;
-    h.end.as_ref().map(|e| match e {
-        HandEnd::Settled(_) | HandEnd::HeroFolded => i18n.tr_args(
-            "table-hand-over-settled",
-            &[(
-                "amount",
-                felt::num(ui, h.hero_net_bb().unwrap_or(0.), 1).into(),
-            )],
-        ),
-        HandEnd::LeftLibrary { history, reason } => {
-            let key = match reason {
-                LeftReason::NoLibrary => "table-hand-over-flop",
-                LeftReason::Unsolved => "table-hand-over-unsolved",
-                LeftReason::OffTree => "table-hand-over-left",
-                LeftReason::NotInRange => "table-hand-over-range",
-                LeftReason::BotOffRange => "table-hand-over-bot-range",
-            };
-            let profile = h
-                .remaining_bot_profile()
-                .or(h.table_profile())
-                .map(|id| i18n.tr(&format!("bot-profile-{id}")))
-                .unwrap_or_default();
-            i18n.tr_args(
-                key,
-                &[
-                    ("line", history.to_string().into()),
-                    ("profile", profile.into()),
-                ],
-            )
-        }
-    })
-}
-
 /// A full hand, from the deal to its end.
 fn hand_scene(
     s: &TableScreen,
@@ -532,7 +497,7 @@ fn hand_scene(
     }
     let actions = if playing {
         skip_bar(s, &bx, cx)
-    } else if let Some(text) = end_text(&ui, h) {
+    } else if let Some(text) = s.end_text(h) {
         body.push(
             typo::text(14.5, 700)
                 .on(div())
