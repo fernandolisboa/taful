@@ -29,6 +29,22 @@ const LOW_H: f32 = 370.;
 const CHART_SHARE: f32 = 884. / 1484.;
 const TRACKS_SHARE: f32 = 470. / 952.;
 const DEVIATION_W: f32 = 520.;
+/// The next step's strip over the tracks, as designed, and with a title
+/// that needs two lines, and with the button under the words.
+const NEXT_H: f32 = 92.;
+const NEXT_TALL_H: f32 = 108.;
+const NEXT_STACKED_H: f32 = 134.;
+/// The least room the title gets beside the button.
+const NEXT_TITLE_MIN_W: f32 = 180.;
+/// A track's row: the design's height, given up so every level shows.
+const TRACK_H: f32 = 47.;
+const TRACK_MIN_H: f32 = 28.;
+/// A leak's bar, narrower than designed: the spot's detail needs the room.
+const LEAK_BAR_W: f32 = 70.;
+/// A leaks panel narrower than this keeps the amounts without the bars.
+const LEAK_BARS_MIN_W: f32 = 540.;
+/// The least the leaks get beside the chart.
+const LEAKS_MIN_W: f32 = 510.;
 /// A cell of the deviation map.
 const CELL: f32 = 23.;
 
@@ -78,7 +94,7 @@ pub fn home(shell: &mut Shell, cx: &mut Context<Shell>) -> AnyElement {
             .child(
                 row()
                     .h(px(LOW_H))
-                    .child(tracks(&ui, &pal, &lessons, half, cx))
+                    .child(tracks(&ui, &pal, &lessons, (half, LOW_H), cx))
                     .child(shortcuts(&ui, &pal, &d, w - GAP - half, cx)),
             )
             .child(row().h(px(MID_H)).child(chart(&ui, &pal, &d, w)))
@@ -87,7 +103,7 @@ pub fn home(shell: &mut Shell, cx: &mut Context<Shell>) -> AnyElement {
             .into_any_element();
     }
     let kpi_w = (w - 3. * GAP) / 4.;
-    let chart_w = ((w - GAP) * CHART_SHARE).round();
+    let chart_w = ((w - GAP) * CHART_SHARE).min(w - GAP - LEAKS_MIN_W).round();
     let leaks_w = w - GAP - chart_w;
     let low_h = LOW_H.max(h - KPI_H - MID_H - 2. * GAP);
     let tracks_w = ((w - 2. * GAP - DEVIATION_W) * TRACKS_SHARE).round();
@@ -111,7 +127,7 @@ pub fn home(shell: &mut Shell, cx: &mut Context<Shell>) -> AnyElement {
     .child(
         row()
             .h(px(low_h))
-            .child(tracks(&ui, &pal, &lessons, tracks_w, cx))
+            .child(tracks(&ui, &pal, &lessons, (tracks_w, low_h), cx))
             .child(deviation(&ui, &pal, &d, DEVIATION_W))
             .child(shortcuts(&ui, &pal, &d, shortcuts_w, cx)),
     )
@@ -155,6 +171,8 @@ fn dash(ui: &Ui, pal: &Pal) -> Div {
 
 fn reviews(ui: &Ui, pal: &Pal, d: &Dashboard, w: f32, cx: &mut Context<Shell>) -> Div {
     let (i18n, r) = (&ui.i18n, &d.reviews);
+    // A narrow panel has thinner bars, clear of the detail line.
+    let (bar_w, bar_gap) = if w < 320. { (11., 3.) } else { (13., 5.) };
     let most = r.forecast.iter().copied().max().unwrap_or(0).max(1);
     let bars = r
         .forecast
@@ -171,7 +189,7 @@ fn reviews(ui: &Ui, pal: &Pal, d: &Dashboard, w: f32, cx: &mut Context<Shell>) -
             let height = (46. * *n as f32 / most as f32).round().max(2.);
             div()
                 .relative()
-                .w(px(13.))
+                .w(px(bar_w))
                 .h(px(height))
                 .rounded_t(px(2.))
                 .bg(if i == 0 { pal.amber } else { pal.forecast })
@@ -231,7 +249,7 @@ fn reviews(ui: &Ui, pal: &Pal, d: &Dashboard, w: f32, cx: &mut Context<Shell>) -
             .bottom(px(26.))
             .flex()
             .items_end()
-            .gap(px(5.))
+            .gap(px(bar_gap))
             .h(px(46.))
             .children(bars),
     )
@@ -517,7 +535,9 @@ fn leak_names(ui: &Ui, l: &Leak) -> (String, String) {
 fn leaks(ui: &Ui, pal: &Pal, list: &[Leak], w: f32, cx: &mut Context<Shell>) -> Div {
     let i18n = &ui.i18n;
     // Columns after the spot: mistakes, bb lost, the button.
-    let (errors_w, lost_w, action_w) = (62., 176., 88.);
+    let bars = w >= LEAK_BARS_MIN_W;
+    let lost_w = if bars { LEAK_BAR_W + 66. } else { 66. };
+    let (errors_w, action_w) = (76., 88.);
     let cell = |width: f32| div().flex_none().w(px(width)).px(px(12.));
     let th = |text: String| {
         kit::tracked(&text.to_uppercase(), 10., 0.08)
@@ -539,7 +559,11 @@ fn leaks(ui: &Ui, pal: &Pal, list: &[Leak], w: f32, cx: &mut Context<Shell>) -> 
                 .child(th(i18n.tr("cockpit-leaks-spot"))),
         )
         .child(cell(errors_w).child(th(i18n.tr("cockpit-leaks-mistakes"))))
-        .child(cell(lost_w).child(th(i18n.tr("cockpit-leaks-bb"))))
+        .child(cell(lost_w).whitespace_nowrap().child(th(i18n.tr(if bars {
+            "cockpit-leaks-bb"
+        } else {
+            "cockpit-unit-bb"
+        }))))
         .child(cell(action_w));
     let worst = list
         .iter()
@@ -568,11 +592,14 @@ fn leaks(ui: &Ui, pal: &Pal, list: &[Leak], w: f32, cx: &mut Context<Shell>) -> 
                             .truncate()
                             .child(place),
                     )
+                    // A flop's texture and the opponent take a second line.
                     .child(
                         div()
                             .text_size(px(11.5))
+                            .line_height(px(14.))
                             .text_color(pal.muted)
-                            .truncate()
+                            .line_clamp(2)
+                            .text_ellipsis()
                             .child(kind),
                     ),
             )
@@ -590,16 +617,18 @@ fn leaks(ui: &Ui, pal: &Pal, list: &[Leak], w: f32, cx: &mut Context<Shell>) -> 
                     .gap(px(8.))
                     .font_family(MONO)
                     .text_size(px(12.5))
-                    .child(
-                        div()
-                            .flex_none()
-                            .w(px(110.))
-                            .h(px(6.))
-                            .rounded(px(1.))
-                            .overflow_hidden()
-                            .bg(pal.raised)
-                            .child(div().h_full().w(px(110. * share)).bg(pal.grades[3])),
-                    )
+                    .when(bars, |d| {
+                        d.child(
+                            div()
+                                .flex_none()
+                                .w(px(LEAK_BAR_W))
+                                .h(px(6.))
+                                .rounded(px(1.))
+                                .overflow_hidden()
+                                .bg(pal.raised)
+                                .child(div().h_full().w(px(LEAK_BAR_W * share)).bg(pal.grades[3])),
+                        )
+                    })
                     .child(num(ui, l.total_ev_loss_bb, 1)),
             )
             .child(
@@ -641,52 +670,91 @@ fn leaks(ui: &Ui, pal: &Pal, list: &[Leak], w: f32, cx: &mut Context<Shell>) -> 
         .children(rows)
 }
 
-fn tracks(ui: &Ui, pal: &Pal, lessons: &Lessons, w: f32, cx: &mut Context<Shell>) -> Div {
+/// A track's row height for `n` tracks to share what a panel `h` tall
+/// leaves under its head and the next step's strip (`next_h`).
+fn track_h(h: f32, next_h: f32, n: usize) -> f32 {
+    ((h - 2. - HEAD - next_h) / n.max(1) as f32)
+        .floor()
+        .clamp(TRACK_MIN_H, TRACK_H)
+}
+
+fn tracks(
+    ui: &Ui,
+    pal: &Pal,
+    lessons: &Lessons,
+    (w, h): (f32, f32),
+    cx: &mut Context<Shell>,
+) -> Div {
     let (i18n, s) = (&ui.i18n, &lessons.summary);
     // The next step (D27), in the strip the design gives the next lesson.
     let words = crate::next_step::words(ui, &s.step);
-    let next = div()
-        .flex()
-        .items_center()
-        .gap(px(14.))
-        .child(
+    // The title's room beside the button (about 10.4 pixels a letter, 6.2 for
+    // the button's). A longer one is set smaller, on two lines.
+    let inner = w - 2. - 28.;
+    let button_w = words.button.chars().count() as f32 * 6.2 + 58.;
+    let room = inner - 14. - button_w;
+    // A narrow panel has the button under the words instead.
+    let stacked = room < NEXT_TITLE_MIN_W;
+    let long = words.title.chars().count() as f32 * 10.4 > if stacked { inner } else { room };
+    let next_h = match (stacked, long) {
+        (true, _) => NEXT_STACKED_H,
+        (_, true) => NEXT_TALL_H,
+        _ => NEXT_H,
+    };
+    // The longest titles need smaller letters still to keep to two lines.
+    let two_lines = 1.8 * if stacked { inner } else { room };
+    let longest = words.title.chars().count() as f32 * 8.6 > two_lines;
+    let title = div()
+        .font_weight(STRONG)
+        .map(|d| {
+            if longest {
+                d.text_size(px(15.)).line_height(px(19.))
+            } else if long {
+                d.text_size(px(17.)).line_height(px(21.))
+            } else {
+                d.text_size(px(21.))
+            }
+        })
+        .child(words.title.clone());
+    let button = btn(
+        "cockpit_continue",
+        words.button.clone(),
+        Some("↵"),
+        Btn::Amber,
+        pal,
+    )
+    .on_click(cx.listener(|this, _, window, cx| {
+        go(this, Go::NextStep, window, cx);
+    }));
+    // The label and the line run the strip's whole width, so the button
+    // never cuts them.
+    let line = div()
+        .mt(px(2.))
+        .text_size(px(12.))
+        .text_color(pal.muted)
+        .whitespace_nowrap()
+        .child(words.one_line(inner, 6.2).to_owned());
+    let next = div().child(
+        label(&words.eyebrow(ui), pal)
+            .text_color(pal.amber)
+            .whitespace_nowrap(),
+    );
+    let next = if stacked {
+        next.child(title.mt(px(3.)))
+            .child(line)
+            .child(div().flex().mt(px(8.)).child(button))
+    } else {
+        next.child(
             div()
-                .flex_1()
-                .min_w(px(0.))
-                .child(
-                    label(&words.eyebrow(ui), pal)
-                        .text_color(pal.amber)
-                        .truncate(),
-                )
-                .child(
-                    div()
-                        .mt(px(3.))
-                        .text_size(px(21.))
-                        .font_weight(STRONG)
-                        .truncate()
-                        .child(words.title.clone()),
-                )
-                .child(
-                    div()
-                        .mt(px(2.))
-                        .text_size(px(12.))
-                        .text_color(pal.muted)
-                        .truncate()
-                        .child(words.line.clone()),
-                ),
+                .flex()
+                .items_center()
+                .gap(px(14.))
+                .mt(px(2.))
+                .child(title.flex_1().min_w(px(0.)))
+                .child(button),
         )
-        .child(
-            btn(
-                "cockpit_continue",
-                words.button.clone(),
-                Some("↵"),
-                Btn::Amber,
-                pal,
-            )
-            .on_click(cx.listener(|this, _, window, cx| {
-                go(this, Go::NextStep, window, cx);
-            })),
-        );
+        .child(line)
+    };
     // The rows mark the lesson the step leads to (after the reviews, when
     // some are due).
     let marked = match &s.step {
@@ -698,6 +766,7 @@ fn tracks(ui: &Ui, pal: &Pal, lessons: &Lessons, w: f32, cx: &mut Context<Shell>
     };
     let levels = &lessons.summary.levels;
     let last = levels.len().saturating_sub(1);
+    let row_h = track_h(h, next_h, levels.len());
     let rows = levels.iter().enumerate().map(|(i, track)| {
         let total = track.lessons.len();
         let done = track
@@ -711,7 +780,7 @@ fn tracks(ui: &Ui, pal: &Pal, lessons: &Lessons, w: f32, cx: &mut Context<Shell>
             .flex_none()
             .items_center()
             .gap(px(12.))
-            .h(px(47.))
+            .h(px(row_h))
             .px(px(14.))
             .when(i < last, |d| d.border_b_1().border_color(pal.line))
             .child(
@@ -752,10 +821,14 @@ fn tracks(ui: &Ui, pal: &Pal, lessons: &Lessons, w: f32, cx: &mut Context<Shell>
             pal,
         ))
         .child(
-            next.relative()
+            div()
+                .relative()
+                .flex()
+                .flex_col()
+                .justify_center()
                 .flex_none()
-                .h(px(92.))
-                .p(px(14.))
+                .h(px(next_h))
+                .px(px(14.))
                 .border_b_1()
                 .border_color(pal.line)
                 .bg(linear_gradient(
@@ -763,7 +836,8 @@ fn tracks(ui: &Ui, pal: &Pal, lessons: &Lessons, w: f32, cx: &mut Context<Shell>
                     linear_color_stop(pal.amber_at(0.09), 0.),
                     linear_color_stop(pal.amber_at(0.), 0.7),
                 ))
-                .child(crate::tour::anchor("home_continue")),
+                .child(crate::tour::anchor("home_continue"))
+                .child(next),
         )
         .children(rows)
 }
@@ -1013,6 +1087,16 @@ fn shortcuts(ui: &Ui, pal: &Pal, d: &Dashboard, w: f32, cx: &mut Context<Shell>)
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn every_track_shows_in_its_panel() {
+        // Four tracks at the design's height; the six levels share the room.
+        assert_eq!(track_h(LOW_H, NEXT_H, 4), TRACK_H);
+        for next_h in [NEXT_H, NEXT_TALL_H, NEXT_STACKED_H] {
+            let h = track_h(LOW_H, next_h, 6);
+            assert!(h > TRACK_MIN_H && HEAD + next_h + 6. * h + 2. <= LOW_H);
+        }
+    }
 
     #[test]
     fn the_scale_holds_the_tallest_day() {

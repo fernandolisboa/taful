@@ -68,7 +68,7 @@ baralho-home-tracks = Your journey · { $done } of { $total } lessons
 baralho-home-all-lessons-link = See all lessons →
 baralho-track-done = Completed
 baralho-track-open = In progress
-baralho-track-locked = Opens as you finish what comes before
+baralho-track-locked = Opens as you progress
 
 ## Lessons
 

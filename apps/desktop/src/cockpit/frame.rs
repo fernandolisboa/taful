@@ -204,7 +204,8 @@ pub fn percent(x: f64) -> String {
 }
 
 /// The status bar. In a window narrower than designed (`wide` off) the
-/// crumb gives way and the last grades are left out.
+/// crumb gives way (all of it beside the lessons' view switch, which leaves
+/// it a few letters) and the last grades are left out.
 fn bar(
     shell: &Shell,
     table_crumb: Option<String>,
@@ -216,6 +217,7 @@ fn bar(
     let today = shell.cockpit.today();
     let crumb = match shell.screen {
         Screen::Home => today.as_ref().map(|t| date(ui, t.day)),
+        Screen::SkillTree if !wide => None,
         // The Glossário tab counts terms, not levels and lessons.
         Screen::SkillTree if shell.lesson.view_by == Some(ViewBy::Glossary) => Some(i18n.tr_args(
             "tree-glossary-count",

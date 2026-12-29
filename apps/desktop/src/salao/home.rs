@@ -176,7 +176,7 @@ pub fn home(shell: &mut Shell, cx: &mut Context<Shell>) -> AnyElement {
     } else {
         size.min(title_h - 2.)
             .min(fit.inner / (letters.max(1) as f32 * 0.5))
-            .max(20.)
+            .max(19.)
             .floor()
     };
     // What the step is about goes when the label would not fit one line
@@ -189,13 +189,14 @@ pub fn home(shell: &mut Shell, cx: &mut Context<Shell>) -> AnyElement {
     };
     // A lesson's line is its place and reading time, on one line as mocked.
     // The other steps say a sentence or two: the mockup's hero has room for
-    // two lines; a smaller one keeps their short line.
+    // two lines; a smaller one has one, and says what fits it whole (about
+    // 6.9 pixels per letter).
     let meta = if lesson.is_none() && fit.full() {
         kit::sans_wraps(14., FontWeight::NORMAL).child(words.paragraph())
     } else {
         kit::sans_text(14., FontWeight::NORMAL)
             .when(!fit.full(), |d| d.truncate())
-            .child(words.line.clone())
+            .child(words.one_line(fit.inner, 6.9).to_owned())
     };
     let hero_left = div()
         .child(kit::eyebrow(label, p.accent).when(!fit.full(), |d| d.truncate()))

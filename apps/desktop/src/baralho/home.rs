@@ -24,12 +24,29 @@ const CARD_W: f32 = 344.;
 const CARD_H: f32 = 404.;
 const CARD_TOP: f32 = 232.;
 const CARD_STEP: f32 = 376.;
-/// Grade dots and review pips shown at most.
-/// A big card's width inside its border and padding, and a strip's mini.
+/// A big card's width inside its border and padding.
 const CARD_INNER_W: f32 = CARD_W - 2. * 2.5 - 2. * 26.;
+/// The longest title two lines hold at the design's size.
+const TITLE_LETTERS: usize = 32;
+/// A card of the lesson's strip at full size.
 const MINI_W: f32 = 22.;
+/// A track tile's padding and border, and its tiny cards at full size.
+const TILE_PX: f32 = 16.;
+const TILE_BORDER: f32 = 2.;
+const TINY_W: f32 = 16.;
+/// Grade dots and review pips shown at most, and pips on a row.
 const MAX_DOTS: usize = 16;
 const MAX_PIPS: usize = 12;
+const PIPS_ROW: usize = 6;
+
+/// The card width and the gap for a strip of `n` cards to fit `room`: `most`
+/// wide while they fit, with a tighter gap first (`gaps`: least, most) and
+/// then narrower cards.
+fn strip(room: f32, n: usize, most: f32, gaps: (f32, f32)) -> (f32, f32) {
+    let n = n.max(2) as f32;
+    let gap = ((room - most * n) / (n - 1.)).clamp(gaps.0, gaps.1);
+    (most.min(((room - gap * (n - 1.)) / n).floor()), gap)
+}
 
 /// One big card: its corner index, texts, a small visual and the action.
 struct Big {
@@ -46,6 +63,13 @@ struct Big {
 
 fn big(card: Big, slot: usize, bx: &Bx, p: &Palette) -> Div {
     let tone = card.pip.tone(bx, p);
+    // A title that would take a third line is set smaller: the card has room
+    // for two over the text, the visual and the button.
+    let title_size = if card.title.chars().count() > TITLE_LETTERS {
+        24.
+    } else {
+        31.
+    };
     let face = div()
         .flex()
         .flex_col()
@@ -83,7 +107,7 @@ fn big(card: Big, slot: usize, bx: &Bx, p: &Palette) -> Div {
                 .child(card.eyebrow.to_uppercase()),
         )
         .child(
-            typo::disp(31., 800, 30)
+            typo::disp(title_size, 800, 30)
                 .lh(1.08)
                 .on(div())
                 .mt(u(4.))
@@ -151,8 +175,10 @@ fn mini(state: LessonState, current: bool, w: f32, bx: &Bx, p: &Palette) -> Div 
     }
 }
 
-/// A track's tile: its suit, name, count and one tiny card per lesson.
+/// A track's tile, `w` wide: its suit, name over the count, and one tiny
+/// card per lesson.
 fn track_tile(
+    w: f32,
     name: String,
     pip: Pip,
     states: &[LessonState],
@@ -162,11 +188,17 @@ fn track_tile(
 ) -> Div {
     let done = states.iter().filter(|s| **s == LessonState::Done).count();
     let current = states.iter().position(|s| *s == LessonState::Available);
+    let (card_w, gap) = strip(
+        w - 2. * (TILE_PX + TILE_BORDER),
+        states.len(),
+        TINY_W,
+        (1.5, 3.),
+    );
     let cards = states.iter().enumerate().map(|(i, s)| {
         let face = div().size_full().rounded(u(2.5));
         div()
             .flex_none()
-            .w(u(16.))
+            .w(u(card_w))
             .h(u(23.))
             .rounded(u(4.))
             .bg(bx.deep)
@@ -182,10 +214,10 @@ fn track_tile(
     div()
         .rounded(u(18.))
         .bg(alpha(bx.well, 0.42))
-        .border(u(2.))
+        .border(u(TILE_BORDER))
         .border_color(alpha(bx.well, 0.55))
         .py(u(14.))
-        .px(u(16.))
+        .px(u(TILE_PX))
         .child(
             div()
                 .flex()
@@ -210,31 +242,30 @@ fn track_tile(
                                 .child(kit::icon(pip.path(), 19., pip.tone(bx, p))),
                         ),
                 )
-                .child(
-                    typo::disp(17.5, 700, 20)
-                        .lh(1.1)
-                        .on(div())
-                        .flex_1()
-                        .min_w_0()
-                        .child(name),
-                )
+                // The count goes under the name: beside it, six tiles
+                // leave a long level's name no room.
                 .child(
                     div()
-                        .flex()
-                        .flex_none()
-                        .items_baseline()
-                        .gap(u(2.))
+                        .flex_1()
+                        .min_w_0()
                         .whitespace_nowrap()
-                        .child(typo::disp(17., 800, 0).on(div()).child(done.to_string()))
+                        .child(typo::disp(17.5, 700, 20).lh(1.1).on(div()).child(name))
                         .child(
-                            typo::text(12., 600)
-                                .on(div())
-                                .text_color(bx.on_felt_mut)
-                                .child(format!("/ {}", states.len())),
+                            div()
+                                .flex()
+                                .items_baseline()
+                                .gap(u(3.))
+                                .child(typo::disp(15., 800, 0).on(div()).child(done.to_string()))
+                                .child(
+                                    typo::text(12., 600)
+                                        .on(div())
+                                        .text_color(bx.on_felt_mut)
+                                        .child(format!("/ {}", states.len())),
+                                ),
                         ),
                 ),
         )
-        .child(div().flex().gap(u(3.)).mt(u(14.)).children(cards))
+        .child(div().flex().gap(u(gap)).mt(u(14.)).children(cards))
         .child(
             typo::text(12.5, 600)
                 .on(div())
@@ -354,9 +385,7 @@ pub fn view(shell: &mut Shell, cx: &mut Context<Shell>) -> AnyElement {
         };
         // A long level keeps to the card with a tighter gap, then narrower
         // cards.
-        let n = total.max(2) as f32;
-        let gap = ((CARD_INNER_W - MINI_W * n) / (n - 1.)).clamp(1., 5.);
-        let mini_w = MINI_W.min(((CARD_INNER_W - gap * (n - 1.)) / n).floor());
+        let (mini_w, gap) = strip(CARD_INNER_W, total, MINI_W, (1., 5.));
         let strip = div().flex().gap(u(gap)).children(
             l.level_states
                 .iter()
@@ -461,16 +490,18 @@ pub fn view(shell: &mut Shell, cx: &mut Context<Shell>) -> AnyElement {
         ));
     }
     let pips = (due > 0).then(|| {
+        // Rows of their own: a wrapping row breaks early at some scales.
+        let shown = (due as usize).min(MAX_PIPS);
         div()
             .flex()
-            .flex_wrap()
-            .w(u(6. * 24. + 5. * 8.))
-            .gap_x(u(8.))
-            .gap_y(u(6.))
-            .children(
-                (0..(due as usize).min(MAX_PIPS))
-                    .map(|_| kit::icon(Pip::Heart.path(), 24., p.suit_hearts)),
-            )
+            .flex_col()
+            .gap(u(6.))
+            .children((0..shown).step_by(PIPS_ROW).map(|from| {
+                div().flex().gap(u(8.)).children(
+                    (from..shown.min(from + PIPS_ROW))
+                        .map(|_| kit::icon(Pip::Heart.path(), 24., p.suit_hearts)),
+                )
+            }))
     });
     let review_leads = matches!(step, NextStep::Review { .. });
     let review = Big {
@@ -708,6 +739,7 @@ pub fn view(shell: &mut Shell, cx: &mut Context<Shell>) -> AnyElement {
             "baralho-track-locked"
         });
         track_tile(
+            tile_w,
             i18n.tr(&t.title_key()),
             Pip::TRACKS[k % Pip::TRACKS.len()],
             &states,
@@ -746,4 +778,26 @@ pub fn view(shell: &mut Shell, cx: &mut Context<Shell>) -> AnyElement {
         .child(row_head)
         .children(tiles)
         .into_any_element()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_strip_fits_its_room() {
+        // A short level keeps the full cards.
+        assert_eq!(strip(194., 8, TINY_W, (1.5, 3.)), (TINY_W, 3.));
+        // The six levels' tiles, and the lesson's card.
+        for n in 1..=30 {
+            for (room, most, gaps) in [(194., TINY_W, (1.5, 3.)), (CARD_INNER_W, MINI_W, (1., 5.))]
+            {
+                let (w, gap) = strip(room, n, most, gaps);
+                assert!(
+                    w >= 4. && w * n as f32 + gap * (n - 1) as f32 <= room,
+                    "{n}"
+                );
+            }
+        }
+    }
 }
