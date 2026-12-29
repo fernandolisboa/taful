@@ -585,6 +585,7 @@ fn ending(
     hero: Option<Position>,
     seats: usize,
     history: Option<&ActionHistory>,
+    dealt: usize,
 ) -> (Street, Ending) {
     let streets = history.map_or(&[][..], |h| h.streets.as_slice());
     let played = streets.iter().rposition(|s| !s.is_empty()).unwrap_or(0);
@@ -606,6 +607,13 @@ fn ending(
     // The app's own hands stop when hero leaves or the library ends; a real
     // hand was played out whatever the grading covered.
     if source.is_none() {
+        // A street can be dealt and the hand stop before anyone acts on
+        // it: the app's replays hold only the cards that were dealt.
+        let last = Street::ALL
+            .into_iter()
+            .rev()
+            .find(|s| s.board_len() <= dealt)
+            .map_or(last, |s| s.max(last));
         if reason == UNFINISHED {
             return (last, Ending::Unfinished);
         }
@@ -1025,11 +1033,18 @@ impl App {
             (hero < seats).then(|| Position::of(seats, replay.as_ref().unwrap().button, hero));
         let history: Option<ActionHistory> = replay.as_ref().and_then(|r| r.history.parse().ok());
         let reason = h.ended_reason.clone().unwrap_or_default();
-        let (street, ending) = ending(&reason, source, position, seats, history.as_ref());
         let mut board = replay
             .as_ref()
             .and_then(|r| taful_core::cards::parse_cards(&r.board).ok())
             .unwrap_or_default();
+        let (street, ending) = ending(
+            &reason,
+            source,
+            position,
+            seats,
+            history.as_ref(),
+            board.len(),
+        );
         // A real hand goes on after hero folds; the list shows what hero saw.
         board.truncate(street.board_len());
         let (mut decisions, mut worst) = (0, None);
@@ -1801,6 +1816,17 @@ mod tests {
         assert_eq!(again.context(&t).template, ctx.template);
         let acts = again.actions(&t);
         assert!(t.answer(&again, acts[0]).is_ok());
+    }
+
+    #[test]
+    fn a_hand_stopped_on_a_fresh_street_ends_there() {
+        // The flop was dealt and the library ended before anyone acted.
+        let stopped = ending("left-library", None, None, 6, None, 3);
+        assert_eq!(stopped, (Street::Flop, Ending::LeftLibrary));
+        let left = ending(UNFINISHED, None, None, 6, None, 4);
+        assert_eq!(left, (Street::Turn, Ending::Unfinished));
+        let preflop = ending("left-library", None, None, 6, None, 0);
+        assert_eq!(preflop, (Street::Preflop, Ending::LeftLibrary));
     }
 
     #[test]

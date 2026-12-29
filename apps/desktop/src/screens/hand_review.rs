@@ -139,22 +139,24 @@ impl Shell {
         if !self.hand_review.all.iter().any(|h| h.id == id) {
             self.hand_list_read();
         }
+        let h = match self.app.hand_review(id) {
+            Ok(h) => h,
+            Err(e) => {
+                taful_app::log_error!("hand review failed: {e}");
+                return;
+            }
+        };
         let row = |v: &HandReviewView| v.shown.iter().position(|&i| v.all[i].id == id);
         if row(&self.hand_review).is_none() {
             self.hand_review.filter = HandFilter::default();
             self.hand_filter_apply(None);
         }
-        match self.app.hand_review(id) {
-            Ok(h) => {
-                let v = &mut self.hand_review;
-                v.cursor = row(v).unwrap_or(0);
-                v.step = h.decisions.first().map_or(0, |d| d.step);
-                v.open = Some(h);
-                v.viewing = true;
-                self.scroll_to_top();
-            }
-            Err(e) => taful_app::log_error!("hand review failed: {e}"),
-        }
+        let v = &mut self.hand_review;
+        v.cursor = row(v).unwrap_or(0);
+        v.step = h.decisions.first().map_or(0, |d| d.step);
+        v.open = Some(h);
+        v.viewing = true;
+        self.scroll_to_top();
     }
 
     /// The hand `by` rows from the open one, in the list's order.
@@ -314,14 +316,15 @@ impl Shell {
                 s.hand_review.importing = false;
                 match s.app.record_import(batch) {
                     Ok(report) => {
-                        // The list, with the newest imported hand under
-                        // the cursor.
-                        s.hand_review_enter();
+                        // The list gets the newest imported hand under
+                        // the cursor; a hand opened meanwhile stays open.
+                        s.hand_list_read();
                         let v = &mut s.hand_review;
-                        if let Some(row) = report
-                            .last
-                            .as_ref()
-                            .and_then(|id| v.shown.iter().position(|&i| &v.all[i].id == id))
+                        if !v.viewing
+                            && let Some(row) = report
+                                .last
+                                .as_ref()
+                                .and_then(|id| v.shown.iter().position(|&i| &v.all[i].id == id))
                         {
                             v.cursor = row;
                         }
@@ -340,7 +343,7 @@ impl Shell {
     }
 
     /// What the last import or logged hand did, a line each.
-    fn import_lines(&self) -> Vec<String> {
+    pub(crate) fn import_lines(&self) -> Vec<String> {
         let i18n = &self.ui.i18n;
         let mut lines: Vec<String> = Vec::new();
         if let Some(l) = &self.hand_review.logged {

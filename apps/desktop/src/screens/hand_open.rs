@@ -388,7 +388,12 @@ impl Shell {
         let Some((h, _, current)) = self.hand_at() else {
             return Vec::new();
         };
-        let mut notes = Vec::new();
+        // What saving a logged hand just did (it opens the hand).
+        let mut notes = if self.hand_review.logged.is_some() {
+            self.import_lines()
+        } else {
+            Vec::new()
+        };
         if let Some(d) = current.map(|i| &h.decisions[i]) {
             // An imported size graded as the library's nearest one (D31).
             let tree = d.actions[d.chosen];
