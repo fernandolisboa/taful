@@ -11,7 +11,8 @@ pub use taful_store::{LessonState, Millis};
 
 pub use crate::calc_trainer::{CalcOutcome, CalcRound};
 pub use crate::lessons::{
-    GuidedPart, LessonCard, LessonGroup, LessonList, OpenLesson, QuizResult, QuizView, ViewBy,
+    AfterLesson, GuidedPart, LessonCard, LessonGroup, LessonList, OpenLesson, Place, QuizResult,
+    QuizView, ViewBy,
 };
 pub use crate::review_session::ReviewPrompt;
 pub use taful_core::action::Street;

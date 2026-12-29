@@ -287,11 +287,6 @@ fn sheet_page(
     )
     .then(|| SharedString::from(i18n.tr(shell.screen.body_key())));
     let replay = tour_pill(shell, bx, cx).mb(u(4.));
-    let head = heading(i18n.tr(shell.screen.nav_key()), subtitle, bx)
-        .child(crate::tour::anchor("screen_title"))
-        .when(shell.screen == Screen::Lesson, |d| d.child(div().flex_1()))
-        .child(replay);
-
     // A review in its frame lies straight on the felt (#152).
     let bare = shell.screen == Screen::Review && shell.review_framed();
     // What the sheet's padding leaves the screen, in window pixels.
@@ -299,6 +294,17 @@ fn sheet_page(
     // The screens read their sizes from the theme: hand them a scaled one.
     let plain = shell.ui.clone();
     shell.ui = scaled(&mut shell.baralho.scaled, &plain, super::scale());
+    // The lesson page's own heading, on the felt (#155).
+    let lesson_head = (shell.screen == Screen::Lesson)
+        .then(|| lesson_head(shell, bx, replay_pill(shell, bx, cx), cx))
+        .flatten();
+    let head = match lesson_head {
+        Some(head) => div().relative().child(head),
+        None => heading(i18n.tr(shell.screen.nav_key()), subtitle, bx)
+            .child(crate::tour::anchor("screen_title"))
+            .when(shell.screen == Screen::Lesson, |d| d.child(div().flex_1()))
+            .child(replay),
+    };
     let body = shell.screen_body(window, cx);
     shell.ui = plain;
 
@@ -370,4 +376,47 @@ fn sheet_page(
                 .child(sheet),
         )
         .into_any_element()
+}
+
+fn replay_pill(shell: &Shell, bx: &Bx, cx: &mut Context<Shell>) -> AnyElement {
+    tour_pill(shell, bx, cx).into_any_element()
+}
+
+/// The lesson page's heading (#155), on the felt above the sheet.
+fn lesson_head(
+    shell: &Shell,
+    bx: &Bx,
+    replay: AnyElement,
+    cx: &mut Context<Shell>,
+) -> Option<AnyElement> {
+    let names = shell.lesson_title()?;
+    let look = crate::screens::lesson_head::HeadLook {
+        text: bx.on_felt,
+        muted: bx.on_felt_mut,
+        accent: bx.amber,
+        accent_text: bx.amber,
+        on_accent: bx.ink,
+        line: bx.deep,
+        pip: bx.felt_lo,
+        pip_here: bx.cream,
+        square: false,
+        bare: false,
+    };
+    let title = typo::disp_at(96, 44., 800, 35)
+        .on(div())
+        .child(names.title)
+        .into_any_element();
+    let amber = bx.amber;
+    shell.lesson_head(
+        &look,
+        &|text| {
+            typo::text(12.5, 700)
+                .on(div())
+                .text_color(amber)
+                .child(text.to_uppercase())
+        },
+        Some(title),
+        Some(replay),
+        cx,
+    )
 }

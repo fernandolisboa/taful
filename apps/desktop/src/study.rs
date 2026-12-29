@@ -313,6 +313,21 @@ impl Shell {
         )
     }
 
+    /// Plays lesson `lesson`'s guided hand `hand` straight from the lessons
+    /// list (#155): the lesson becomes the one being read, so the table
+    /// comes back to it.
+    pub(crate) fn play_lesson_hand(
+        &mut self,
+        lesson: &str,
+        hand: &str,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        self.open_lesson(lesson);
+        self.play_guided(hand, window, cx);
+        cx.notify();
+    }
+
     /// Opens a level's test in the lesson reader.
     pub(crate) fn open_level_test(
         &mut self,

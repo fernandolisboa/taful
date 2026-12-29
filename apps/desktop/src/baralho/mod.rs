@@ -282,6 +282,12 @@ pub fn explanation(ui: &Ui, p: &Palette, d: &Explain<'_>) -> Div {
     result::graded(ui, p, &bx(ui), d, None)
 }
 
+/// The lesson page's heading is on the felt, above the sheet
+/// (`chrome::sheet_page`): nothing in the body.
+pub fn lesson_head_in_body(_: &Shell, _: &mut Context<Shell>) -> Option<AnyElement> {
+    None
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

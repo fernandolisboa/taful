@@ -1042,7 +1042,16 @@ impl Shell {
                 .flex()
                 .items_center()
                 .gap(px(t.spacing.sm))
-                .child(label.flex_none().w(px(INLINE_LABEL_W)))
+                .child(
+                    label
+                        .flex_none()
+                        .w(px(if ui.style == crate::Style::Classic {
+                            // Classic's letters are wider.
+                            INLINE_LABEL_W + 28.
+                        } else {
+                            INLINE_LABEL_W
+                        })),
+                )
                 .child(div().flex().flex_none().child(seg))
                 .child(div().flex_1().min_w_0().children(mark));
         }

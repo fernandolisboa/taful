@@ -2,13 +2,14 @@
 
 use gpui::{AnyElement, Context, FontWeight, div, prelude::*, px};
 use taful_app::fmt;
-use taful_app::lessons::{LevelTestResult, LevelTestView, LockReason};
+use taful_app::lessons::{LevelTestResult, LevelTestView};
 use taful_app::model::{
     Answer, Block, Document, LessonState, OpenLesson, QuizResult, QuizView, RenderedQuestion,
 };
 
 use crate::screen::Screen;
 use crate::shell::{KeyResult, Shell};
+use crate::style::by_style;
 use crate::widgets::{answer_box, button, card, document, glossed, muted, muted_glossed, title};
 
 #[derive(Default)]
@@ -145,7 +146,12 @@ impl Shell {
     }
 
     /// Opens the lesson's guided hand on the table (D26).
-    fn play_guided(&mut self, id: &str, window: &mut gpui::Window, cx: &mut Context<Self>) {
+    pub(crate) fn play_guided(
+        &mut self,
+        id: &str,
+        window: &mut gpui::Window,
+        cx: &mut Context<Self>,
+    ) {
         match self.app.guided(id) {
             Ok(run) => {
                 let lesson = self.lesson.current.clone();
@@ -275,7 +281,23 @@ impl Shell {
         }
     }
 
-    pub(crate) fn quiz_key(&mut self, key: KeyResult, cx: &mut Context<Self>) {
+    pub(crate) fn quiz_key(
+        &mut self,
+        key: KeyResult,
+        held: bool,
+        window: &mut gpui::Window,
+        cx: &mut Context<Self>,
+    ) {
+        // A held Enter repeats: it would run through one next step after
+        // another, or leave a result before it can be read.
+        if held || !matches!(key, KeyResult::Submit) {
+            return;
+        }
+        // Enter takes the next step once there is one (#155).
+        if let Some(step) = self.lesson_primary() {
+            self.take_primary(step, window, cx);
+            return;
+        }
         if self.lesson.test.is_some() {
             self.test_key(key, cx);
             return;
@@ -283,10 +305,12 @@ impl Shell {
         let Some(run) = &self.lesson.quiz else {
             return;
         };
-        if run.result.is_some() {
-            return;
-        }
-        if !matches!(key, KeyResult::Submit) {
+        if let Some(result) = &run.result {
+            // A failed quiz: Enter takes it again. A passed one with no
+            // next step stays as it is.
+            if !result.passed {
+                self.start_quiz();
+            }
             return;
         }
         if run.feedback.is_some() {
@@ -397,45 +421,45 @@ impl Shell {
         let pct = |x: f64| format!("{}%", fmt::number(x * 100.0, 0, loc));
         let mut c = card(ui, p).child(title(ui.i18n.tr("quiz-title"), ui));
         if let Some(r) = &run.result {
-            c = c.child(div().text_size(px(t.text_size.lg)).child(if r.passed {
-                ui.i18n
-                    .tr_args("quiz-passed", &[("score", pct(r.score).into())])
-            } else {
-                ui.i18n.tr_args(
+            // A pass is shown by the quiz line and the next step.
+            if r.passed {
+                return None;
+            }
+            c = c
+                .child(div().text_size(px(t.text_size.lg)).child(ui.i18n.tr_args(
                     "quiz-failed",
                     &[
                         ("score", pct(r.score).into()),
                         ("pass", pct(run.view.pass).into()),
                     ],
-                )
-            }));
-            if let Some(line) = self.unlocked_line(&r.unlocked) {
-                c = c.child(muted(line, ui, p));
-            }
-            if r.guided_pending.is_some() {
-                c = c.child(muted(ui.i18n.tr("quiz-guided-pending"), ui, p));
-            }
-            c = c.child(
-                div()
-                    .flex()
-                    .gap(px(t.spacing.sm))
-                    .child(
-                        button("quiz_tree", ui.i18n.tr("lesson-back-to-tree"), true, ui, p)
-                            .on_click(cx.listener(|this, _, window, cx| {
-                                this.select(Screen::SkillTree, window, cx)
-                            })),
-                    )
-                    .when(!r.passed, |d| {
-                        d.child(
-                            button("quiz_retry", ui.i18n.tr("lesson-retake-quiz"), false, ui, p)
+                )))
+                .child(
+                    div()
+                        .flex()
+                        .items_center()
+                        .gap(px(t.spacing.lg))
+                        .child(
+                            button("quiz_retry", ui.i18n.tr("lesson-retake-quiz"), true, ui, p)
                                 .on_click(cx.listener(|this, _, window, cx| {
                                     this.start_quiz();
                                     window.focus(&this.focus);
                                     cx.notify();
                                 })),
                         )
-                    }),
-            );
+                        .child(
+                            div()
+                                .id("quiz_tree")
+                                .text_size(px(t.text_size.sm))
+                                .font_weight(FontWeight::SEMIBOLD)
+                                .text_color(p.accent)
+                                .cursor_pointer()
+                                .hover(|s| s.opacity(0.8))
+                                .on_click(cx.listener(|this, _, window, cx| {
+                                    this.select(Screen::SkillTree, window, cx)
+                                }))
+                                .child(ui.i18n.tr("lesson-next-back")),
+                        ),
+                );
             return Some(c.into_any_element());
         }
         let q = run.view.questions.get(run.index)?;
@@ -490,12 +514,13 @@ impl Shell {
         Some(c.into_any_element())
     }
 
-    pub(crate) fn lesson_view(&mut self, cx: &mut Context<Self>) -> AnyElement {
+    /// Opens what the lesson page shows, before the styles draw its heading:
+    /// with nothing picked, the next lesson to read.
+    pub(crate) fn lesson_prepare(&mut self) {
         if self.lesson.test.is_some() {
-            return self.test_view(cx);
+            return;
         }
         if self.lesson.current.is_none() && self.lesson.preview.is_none() {
-            // Default to the next lesson to read.
             let loc = self.ui.i18n.locale();
             if let Ok(h) = self.app.home(loc)
                 && let Some((id, _)) = h.next_lesson
@@ -504,6 +529,103 @@ impl Shell {
             }
         }
         self.ensure_open();
+    }
+
+    /// The passed quiz in one line, with the way to take it again.
+    fn quiz_done_line(&self, open: &OpenLesson, cx: &mut Context<Self>) -> AnyElement {
+        let (ui, p) = (&self.ui, &self.palette);
+        let t = &ui.theme;
+        let loc = ui.i18n.locale();
+        let pct = |x: f64| format!("{}%", fmt::number(x * 100.0, 0, loc));
+        let score = self
+            .lesson
+            .quiz
+            .as_ref()
+            .and_then(|q| q.result.as_ref())
+            .map(|r| r.score)
+            .or(open.best_score);
+        let headline = match score {
+            Some(s) => ui
+                .i18n
+                .tr_args("lesson-quiz-done", &[("score", pct(s).into())]),
+            None => ui.i18n.tr("lesson-quiz-done-plain"),
+        };
+        let counts = self
+            .lesson
+            .quiz
+            .as_ref()
+            .and_then(|q| Some((q, q.result.as_ref()?)))
+            .map(|(q, r)| {
+                ui.i18n.tr_args(
+                    "lesson-quiz-done-count",
+                    &[
+                        ("right", r.correct.iter().filter(|c| **c).count().into()),
+                        ("total", r.correct.len().into()),
+                        ("pass", pct(q.view.pass).into()),
+                    ],
+                )
+            });
+        card(ui, p)
+            .child(
+                div()
+                    .flex()
+                    .items_center()
+                    .gap(px(t.spacing.md))
+                    .child(
+                        div()
+                            .flex()
+                            .flex_none()
+                            .items_center()
+                            .justify_center()
+                            .size(px(32.))
+                            .rounded(px(16.))
+                            .bg(p.accent)
+                            .child(
+                                gpui::svg()
+                                    .path(crate::study::CHECK)
+                                    .size(px(17.))
+                                    .text_color(p.on_accent),
+                            ),
+                    )
+                    .child(
+                        div()
+                            .flex()
+                            .flex_col()
+                            .flex_1()
+                            .min_w_0()
+                            .child(
+                                div()
+                                    .text_size(px(t.text_size.md))
+                                    .font_weight(FontWeight::SEMIBOLD)
+                                    .child(headline),
+                            )
+                            .children(counts.map(|c| muted(c, ui, p))),
+                    )
+                    .child(
+                        div()
+                            .id("lesson_quiz")
+                            .flex_none()
+                            .text_size(px(t.text_size.sm))
+                            .font_weight(FontWeight::SEMIBOLD)
+                            .text_color(p.accent)
+                            .cursor_pointer()
+                            .hover(|s| s.opacity(0.8))
+                            .on_click(cx.listener(|this, _, window, cx| {
+                                this.start_quiz();
+                                window.focus(&this.focus);
+                                cx.notify();
+                            }))
+                            .child(ui.i18n.tr("lesson-quiz-again")),
+                    ),
+            )
+            .into_any_element()
+    }
+
+    pub(crate) fn lesson_view(&mut self, cx: &mut Context<Self>) -> AnyElement {
+        self.lesson_prepare();
+        if self.lesson.test.is_some() {
+            return self.test_view(cx);
+        }
         let (ui, p) = (self.ui.clone(), self.palette);
         let t = &ui.theme;
         let open = match &self.lesson.open {
@@ -529,47 +651,20 @@ impl Shell {
             Some(Ok(o)) => o.clone(),
         };
         self.find_spots(&open, cx);
-        let mut col = div().flex().flex_col().gap(px(t.spacing.lg)).child(
-            div()
-                .id("lesson_back")
-                .text_size(px(t.text_size.md))
-                .text_color(p.accent)
-                .cursor_pointer()
-                .hover(|s| s.opacity(0.8))
-                .on_click(
-                    cx.listener(|this, _, window, cx| this.select(Screen::SkillTree, window, cx)),
-                )
-                .child(ui.i18n.tr("lesson-back-to-tree")),
-        );
-        let loc = ui.i18n.locale();
-        let note = match &open.locked_by {
-            Some(LockReason::Test { level }) => Some(ui.i18n.tr_args(
-                "lesson-locked-test",
-                &[("level", ui.i18n.tr(&format!("level-{level}")).into())],
-            )),
-            Some(LockReason::OneAtATime { next: Some(next) }) => {
-                self.app.library().lesson(next, loc.tag()).map(|l| {
-                    ui.i18n.tr_args(
-                        "lesson-locked-step-next",
-                        &[("lesson", l.meta.title.clone().into())],
-                    )
-                })
-            }
-            Some(LockReason::OneAtATime { next: None }) => Some(ui.i18n.tr("lesson-locked-step")),
-            None if open.state == LessonState::Locked => Some(ui.i18n.tr("lesson-locked-note")),
-            None if !open.missing.is_empty() => Some(ui.i18n.tr_args(
-                "lesson-missing",
-                &[("lessons", open.missing.join(", ").into())],
-            )),
-            None => None,
-        };
-        if let Some(note) = note {
+        let mut col = div().flex().flex_col().gap(px(t.spacing.lg));
+        if let Some(head) = by_style!(ui.style, lesson_head_in_body(self, cx)) {
+            col = col.child(head);
+        }
+        if let Some(note) = self.lesson_note(&open) {
             col = col.child(muted(note, &ui, &p));
         }
         // The text, with each solver spot (D33) between the parts it splits.
-        let mut parts = open
-            .doc
-            .blocks
+        // The page's heading names the lesson: its own first heading goes.
+        let blocks = match open.doc.blocks.first() {
+            Some(Block::Heading { level: 1, .. }) => &open.doc.blocks[1..],
+            _ => &open.doc.blocks[..],
+        };
+        let mut parts = blocks
             .split(|b| matches!(b, Block::Spot(_)))
             .map(|blocks| Document {
                 blocks: blocks.to_vec(),
@@ -620,16 +715,14 @@ impl Shell {
             }
             col = col.child(g);
         }
+        let preview = self.lesson.preview.is_some();
+        let passed = open.state == LessonState::Done || open.quiz_passed;
         match self.quiz_block(cx) {
             Some(q) => col = col.child(q),
-            None if open.state != LessonState::Locked && self.lesson.preview.is_none() => {
-                let label = if open.state == LessonState::Done || open.quiz_passed {
-                    "lesson-retake-quiz"
-                } else {
-                    "lesson-take-quiz"
-                };
+            None if passed && !preview => col = col.child(self.quiz_done_line(&open, cx)),
+            None if open.state != LessonState::Locked && !preview => {
                 col = col.child(
-                    button("lesson_quiz", ui.i18n.tr(label), true, &ui, &p)
+                    button("lesson_quiz", ui.i18n.tr("lesson-take-quiz"), true, &ui, &p)
                         .relative()
                         .child(crate::tour::anchor("lesson_quiz"))
                         .on_click(cx.listener(|this, _, window, cx| {
@@ -641,8 +734,29 @@ impl Shell {
             }
             None => {}
         }
-        if let Some(g) = self.guided_block(&open, cx) {
-            col = col.child(g);
+        let answering = self
+            .lesson
+            .quiz
+            .as_ref()
+            .is_some_and(|q| q.result.is_none());
+        if !answering && !preview {
+            // Lessons a pass or the guided hand just opened.
+            let unlocked = self
+                .lesson
+                .quiz
+                .as_ref()
+                .and_then(|q| q.result.as_ref())
+                .and_then(|r| self.unlocked_line(&r.unlocked))
+                .or_else(|| self.unlocked_line(&self.lesson.guided_unlocked));
+            match self.lesson_next_block(&open, unlocked, cx) {
+                Some(next) => col = col.child(next),
+                // Before the quiz is passed the hand can already be played.
+                None => {
+                    if let Some(g) = self.guided_block(&open, cx) {
+                        col = col.child(g);
+                    }
+                }
+            }
         }
         col.into_any_element()
     }
@@ -762,20 +876,7 @@ impl Shell {
             return div().into_any_element();
         };
         let level = run.level.clone();
-        let level_name = ui.i18n.tr(&format!("level-{level}"));
-        let back = div()
-            .id("test_back")
-            .text_size(px(t.text_size.md))
-            .text_color(p.accent)
-            .cursor_pointer()
-            .hover(|s| s.opacity(0.8))
-            .on_click(cx.listener(|this, _, window, cx| this.select(Screen::SkillTree, window, cx)))
-            .child(ui.i18n.tr("lesson-back-to-tree"));
-        let mut c = card(&ui, &p).child(title(
-            ui.i18n
-                .tr_args("level-test-title", &[("level", level_name.into())]),
-            &ui,
-        ));
+        let mut c = card(&ui, &p);
         if let Some(e) = &run.error {
             c = c.child(muted(
                 ui.i18n
@@ -843,45 +944,43 @@ impl Shell {
                         &p,
                     ));
                 }
+                let back =
+                    div()
+                        .id("test_tree")
+                        .text_size(px(t.text_size.sm))
+                        .font_weight(FontWeight::SEMIBOLD)
+                        .text_color(p.accent)
+                        .cursor_pointer()
+                        .hover(|s| s.opacity(0.8))
+                        .on_click(cx.listener(|this, _, window, cx| {
+                            this.select(Screen::SkillTree, window, cx)
+                        }))
+                        .child(ui.i18n.tr("lesson-next-back"));
+                let next = self
+                    .lesson_primary()
+                    .map(|step| self.primary_button(ui.i18n.tr("lesson-next-open"), step, cx));
                 c = c.child(
                     div()
                         .flex()
-                        .gap(px(t.spacing.sm))
-                        .child(
-                            button(
-                                "test_tree",
-                                ui.i18n.tr("lesson-back-to-tree"),
-                                true,
-                                &ui,
-                                &p,
-                            )
-                            .on_click(cx.listener(
-                                |this, _, window, cx| this.select(Screen::SkillTree, window, cx),
-                            )),
-                        )
+                        .items_center()
+                        .gap(px(t.spacing.lg))
+                        .children(next)
                         .when(!r.passed, |d| {
                             d.child(
-                                button(
-                                    "test_retry",
-                                    ui.i18n.tr("tree-test-retake"),
-                                    false,
-                                    &ui,
-                                    &p,
-                                )
-                                .on_click(cx.listener(
-                                    |this, _, window, cx| {
+                                button("test_retry", ui.i18n.tr("tree-test-retake"), true, &ui, &p)
+                                    .on_click(cx.listener(|this, _, window, cx| {
                                         this.start_test();
                                         window.focus(&this.focus);
                                         cx.notify();
-                                    },
-                                )),
+                                    })),
                             )
-                        }),
+                        })
+                        .child(back),
                 );
             }
             (Some(view), None) => {
                 let Some(q) = view.questions.get(run.index) else {
-                    return div().child(back).into_any_element();
+                    return div().into_any_element();
                 };
                 let last = run.index + 1 == view.questions.len();
                 c = c
@@ -939,7 +1038,7 @@ impl Shell {
             .flex()
             .flex_col()
             .gap(px(t.spacing.lg))
-            .child(back)
+            .children(by_style!(ui.style, lesson_head_in_body(self, cx)))
             .child(c)
             .into_any_element()
     }

@@ -20,7 +20,7 @@ mod review;
 mod state;
 mod table;
 
-pub use frame::frame;
+pub use frame::{frame, lesson_head_in_body};
 pub use home::home;
 pub use lessons::{lessons, level_look};
 pub use review::{review, review_look};

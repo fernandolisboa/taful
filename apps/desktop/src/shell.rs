@@ -601,7 +601,7 @@ impl Shell {
         match self.screen {
             Screen::Calc => self.calc_key(result, cx),
             Screen::Review => self.review_key(result, cx),
-            Screen::Lesson => self.quiz_key(result, cx),
+            Screen::Lesson => self.quiz_key(result, ev.is_held, window, cx),
             _ => {}
         }
         let _ = window;
@@ -1004,22 +1004,7 @@ impl Shell {
             .text_size(px(t.text_size.xl))
             .font_weight(FontWeight::BOLD)
             .child(i18n.tr(self.screen.nav_key()));
-        let tour = div()
-            .id("tour_replay")
-            .flex_none()
-            .px(px(t.spacing.sm))
-            .rounded(px(t.radii.pill))
-            .border_1()
-            .border_color(p.border)
-            .text_size(px(t.text_size.sm))
-            .text_color(p.text_muted)
-            .cursor_pointer()
-            .hover(|s| s.border_color(p.accent).text_color(p.text))
-            .on_click(cx.listener(|this, _, _, cx| {
-                this.tour_start();
-                cx.notify();
-            }))
-            .child(format!("? {}", i18n.tr("tour-replay")));
+        let tour = self.tour_replay(cx);
         let body = subtitle.then(|| {
             div()
                 .text_size(px(t.text_size.md))
@@ -1055,6 +1040,28 @@ impl Shell {
                     .child(tour),
             )
             .children(body)
+            .into_any_element()
+    }
+
+    /// The pill that plays the screen's tour again.
+    pub(crate) fn tour_replay(&self, cx: &mut Context<Self>) -> AnyElement {
+        let (p, t, i18n) = (&self.palette, &self.ui.theme, &self.ui.i18n);
+        div()
+            .id("tour_replay")
+            .flex_none()
+            .px(px(t.spacing.sm))
+            .rounded(px(t.radii.pill))
+            .border_1()
+            .border_color(p.border)
+            .text_size(px(t.text_size.sm))
+            .text_color(p.text_muted)
+            .cursor_pointer()
+            .hover(|s| s.border_color(p.accent).text_color(p.text))
+            .on_click(cx.listener(|this, _, _, cx| {
+                this.tour_start();
+                cx.notify();
+            }))
+            .child(format!("? {}", i18n.tr("tour-replay")))
             .into_any_element()
     }
 
@@ -1167,7 +1174,8 @@ impl Shell {
                     // too short to scroll to its end.
                     .w(px(column_width))
                     .p(px(xxl))
-                    .child(self.header(cx))
+                    // The lesson page opens with its own heading (#155).
+                    .when(self.screen != Screen::Lesson, |d| d.child(self.header(cx)))
                     .child(body),
                 ("screen_fade", self.screen_visit),
             ))
@@ -1201,6 +1209,9 @@ impl Render for Shell {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         crate::tour::begin_frame();
         let caption = crate::caption::bar(&self.palette, window);
+        if self.screen == Screen::Lesson {
+            self.lesson_prepare();
+        }
         let frame = by_style!(self.ui.style, frame(self, window, cx));
         let popover = self.study_popover(window, cx);
         let tour = self.tour_overlay(window, cx);
