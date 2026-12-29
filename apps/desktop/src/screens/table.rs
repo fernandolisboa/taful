@@ -2189,20 +2189,28 @@ impl TableScreen {
             }
             push = (need - rows * cell).max(0.).ceil();
         }
-        self.rows = None;
         let felt_w: f32 = crate::style::by_style!(ui.style, FELT_WIDTH);
-        if editing {
+        // During a drag the grid holds still: a panel dragged narrow wraps
+        // its content, and the taller rows would move the grid (and what a
+        // pixel of the drag means) under the cursor.
+        let held = self.rows.take().filter(|_| self.dragged_panel().is_some());
+        if let Some(rows) = held {
+            cell = self.cell;
+            self.rows = Some(rows);
+        } else if editing {
+            // Smaller cells make a narrow panel wrap more and need yet taller
+            // rows: past a point the grid grows and the page scrolls.
+            let least = (cell * 0.8).max(MIN_CELL);
             let (controls, actions) = (self.controls_h.get(), self.actions_h.get());
-            let (fitted, rows) =
-                edit::RowMap::fit(&layout, (w, h), MIN_CELL, |id, cell| match id {
-                    PanelId::Controls => controls + th.spacing.xs,
-                    PanelId::Actions => actions + 2. * th.spacing.sm,
-                    // The table at its smallest, or as wide as its panel.
-                    PanelId::Table => layout.rect(id, cell).map_or(0., |r| {
-                        felt::TABLE_H * (r.w / felt_w).min(felt::fit_scale(0., 0.))
-                    }),
-                    _ => 0.,
-                });
+            let (fitted, rows) = edit::RowMap::fit(&layout, (w, h), least, |id, cell| match id {
+                PanelId::Controls => controls + th.spacing.xs,
+                PanelId::Actions => actions + 2. * th.spacing.sm,
+                // The table at its smallest, or as wide as its panel.
+                PanelId::Table => layout.rect(id, cell).map_or(0., |r| {
+                    felt::TABLE_H * (r.w / felt_w).min(felt::fit_scale(0., 0.))
+                }),
+                _ => 0.,
+            });
             cell = fitted;
             self.rows = Some(rows);
         }

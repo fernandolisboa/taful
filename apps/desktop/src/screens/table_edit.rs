@@ -386,6 +386,7 @@ impl TableScreen {
             Some(text) => (text, true),
             None => (ui.i18n.tr("layout-edit-hint"), false),
         };
+        let dragging = self.dragged_panel().is_some();
         div()
             .flex()
             .flex_none()
@@ -396,7 +397,15 @@ impl TableScreen {
             .min_h(px(EDIT_BAR))
             .pb(px(th.spacing.sm))
             .relative()
-            .child(super::measure_height(self.bar_h.clone()))
+            // A drag's refusals are shorter than the hint: the bar keeps
+            // its height, so the grid under it stays put.
+            .map(|d| {
+                if dragging {
+                    d.h(px(self.bar_h.get()))
+                } else {
+                    d.child(super::measure_height(self.bar_h.clone()))
+                }
+            })
             .child(
                 div()
                     .flex()
