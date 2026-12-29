@@ -27,6 +27,9 @@ use crate::updater::{Status as UpdateStatus, Updater};
 
 pub(crate) const NAV_WIDTH: f32 = 232.;
 pub const CONTENT_MAX_WIDTH: f32 = 960.;
+/// The widest a trainer or the settings is laid out (#154): past this the
+/// columns would only drift apart.
+pub const WORKBENCH_MAX_WIDTH: f32 = 1400.;
 /// A window shorter than this has no room for all of Classic's navigation
 /// rail: the tagline and the footer's first line go, and the gaps tighten.
 const NAV_SHORT: f32 = 700.;
@@ -84,6 +87,8 @@ pub struct Shell {
     /// frame before it asks for the body: what a fixed-width card may
     /// take at most (a small window leaves less than its design width).
     pub(crate) room_w: f32,
+    /// The window's height, for the screens that fit their content to it.
+    pub(crate) view_h: f32,
     /// Each visual style's own state (D19); a style that keeps none
     /// leaves its slot unused.
     #[allow(dead_code)]
@@ -236,6 +241,7 @@ impl Shell {
             tour_reset_done: false,
             screen_visit: 0,
             room_w: f32::MAX,
+            view_h: f32::MAX,
             salao: Default::default(),
             cockpit: Default::default(),
             baralho: Default::default(),
@@ -267,6 +273,10 @@ impl Shell {
         // The level question comes first; the screen's tour waits for it.
         shell.maybe_ask_level();
         shell.maybe_start_tour();
+        // Dev override (screenshots): see `calc_dev_answers`.
+        if shell.screen == Screen::Calc && std::env::var_os("TAFUL_CALC_ANSWERS").is_some() {
+            shell.calc_enter();
+        }
         // Dev override (screenshots): TAFUL_LESSON=<id> opens that lesson.
         if let Ok(id) = std::env::var("TAFUL_LESSON") {
             shell.open_lesson(&id);
@@ -978,6 +988,47 @@ impl Shell {
                 | Screen::Review
                 | Screen::Settings
         );
+        let title = div()
+            .flex_none()
+            .text_size(px(t.text_size.xl))
+            .font_weight(FontWeight::BOLD)
+            .child(i18n.tr(self.screen.nav_key()));
+        let tour = div()
+            .id("tour_replay")
+            .flex_none()
+            .px(px(t.spacing.sm))
+            .rounded(px(t.radii.pill))
+            .border_1()
+            .border_color(p.border)
+            .text_size(px(t.text_size.sm))
+            .text_color(p.text_muted)
+            .cursor_pointer()
+            .hover(|s| s.border_color(p.accent).text_color(p.text))
+            .on_click(cx.listener(|this, _, _, cx| {
+                this.tour_start();
+                cx.notify();
+            }))
+            .child(format!("? {}", i18n.tr("tour-replay")));
+        let body = subtitle.then(|| {
+            div()
+                .text_size(px(t.text_size.md))
+                .text_color(p.text_muted)
+                .child(i18n.tr(self.screen.body_key()))
+        });
+        // A trainer or the settings: title, description and Tour on one
+        // line, which leaves the columns the height (#154).
+        if self.screen.workbench() {
+            return div()
+                .relative()
+                .flex()
+                .items_center()
+                .gap(px(t.spacing.md))
+                .child(crate::tour::anchor("screen_title"))
+                .child(title)
+                .children(body.map(|b| b.flex_shrink().min_w_0().truncate()))
+                .child(tour)
+                .into_any_element();
+        }
         div()
             .relative()
             .flex()
@@ -989,38 +1040,10 @@ impl Shell {
                     .flex()
                     .items_center()
                     .gap(px(t.spacing.md))
-                    .child(
-                        div()
-                            .text_size(px(t.text_size.xl))
-                            .font_weight(FontWeight::BOLD)
-                            .child(i18n.tr(self.screen.nav_key())),
-                    )
-                    .child(
-                        div()
-                            .id("tour_replay")
-                            .px(px(t.spacing.sm))
-                            .rounded(px(t.radii.pill))
-                            .border_1()
-                            .border_color(p.border)
-                            .text_size(px(t.text_size.sm))
-                            .text_color(p.text_muted)
-                            .cursor_pointer()
-                            .hover(|s| s.border_color(p.accent).text_color(p.text))
-                            .on_click(cx.listener(|this, _, _, cx| {
-                                this.tour_start();
-                                cx.notify();
-                            }))
-                            .child(format!("? {}", i18n.tr("tour-replay"))),
-                    ),
+                    .child(title)
+                    .child(tour),
             )
-            .when(subtitle, |d| {
-                d.child(
-                    div()
-                        .text_size(px(t.text_size.md))
-                        .text_color(p.text_muted)
-                        .child(i18n.tr(self.screen.body_key())),
-                )
-            })
+            .children(body)
             .into_any_element()
     }
 
@@ -1069,11 +1092,19 @@ impl Shell {
         };
         let viewport = f32::from(crate::caption::viewport(window).width);
         let pane = (viewport - NAV_WIDTH).max(0.);
-        if matches!(
-            self.screen,
-            Screen::Table | Screen::HandReview | Screen::Review
-        ) {
-            // Screens with a table take the whole pane (no reading column).
+        if self.screen.workbench()
+            || matches!(
+                self.screen,
+                Screen::Table | Screen::HandReview | Screen::Review
+            )
+        {
+            // Screens with a table, the trainers and the settings take the
+            // whole pane (no reading column).
+            let pane = if self.screen.workbench() {
+                pane.min(WORKBENCH_MAX_WIDTH + 2. * xxl)
+            } else {
+                pane
+            };
             self.room_w = (pane - 2. * xxl).max(0.);
             let body = self.screen_body(window, cx);
             return div()
@@ -1156,6 +1187,7 @@ impl Shell {
 impl Render for Shell {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         crate::tour::begin_frame();
+        self.view_h = f32::from(window.viewport_size().height);
         let caption = crate::caption::bar(&self.palette, window);
         let frame = by_style!(self.ui.style, frame(self, window, cx));
         let popover = self.study_popover(window, cx);

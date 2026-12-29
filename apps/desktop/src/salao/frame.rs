@@ -8,7 +8,7 @@ use gpui::{
 use super::colors::colors;
 use super::kit;
 use crate::screen::{NAV_BOTTOM, NAV_GROUPS, Screen};
-use crate::shell::Shell;
+use crate::shell::{Shell, WORKBENCH_MAX_WIDTH};
 use crate::theme::alpha;
 
 /// The sidebar's width, as mocked.
@@ -309,8 +309,10 @@ fn main(shell: &mut Shell, vw: f32, window: &mut Window, cx: &mut Context<Shell>
     let column = COLUMN_W.min(main_w - 2. * pad).max(0.);
     shell.salao.column = column;
     // A screen with a table gets the pane's width, the others the column.
+    let wide_w = main_w.min(WORKBENCH_MAX_WIDTH + 2. * pad);
     shell.room_w = match shell.screen {
         Screen::HandReview | Screen::Review => (main_w - 2. * pad).max(0.),
+        s if s.workbench() => (wide_w - 2. * pad).max(0.),
         _ => column,
     };
     match shell.screen {
@@ -323,8 +325,28 @@ fn main(shell: &mut Shell, vw: f32, window: &mut Window, cx: &mut Context<Shell>
             .child(shell.screen_body(window, cx))
             .into_any_element(),
         // Screens with a table take the pane's width.
-        Screen::HandReview | Screen::Review => {
-            let title = h1(shell, 34.);
+        screen if screen.workbench() || matches!(screen, Screen::HandReview | Screen::Review) => {
+            let main_w = if screen.workbench() { wide_w } else { main_w };
+            let title = if screen.workbench() {
+                // Title and description share a line (#154).
+                let p = shell.palette;
+                div()
+                    .flex()
+                    .items_end()
+                    .gap(px(16.))
+                    .child(h1(shell, 34.).flex_none())
+                    .child(
+                        kit::sans_text(14., FontWeight::NORMAL)
+                            .flex_1()
+                            .min_w_0()
+                            .mb(px(6.))
+                            .truncate()
+                            .text_color(p.text_muted)
+                            .child(shell.ui.i18n.tr(shell.screen.body_key())),
+                    )
+            } else {
+                h1(shell, 34.)
+            };
             let body = shell.screen_body(window, cx);
             div()
                 .id("salao_wide")

@@ -166,6 +166,20 @@ pub struct RangeGrade {
     pub verdicts: Box<Grid<Verdict>>,
 }
 
+/// Gradings kept per spot for "this spot before".
+pub const HISTORY_KEPT: usize = 5;
+
+/// One past grading of a painted spot.
+#[derive(Debug, Clone, Copy, PartialEq, serde::Serialize, serde::Deserialize)]
+pub struct RangeAttempt {
+    /// When it was graded.
+    pub at: crate::model::Millis,
+    /// Share of the combos right, 0–1.
+    pub score: f32,
+    /// Hands painted wrong (each went to the review queue).
+    pub mistakes: u32,
+}
+
 impl RangeGrade {
     pub fn grade(spot: &RangeSpot, painted: &Grid<Answer>) -> RangeGrade {
         let verdicts: Box<Grid<Verdict>> = Box::new(std::array::from_fn(|i| {
@@ -526,7 +540,60 @@ impl App {
             }
             Ok::<_, Error>(())
         })?;
+        let mistakes = grade.verdicts.iter().filter(|v| v.is_mistake()).count() as u32;
+        self.remember_range_attempt(
+            &source_id,
+            RangeAttempt {
+                at: self.now(),
+                score: grade.score,
+                mistakes,
+            },
+        )?;
         Ok(grade)
+    }
+
+    /// The last gradings of `spot` in the paint mode, oldest first (at most
+    /// [`HISTORY_KEPT`]).
+    pub fn range_history(&mut self, spot: &RangeSpot) -> Vec<RangeAttempt> {
+        let Ok(t) = self.trainers() else {
+            return Vec::new();
+        };
+        let key = crate::range_hands::range_template(&t.preflop, spot).key();
+        self.range_histories().remove(&key).unwrap_or_default()
+    }
+
+    /// How many hands of `spot` are in the review queue.
+    pub fn range_hands_queued(&mut self, spot: &RangeSpot) -> usize {
+        let Ok(t) = self.trainers() else {
+            return 0;
+        };
+        let template = crate::range_hands::range_template(&t.preflop, spot);
+        HandClass::all()
+            .filter(|&class| {
+                self.store
+                    .review_item(ItemKind::RangeHand.id(), &item_key(&template, class))
+                    .is_ok_and(|item| item.is_some())
+            })
+            .count()
+    }
+
+    fn range_histories(&self) -> std::collections::BTreeMap<String, Vec<RangeAttempt>> {
+        self.store
+            .setting(keys::RANGES_HISTORY)
+            .ok()
+            .flatten()
+            .and_then(|v| serde_json::from_value(v).ok())
+            .unwrap_or_default()
+    }
+
+    fn remember_range_attempt(&self, key: &str, attempt: RangeAttempt) -> Result<()> {
+        let mut all = self.range_histories();
+        let list = all.entry(key.to_owned()).or_default();
+        list.push(attempt);
+        let extra = list.len().saturating_sub(HISTORY_KEPT);
+        list.drain(..extra);
+        let value = serde_json::to_value(&all).expect("attempts serialize");
+        Ok(self.store.set_setting(keys::RANGES_HISTORY, &value)?)
     }
 }
 
@@ -541,6 +608,35 @@ mod tests {
 
     fn class(s: &str) -> HandClass {
         HandClass::all().find(|c| c.to_string() == s).unwrap()
+    }
+
+    #[test]
+    fn a_spot_remembers_its_last_gradings() {
+        let (mut a, _) = app_at(1_000);
+        let t = trainer();
+        let spots: Vec<RangeSpot> = t
+            .range_nodes()
+            .into_iter()
+            .take(2)
+            .map(|n| t.range_spot(n).unwrap())
+            .collect();
+        assert!(a.range_history(&spots[0]).is_empty());
+        assert_eq!(a.range_hands_queued(&spots[0]), 0);
+        // Nothing painted: every hand the chart plays is a mistake.
+        let blank = [Answer::Fold; HandClass::COUNT];
+        let first = a.grade_range(&spots[0], &blank).unwrap();
+        let wrong = first.verdicts.iter().filter(|v| v.is_mistake()).count();
+        assert!(wrong > 0);
+        assert_eq!(a.range_hands_queued(&spots[0]), wrong);
+        for _ in 0..HISTORY_KEPT {
+            a.grade_range(&spots[0], &spots[0].chart_paint()).unwrap();
+        }
+        // Only the last ones are kept, oldest first; the blank one is gone.
+        let history = a.range_history(&spots[0]);
+        assert_eq!(history.len(), HISTORY_KEPT);
+        assert!(history.iter().all(|h| h.mistakes == 0 && h.score > 0.99));
+        // Each spot has its own.
+        assert!(a.range_history(&spots[1]).is_empty());
     }
 
     #[test]

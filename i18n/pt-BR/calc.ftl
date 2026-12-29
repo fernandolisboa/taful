@@ -39,33 +39,12 @@ calc-result-right = Certo
 calc-result-wrong = Errado
 calc-result-skipped = Pulado
 calc-your-answer = Sua resposta: { $value }
-calc-exact = Exato: { $value }
-calc-shortcut-value = O atalho dá: { $value }
-calc-tolerance =
-    { $unit ->
-        [percent] Aceito dentro de ± { $value } p.p.
-       *[other] Aceito dentro de ± { $value }
-    }
-calc-rating = Avaliado como { $rating }
-calc-queued = Esta habilidade está na sua fila de revisão.
-calc-stats = { $correct } de { $attempts } certas · média { $secs } s
+calc-queued = { $kind } está na sua fila de revisão.
 
 rating-again = De novo
 rating-hard = Difícil
 rating-good = Bom
 rating-easy = Fácil
-
-## Exercise picker cards (#57)
-
-calc-desc-mixed = Um pouco de tudo, sorteado a cada rodada.
-calc-desc-outs = Quantas cartas melhoram a sua mão.
-calc-desc-rule_of_2_and_4 = Outs viram equity aproximada.
-calc-desc-pot_odds = Quanto de equity você precisa para pagar.
-calc-desc-mdf = Com que frequência defender contra uma aposta.
-calc-desc-alpha = Quantos folds um blefe precisa.
-calc-desc-spr = Stack efetivo dividido pelo pote.
-calc-desc-equity_vs_range = Sua equity contra um range no board.
-calc-how-title = Escolha um exercício e comece
 
 ## Treinos (D29): um cartão por treino.
 
@@ -102,8 +81,6 @@ ranges-prompt-open = Marque as mãos que você abre.
 ranges-prompt-play = Pinte o que é raise e o que é call.
 ranges-brush-raise = Raise (R)
 ranges-brush-call = Call (C)
-ranges-share-raise = raise com { $pct }
-ranges-share-call = call com { $pct }
 ranges-situation = Situação
 ranges-situation-any = Aleatória
 ranges-situation-open = Abrir o pote
@@ -114,8 +91,6 @@ ranges-opener = Quem abriu
 ranges-opener-any = Aleatório
 ranges-yours = Seu range
 ranges-painted = das mãos marcadas
-ranges-hint = Clique numa mão para marcar ou desmarcar, ou arraste para pintar várias. Mistas valem as duas respostas.
-ranges-hint-play = Escolha raise ou call e clique ou arraste na grade. Clicar de novo apaga. Em branco é fold.
 ranges-grade = Corrigir
 ranges-clear = Limpar
 ranges-other = Outro spot
@@ -177,10 +152,6 @@ textures-intro = Seco ou molhado: molhado é ter dois ou mais pontos somando nai
 textures-no-library = Precisa da biblioteca do solver
 textures-no-library-body = Este treino usa os flops resolvidos da biblioteca pós-flop, que ainda não está neste computador. Escolha a pasta dela em Configurações.
 textures-deal-failed = Não deu para dar um flop agora. Tente outro spot.
-textures-session = { $done ->
-    [one] { $done } flop nesta sessão, { $clean } sem erro
-   *[other] { $done } flops nesta sessão, { $clean } sem erro
-}
 textures-who = { $aggressor } fez a última aposta antes do flop; { $defender } pagou.
 textures-step-read = 1. Leia o flop
 textures-step-solver = 2. Chute o solver
@@ -203,13 +174,10 @@ textures-even = Equilibrado
 textures-check = Conferir
 textures-mark-right = Certo
 textures-mark-wrong = Era: { $answer }
-textures-advantage-right = Vantagem certa.
-textures-advantage-wrong = Vantagem errada.
-textures-advantage-numbers = { $aggressor }: { $aeq }% de equity, { $astrong }% de mãos muito fortes. { $defender }: { $deq }% e { $dstrong }%.
 textures-q-bucket = Com que frequência o { $aggressor } aposta?
 textures-q-bucket-after-check = Depois do check do { $defender }, com que frequência o { $aggressor } aposta?
 textures-q-size = Tamanho mais usado
-textures-bucket-rarely = Menos de 25%
+textures-bucket-rarely = Até 25%
 textures-bucket-sometimes = 25 a 50%
 textures-bucket-often = 50 a 75%
 textures-bucket-mostly = 75% ou mais
@@ -224,9 +192,125 @@ textures-why-behind = Este flop favorece o { $defender }: o { $aggressor } dá m
 textures-why-dry = Flop seco: as mãos do { $defender } quase não melhoram nas próximas cartas, então apostas pequenas bastam.
 textures-why-wet = Flop molhado: as mãos mudam muito nas próximas cartas, então apostas maiores protegem e cobram dos projetos.
 textures-why-exception = Neste flop o solver foge dessa regra geral: compare os números acima com o que ela previa.
-textures-strategy = O solver aposta { $pct }% das vezes com o { $aggressor }.
-textures-strategy-sizes = Por tamanho: { $sizes }.
-textures-size-share = { $size }: { $pct }% das mãos
 textures-all-right = Tudo certo.
 textures-queued = Vai para as revisões ({ $rating }).
 textures-next = Outro flop
+
+## Answer screen, exercise list and session (#154).
+
+calc-detail-right = Dentro da margem.
+calc-detail-skipped = Sem resposta.
+calc-detail-off =
+    { $side ->
+        [below] { $unit ->
+            [percent] Ficou { $diff } pontos abaixo.
+           *[other] Ficou { $diff } abaixo.
+        }
+       *[above] { $unit ->
+            [percent] Ficou { $diff } pontos acima.
+           *[other] Ficou { $diff } acima.
+        }
+    }
+calc-worth = Vale
+calc-time = Seu tempo
+calc-secs = { $secs } s
+calc-time-target = · alvo { $secs } s
+calc-tile-given = Sua resposta
+calc-tile-exact = Valor exato
+calc-tile-shortcut = Pelo atalho
+calc-accepted = Aceito de { $from } a { $to }
+calc-accepted-exact = Só o valor exato é aceito
+calc-pin-you = você { $value }
+calc-pin-exact = exato { $value }
+calc-work-title = Como chegar
+calc-work-pot_odds = aposta ÷ (pote + 2 × aposta) = { $bet } ÷ ({ $pot } + { $twice })
+calc-work-mdf = pote ÷ (pote + aposta) = 100 ÷ (100 + { $bet })
+calc-work-alpha = aposta ÷ (pote + aposta) = { $bet } ÷ (100 + { $bet })
+calc-work-spr = stack ÷ pote = { $stack } ÷ { $pot }
+calc-work-rule-one = outs × 2 = { $outs } × 2
+calc-work-rule-two = outs × 4 = { $outs } × 4
+calc-work-rule-two-many = outs × 4 − (outs − 8) = { $outs } × 4 − { $extra }
+calc-list-title = Exercício
+calc-list-right = Certas
+calc-short-mixed = Um pouco de tudo
+calc-short-outs = Cartas que melhoram a mão
+calc-short-rule_of_2_and_4 = Outs viram equity
+calc-short-pot_odds = Equity para pagar
+calc-short-mdf = Quanto defender
+calc-short-alpha = Folds que o blefe precisa
+calc-short-spr = Stack dividido pelo pote
+calc-short-equity_vs_range = Sua mão contra um range
+calc-number = exercício { $n }
+calc-session = Sessão
+calc-session-so-far = até agora
+calc-session-of = { $count ->
+    [one] de { $count } certa
+   *[other] de { $count } certas
+}
+calc-session-empty = Nenhuma resposta ainda nesta sessão.
+calc-session-mean = Tempo médio
+calc-session-target = Alvo
+calc-session-queued = Na fila de revisão
+calc-yes = sim
+calc-no = não
+calc-rule-title = Como a nota sai
+calc-rule-within = certo em até { $secs } s
+calc-rule-slow = certo, mas acima de { $secs } s. Volta nas revisões.
+calc-rule-again = errado ou pulado. Volta nas revisões.
+
+## Three cards: reading, solver, rules (#154).
+
+textures-score = { $right } de { $of } certas
+textures-locked = Confira a leitura do flop para liberar esta etapa.
+textures-q-advantage-short = Vantagem
+textures-bars-side = Por que a vantagem é do { $side }
+textures-bars-even = Por que está equilibrado
+textures-bar-equity = Equity · { $side }
+textures-bar-strong = Mãos fortes · { $side }
+textures-strategy-title = O que o solver faz
+textures-strategy-check = Check
+textures-cola = Cola
+textures-cola-rules = as regras
+textures-cola-wet = Molhado é somar { $points } pontos ou mais
+textures-cola-paired = Flop pareado
+textures-cola-this = Este flop: { $sum } = { $points }. { $verdict }.
+textures-cola-this-none = Este flop: nada soma. Seco.
+textures-cola-advantage = Vantagem de range
+textures-cola-equity = Equity a mais
+textures-cola-strong = ou mãos fortes a mais
+textures-cola-points = { $n } pontos
+textures-cola-strong-note = Mãos fortes são as { $pct }% melhores neste flop. Menos que isso, é equilibrado.
+textures-cola-session = Sessão
+textures-cola-done = Flops feitos
+textures-cola-clean = Sem nenhum erro
+
+## Paint mode side card (#154).
+
+ranges-brush-name-raise = Raise
+ranges-brush-name-call = Call
+ranges-how = Como pintar
+ranges-key-click = clique
+ranges-key-drag = arraste
+ranges-how-click = marca ou apaga uma mão
+ranges-how-drag = pinta várias de uma vez
+ranges-how-raise = pincel de raise
+ranges-how-call = pincel de call
+ranges-how-blank = Em branco é fold.
+ranges-how-mixed = Mãos mistas valem as duas respostas.
+ranges-seats-vs = { $opener } abriu { $size } bb, você está no { $position }
+ranges-seats-open = Ninguém entrou, você está no { $position }
+ranges-before = Este spot antes
+ranges-before-none = Primeira vez neste spot.
+ranges-before-today = Hoje
+ranges-before-yesterday = Ontem
+ranges-before-days = Há { $count } dias
+ranges-before-score = { $pct }% dos combos
+ranges-before-mistakes = { $count ->
+    [0] sem erros
+    [one] { $count } mão errada
+   *[other] { $count } mãos erradas
+}
+ranges-before-queued = { $count ->
+    [one] { $count } mão deste spot está nas revisões.
+   *[other] { $count } mãos deste spot estão nas revisões.
+}

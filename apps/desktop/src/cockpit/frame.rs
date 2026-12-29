@@ -8,7 +8,7 @@ use super::kit::{self, EDGE, MONO, SANS, STRONG, TEXT, icon, label};
 use super::pal::Pal;
 use crate::Ui;
 use crate::screen::Screen;
-use crate::shell::{CONTENT_MAX_WIDTH, Shell};
+use crate::shell::{CONTENT_MAX_WIDTH, Shell, WORKBENCH_MAX_WIDTH};
 use taful_app::lessons::ViewBy;
 
 /// The rail's width and the status bar's height.
@@ -397,9 +397,12 @@ fn view(shell: &mut Shell, pal: &Pal, window: &mut Window, cx: &mut Context<Shel
     // What the shared screens (the ones in a padded column) are left.
     let column = match shell.screen {
         Screen::HandReview | Screen::Review => w,
+        s if s.workbench() => w.min(WORKBENCH_MAX_WIDTH + 2. * EDGE),
         _ => w.min(CONTENT_MAX_WIDTH + 2. * t.spacing.xxl),
     };
-    shell.room_w = (column - 2. * t.spacing.xxl).max(0.);
+    let workbench = shell.screen.workbench();
+    let pad = if workbench { EDGE } else { t.spacing.xxl };
+    shell.room_w = (column - 2. * pad).max(0.);
     let body = shell.screen_body(window, cx);
     let fade = ("screen_fade", shell.screen_visit);
     let scroll = div()
@@ -443,7 +446,7 @@ fn view(shell: &mut Shell, pal: &Pal, window: &mut Window, cx: &mut Context<Shel
                     .flex_col()
                     .flex_none()
                     .w(px(column))
-                    .p(px(t.spacing.xxl))
+                    .p(px(pad))
                     .child(body),
                 fade,
             )),

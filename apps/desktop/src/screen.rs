@@ -70,6 +70,15 @@ impl Screen {
         }
     }
 
+    /// A trainer or the settings: laid out over the pane's whole width, in
+    /// columns, instead of the reading column (#154).
+    pub fn workbench(self) -> bool {
+        matches!(
+            self,
+            Screen::Calc | Screen::Ranges | Screen::Textures | Screen::Settings
+        )
+    }
+
     /// Fluent id of the navigation label, also used as the screen title.
     pub fn nav_key(self) -> &'static str {
         match self {
