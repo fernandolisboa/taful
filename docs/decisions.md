@@ -1078,7 +1078,7 @@ Issue #156, from the app review (#146).
 
 ### Implications
 - A click handler added with `on_click` fails a test; see `docs/development.md` § Keyboard and focus.
-- Screen readers stay out: GPUI 0.2.2 exposes nothing to them.
+- Screen readers stay out: GPUI 0.2.2 exposes nothing to them. See D40.
 
 ## D39 — Outside the reference's range, only EV loss counts
 
@@ -1101,8 +1101,6 @@ Issue #156, from the app review (#146).
 ### Implications
 - Decisions stored before this keep their grade. The thresholds did not change, so neither did their version.
 - The frequencies on screen for such a hand are still the chart's, next to a grade that ignores them.
-
-- Screen readers stay out: GPUI 0.2.2 exposes nothing to them. See D40.
 
 ## D40 — Letters answer a spot in a lesson; screen readers wait for a GPUI upgrade
 
