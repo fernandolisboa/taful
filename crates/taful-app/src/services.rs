@@ -38,6 +38,9 @@ pub mod keys {
     /// The range trainer's clock per hand (#104): `off` or seconds
     /// (`3`, `5`, `10`); unset means 5.
     pub const RANGES_HAND_TIMER: &str = "ranges.hand_timer";
+    /// The spots the range trainer deals (#150): a
+    /// [`crate::ranges::RangeFilter`] id; unset means all of them.
+    pub const RANGES_FILTER: &str = "ranges.filter";
     /// Screens whose guided tour was finished or skipped (#58),
     /// comma-separated screen ids.
     pub const TOUR_SEEN: &str = "tour.seen";

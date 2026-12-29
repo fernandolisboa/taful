@@ -4,14 +4,16 @@
 //! [`SESSION_HANDS`] hands; the summary shows the chart with the misses
 //! outlined.
 
-use gpui::{Context, Div, FontWeight, SharedString, div, prelude::*, px};
+use gpui::{Context, Div, FontWeight, div, prelude::*, px};
 use taful_app::dashboard::HandClass;
 use taful_app::fmt;
 use taful_app::preflop::{Action, Spot};
 use taful_app::range_hands::{HandOutcome, HandResult, HandTimer, SESSION_HANDS, SessionSummary};
-use taful_app::ranges::{RangeSpot, Verdict};
+use taful_app::ranges::RangeSpot;
 
-use super::ranges::{GAP, RangesMode, cell_box, cell_size, label_color, spot_label};
+use super::ranges::{
+    GAP, Look, RangesMode, cell_box, cell_name, cell_size, chart_legend, corner, spot_label,
+};
 use crate::Ui;
 use crate::felt::{action_keys, action_label, action_short, grade_key};
 use crate::screen::Screen;
@@ -208,6 +210,7 @@ impl Shell {
     /// Enter or space after a session starts the next one.
     pub(crate) fn ranges_key(&mut self, key: &str) {
         if self.ranges.mode != RangesMode::Hands {
+            self.ranges_paint_key(key);
             return;
         }
         // A key pressed for the hand before (a timeout just dealt this
@@ -378,33 +381,18 @@ impl Shell {
             let cells = (0..13).map(|col| {
                 let class = HandClass::from_grid_pos(row, col);
                 let i = class.index();
-                let freq = spot.play[i];
-                // The chart as the paint mode grades it: played, folded or
-                // mixed.
-                let look = Verdict::of(freq, freq >= 0.5);
-                cell_box(look, false, cell, p)
+                let look = Look::chart(&spot.freqs[i]);
+                cell_box(look, cell, p)
                     .when(sum.missed[i], |d| {
-                        d.border_2().border_color(p.grade_mistake)
+                        d.border_2().border_color(p.grade_mistake).child(corner(
+                            "×",
+                            cell,
+                            p.grade_mistake,
+                            p,
+                        ))
                     })
                     .when(labeled, |d| {
-                        d.child(
-                            div()
-                                .absolute()
-                                .top_0()
-                                .left_0()
-                                .size_full()
-                                .flex()
-                                .items_center()
-                                .justify_center()
-                                .text_size(px(text_size))
-                                .font_weight(if sum.missed[i] {
-                                    FontWeight::BOLD
-                                } else {
-                                    FontWeight::NORMAL
-                                })
-                                .text_color(label_color(look, p))
-                                .child(SharedString::from(class.to_string())),
-                        )
+                        d.child(cell_name(class, look, sum.missed[i], text_size, p))
                     })
             });
             div().flex().gap(px(2.)).children(cells)
@@ -435,6 +423,7 @@ impl Shell {
                         .children(rows),
                 ),
             )
+            .child(chart_legend(spot, ui, p))
     }
 
     /// The session card: the count and the clock while playing; the score,
@@ -447,13 +436,15 @@ impl Shell {
             .relative()
             .gap(px(14.))
             .child(crate::tour::anchor("ranges_side"));
-        let other = button("ranges_other", i18n.tr("ranges-other"), false, ui, p).on_click(
-            cx.listener(|this, _, window, cx| {
-                this.ranges_next();
-                window.focus(&this.focus);
-                cx.notify();
-            }),
-        );
+        let other = self.ranges_has_other().then(|| {
+            button("ranges_other", i18n.tr("ranges-other"), false, ui, p).on_click(cx.listener(
+                |this, _, window, cx| {
+                    this.ranges_next();
+                    window.focus(&this.focus);
+                    cx.notify();
+                },
+            ))
+        });
         let restart = |primary: bool, label: &str| {
             button("ranges_restart", i18n.tr(label), primary, ui, p).on_click(cx.listener(
                 |this, _, window, cx| {
@@ -502,7 +493,11 @@ impl Shell {
                 .child(clock)
                 .child(muted(i18n.tr("ranges-hands-hint"), ui, p))
                 .child(div().flex_1())
-                .child(actions.child(other).child(restart(false, "ranges-restart")));
+                .child(
+                    actions
+                        .children(other)
+                        .child(restart(false, "ranges-restart")),
+                );
         }
         let sum = SessionSummary::of(&h.results);
         // Whole percent, rounded down (14 of 20 is 70%, not 69% from f32).
@@ -571,7 +566,7 @@ impl Shell {
                 p,
             ))
             .child(div().flex_1())
-            .child(actions.child(other).child(restart(true, "ranges-again")))
+            .child(actions.children(other).child(restart(true, "ranges-again")))
     }
 }
 

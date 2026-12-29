@@ -787,6 +787,13 @@ Painting teaches the shape of a range; the fast mode drills it. One "Treinos" sc
 - The summary: the share of hands right, the mean EV lost per answered hand, the timeouts, the misses, and the spot's chart with each missed hand outlined.
 - Misses feed the paint mode's `range_hand` items (same key, so the two modes share one queue): a miss is reviewed with the grade's rating (a timeout = Again), created if new; a right answer reviews an item only when it is due. Decisions are not stored as spot decisions, so the drill does not move the Home's leaks (like the paint mode).
 
+### As built (2026-12-29, #150: choose the spot, call apart from raise)
+- **Choosing the spot:** above both modes, situation (random, open the pot, against an open), hero's position and, against an open, who opened. "Random" is an option of each and the default. The choice is saved (`ranges.filter`); a pick that rules out another one (the big blind cannot open) sends that one back to random. The spot on screen stays when it still matches. "Outro spot" is hidden when only one spot matches.
+- **Two brushes against an open:** raise (R) and call (C), under the table's names. Each hand has three answers, fold, call and raise, and an answer the chart gives more than 10% of the time is right. This replaces "played or not" of #103; where hero opens, the grading is the same as before.
+- **Mistakes** still feed the `range_hand` items, now also a call where the chart raises and the reverse.
+- **Result states differ by more than color:** a call is rounder than a raise; painted but a fold = hatched, solid outline, "×"; the wrong action = solid outline, "!"; missed = dashed outline, "+"; mixed = split on the diagonal in tints of the two actions, each half with its action's corners. The legend lists only the states on the grid.
+- In a small window the paint mode keeps its two cards side by side (the grid shrinks), and the buttons sit right under the number so that they stay above the fold.
+
 ---
 
 ## D30 — Texture drills: read the flop, then guess the solver

@@ -120,6 +120,11 @@ pub fn steps(screen: Screen) -> &'static [Step] {
                         "tour-ranges-modes-body",
                     ),
                     step(
+                        "ranges_picker",
+                        "tour-ranges-picker-title",
+                        "tour-ranges-picker-body",
+                    ),
+                    step(
                         "ranges_grid",
                         "tour-ranges-grid-title",
                         "tour-ranges-grid-body",

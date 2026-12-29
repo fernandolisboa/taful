@@ -1,24 +1,30 @@
 //! The range trainer, "paint the grid" mode (D29, #103): the app names a
 //! preflop spot, the user paints the 13 × 13 grid (click, or press and
-//! drag), then grades it. The graded grid shows the chart over the user's
-//! paint: wrong plays outlined, misses dashed, mixed hands split on the
-//! diagonal (mockup `wave2/opcao-b-itens-no-menu.png`, its grid only).
+//! drag), then grades it. Against an open there are two brushes, raise and
+//! call (#150). The graded grid keeps the user's paint; every other state
+//! has a mark, a border or a pattern of its own besides its color (see
+//! [`Look`]; mockup `wave2/opcao-b-itens-no-menu.png`, its grid only).
+//! Above the cards, the user picks the spots dealt ([`RangeFilter`]).
 //! The hand-by-hand mode (#104) shares the screen and the spot: see
 //! [`super::range_hands`].
 
 use gpui::{
     AnyElement, Context, Div, FontWeight, MouseButton, MouseMoveEvent, Rgba, SharedString,
-    Stateful, div, linear_color_stop, linear_gradient, prelude::*, px,
+    Stateful, div, linear_color_stop, linear_gradient, pattern_slash, prelude::*, px, relative,
 };
 use taful_app::dashboard::HandClass;
 use taful_app::fmt;
-use taful_app::ranges::{Grid, RangeGrade, RangeMode, RangeSpot, Verdict, combo_share};
+use taful_app::preflop::Position;
+use taful_app::ranges::{
+    Answer, Freqs, Grid, RangeChoice, RangeFilter, RangeGrade, RangeMode, RangeSpot, Situation,
+    Verdict, best_answer, combo_share, is_right,
+};
 
 use crate::Ui;
 use crate::screen::Screen;
 use crate::shell::Shell;
 use crate::theme::{Palette, alpha};
-use crate::widgets::{button, card, eyebrow, figure, muted, segment, segmented};
+use crate::widgets::{button, card, chip, eyebrow, figure, muted, segment, segmented};
 
 /// The mocked layout: a 1080 px column, the grid card 592 px with 40 px
 /// cells and 2 px gaps, the result card the rest.
@@ -33,6 +39,14 @@ const CARD_PAD: f32 = 54.;
 /// that keeps the two cards side by side.
 pub(crate) const SIDE_MIN: f32 = 300.;
 pub(crate) const ROW_MIN: f32 = 760.;
+/// The same for the paint mode, whose side card can be narrower: in a small
+/// window the grid shrinks so that "Corrigir" stays beside it.
+const PAINT_ROW_MIN: f32 = 560.;
+const PAINT_SIDE: (f32, f32) = (200., 300.);
+/// Its share of the room, between the two.
+const PAINT_SIDE_SHARE: f32 = 0.35;
+/// The legend's swatches: room for a mark.
+const SWATCH: f32 = 22.;
 /// Hands named after each legend line, at most.
 const LEGEND_HANDS: usize = 3;
 
@@ -48,10 +62,16 @@ pub enum RangesMode {
 pub struct RangesView {
     pub mode: RangesMode,
     pub spot: Option<RangeSpot>,
-    pub painted: Grid<bool>,
-    /// While the button is held: whether the drag paints or erases, and
+    /// Which spots are dealt, read from the settings on first use, and all
+    /// the spots there are.
+    pub filter: Option<RangeFilter>,
+    pub choices: Vec<RangeChoice>,
+    pub painted: Grid<Answer>,
+    /// What a click paints against an open: a raise or a call.
+    pub brush: Answer,
+    /// While the button is held: what the drag paints (a fold erases), and
     /// the last cell it reached (row, column).
-    pub drag: Option<(bool, Cell)>,
+    pub drag: Option<(Answer, Cell)>,
     pub grade: Option<RangeGrade>,
     /// Hands the last grading sent to the review queue (its mistakes).
     pub new_reviews: usize,
@@ -75,7 +95,10 @@ impl Default for RangesView {
                 RangesMode::Paint
             },
             spot: None,
-            painted: [false; HandClass::COUNT],
+            filter: None,
+            choices: Vec::new(),
+            painted: [Answer::Fold; HandClass::COUNT],
+            brush: Answer::Raise,
             drag: None,
             grade: None,
             new_reviews: 0,
@@ -88,9 +111,51 @@ impl Default for RangesView {
 }
 
 impl Shell {
-    /// A new spot, other than the current one.
+    /// The spots the user asked for.
+    fn ranges_filter(&mut self) -> RangeFilter {
+        if let Some(f) = self.ranges.filter {
+            return f;
+        }
+        let f = self.app.range_filter();
+        if let Ok(t) = self.app.trainers() {
+            self.ranges.choices = t.preflop.range_choices();
+            self.ranges.filter = Some(f);
+        }
+        f
+    }
+
+    /// Asks for other spots. The one on screen stays (with its paint) when
+    /// it is among them.
+    fn ranges_set_filter(&mut self, f: RangeFilter) {
+        if self.ranges.filter == Some(f) {
+            return;
+        }
+        self.ranges.filter = Some(f);
+        if let Err(e) = self.app.set_range_filter(f) {
+            self.save_failed("saving the range spots", &e);
+        }
+        let node = self.ranges.spot.as_ref().map(|s| s.node);
+        let stays = self
+            .ranges
+            .choices
+            .iter()
+            .any(|c| Some(c.node) == node && f.matches(c));
+        if !stays {
+            self.ranges_next();
+        }
+    }
+
+    /// Whether "Outro spot" has another spot to deal.
+    pub(crate) fn ranges_has_other(&self) -> bool {
+        let r = &self.ranges;
+        let f = r.filter.unwrap_or_default();
+        r.choices.iter().filter(|c| f.matches(c)).count() > 1
+    }
+
+    /// A new spot among those asked for, other than the current one.
     pub(crate) fn ranges_next(&mut self) {
         let avoid = self.ranges.spot.as_ref().map(|s| s.node);
+        let filter = self.ranges_filter();
         // Dev override (screenshots): TAFUL_RANGES_SPOT=<n> opens the n-th
         // spot of the chart's list the first time; `<n>g` also paints it
         // with a few mistakes and grades it.
@@ -104,7 +169,7 @@ impl Shell {
                 let node = *t.preflop.range_nodes().get(n)?;
                 t.preflop.range_spot(node)
             });
-        match fixed.map_or_else(|| self.app.next_range_spot(avoid), Ok) {
+        match fixed.map_or_else(|| self.app.next_range_spot(&filter, avoid), Ok) {
             Ok(s) => {
                 self.ranges.spot = Some(s);
                 self.ranges.error = None;
@@ -126,17 +191,31 @@ impl Shell {
             self.hands_demo(n);
         }
         if let Some(s) = self.ranges.spot.as_ref().filter(|_| demo) {
-            self.ranges.painted = std::array::from_fn(|i| s.play[i] >= 0.5);
-            for (r, c) in [(5, 2), (4, 1), (6, 0), (12, 12), (1, 9)] {
+            self.ranges.painted = s.chart_paint();
+            for (r, c) in [
+                (5, 2),
+                (4, 1),
+                (6, 0),
+                (12, 12),
+                (1, 9),
+                (0, 0),
+                (2, 1),
+                (0, 9),
+            ] {
                 let i = HandClass::from_grid_pos(r, c).index();
-                self.ranges.painted[i] = !self.ranges.painted[i];
+                self.ranges.painted[i] = match (s.mode(), self.ranges.painted[i], (r, c)) {
+                    (RangeMode::Play, Answer::Raise, _) => Answer::Call,
+                    (RangeMode::Play, Answer::Call, (2 | 0, _)) => Answer::Raise,
+                    (_, Answer::Fold, (5.., _)) => Answer::Raise,
+                    _ => Answer::Fold,
+                };
             }
             self.ranges_grade();
         }
     }
 
     fn ranges_clear(&mut self) {
-        self.ranges.painted = [false; HandClass::COUNT];
+        self.ranges.painted = [Answer::Fold; HandClass::COUNT];
         self.ranges.grade = None;
         self.ranges.drag = None;
         self.ranges.new_reviews = 0;
@@ -160,14 +239,23 @@ impl Shell {
         self.ranges.drag = None;
     }
 
-    /// The button went down on `at`: the cell flips, and a drag from here
-    /// paints the same way.
+    /// The button went down on `at`: the cell takes the brush (or loses it
+    /// when it had it already), and a drag from here paints the same way.
     fn ranges_press(&mut self, at: Cell) {
         if self.ranges.grade.is_some() {
             return;
         }
+        // An open is the only brush where hero acts first.
+        let brush = match self.ranges.spot.as_ref().map(RangeSpot::mode) {
+            Some(RangeMode::Play) => self.ranges.brush,
+            _ => Answer::Raise,
+        };
         let i = HandClass::from_grid_pos(at.0, at.1).index();
-        let paint = !self.ranges.painted[i];
+        let paint = if self.ranges.painted[i] == brush {
+            Answer::Fold
+        } else {
+            brush
+        };
         self.ranges.painted[i] = paint;
         self.ranges.drag = Some((paint, at));
     }
@@ -183,6 +271,146 @@ impl Shell {
             }
             _ => false,
         }
+    }
+
+    /// A key in the paint mode: R and C pick the brush.
+    pub(crate) fn ranges_paint_key(&mut self, key: &str) {
+        let play = self
+            .ranges
+            .spot
+            .as_ref()
+            .is_some_and(|s| s.mode() == RangeMode::Play);
+        if !play || self.ranges.grade.is_some() {
+            return;
+        }
+        match key {
+            "r" => self.ranges.brush = Answer::Raise,
+            "c" => self.ranges.brush = Answer::Call,
+            _ => {}
+        }
+    }
+
+    /// The spots to deal: situation, hero's position and, against an open,
+    /// who opened. "Aleatória" is one of the options of each.
+    fn ranges_picker(&self, f: RangeFilter, ui: &Ui, p: &Palette, cx: &mut Context<Self>) -> Div {
+        let i18n = &ui.i18n;
+        let choices = &self.ranges.choices;
+        let option = |id: (&'static str, usize), label: String, selected: bool, to: RangeFilter| {
+            chip(id, label, selected, ui, p)
+                .flex_none()
+                .whitespace_nowrap()
+                .on_click(cx.listener(move |this, _, window, cx| {
+                    this.ranges_set_filter(to);
+                    window.focus(&this.focus);
+                    cx.notify();
+                }))
+        };
+        let group = |label: &str| {
+            div()
+                .flex()
+                .flex_wrap()
+                .items_center()
+                .gap(px(6.))
+                .child(muted(i18n.tr(label), ui, p).flex_none().mr(px(4.)))
+        };
+        let situations: Vec<_> = Situation::ALL
+            .into_iter()
+            .map(|s| {
+                option(
+                    ("ranges_situation", s as usize),
+                    i18n.tr(&format!("ranges-situation-{}", s.id())),
+                    s == f.situation,
+                    f.with_situation(s, choices),
+                )
+            })
+            .collect();
+        // "Any" first, then the positions; ids by position so that a chip
+        // keeps its own when the list changes.
+        let any = |key: &str| (None, i18n.tr(key));
+        let listed = |ps: Vec<Position>| {
+            ps.into_iter()
+                .map(|x| (Some(x), x.label().to_string()))
+                .collect::<Vec<_>>()
+        };
+        let index = |x: Option<Position>| x.map_or(0, |x| x as usize + 1);
+        let positions: Vec<_> = std::iter::once(any("ranges-position-any"))
+            .chain(listed(f.positions(choices)))
+            .map(|(x, label)| {
+                option(
+                    ("ranges_position", index(x)),
+                    label,
+                    x == f.position,
+                    f.with_position(x, choices),
+                )
+            })
+            .collect();
+        let openers: Vec<_> = std::iter::once(any("ranges-opener-any"))
+            .chain(listed(f.openers(choices)))
+            .map(|(x, label)| {
+                option(
+                    ("ranges_opener", index(x)),
+                    label,
+                    x == f.opener,
+                    f.with_opener(x, choices),
+                )
+            })
+            .collect();
+        div()
+            .relative()
+            .flex()
+            .flex_wrap()
+            .items_center()
+            .gap_x(px(24.))
+            .gap_y(px(8.))
+            .child(crate::tour::anchor("ranges_picker"))
+            .child(group("ranges-situation").children(situations))
+            .child(group("ranges-position").children(positions))
+            .when(f.situation == Situation::VsOpen, |d| {
+                d.child(group("ranges-opener").children(openers))
+            })
+    }
+
+    /// The two brushes of a spot against an open.
+    fn ranges_brushes(&self, ui: &Ui, p: &Palette, cx: &mut Context<Self>) -> Div {
+        let t = &ui.theme;
+        let brush = self.ranges.brush;
+        div().flex().flex_none().gap(px(6.)).children(
+            [
+                (Answer::Raise, "ranges-brush-raise"),
+                (Answer::Call, "ranges-brush-call"),
+            ]
+            .map(|(a, key)| {
+                let on = a == brush;
+                div()
+                    .id(("ranges_brush", a as usize))
+                    .flex()
+                    .flex_none()
+                    .items_center()
+                    .gap(px(7.))
+                    .px(px(10.))
+                    .py(px(5.))
+                    .rounded(px(t.radii.md))
+                    .border_2()
+                    .border_color(if on { p.text } else { alpha(p.text, 0.12) })
+                    .text_size(px(t.text_size.sm))
+                    .text_color(if on { p.text } else { p.text_muted })
+                    .font_weight(if on {
+                        FontWeight::SEMIBOLD
+                    } else {
+                        FontWeight::NORMAL
+                    })
+                    .whitespace_nowrap()
+                    .cursor_pointer()
+                    .hover(|s| s.border_color(p.accent))
+                    .on_click(cx.listener(move |this, _, window, cx| {
+                        this.ranges.brush = a;
+                        window.focus(&this.focus);
+                        cx.notify();
+                    }))
+                    .child(cell_box(Look::Plain(a), 14., p))
+                    .child(ui.i18n.tr(key))
+            }),
+        )
     }
 
     pub(crate) fn ranges_view(&mut self, cx: &mut Context<Self>) -> AnyElement {
@@ -244,24 +472,29 @@ impl Shell {
                 self.ranges_next();
             }
         }
+        let filter = self.ranges_filter();
+        let column = column.child(self.ranges_picker(filter, &ui, &p, cx));
         let Some(spot) = self.ranges.spot.clone() else {
             return column
                 .child(muted(i18n.tr("ranges-unavailable"), &ui, &p))
                 .into_any_element();
         };
 
-        let (row, grid_w, side_w) = columns(self.room_w);
         if mode == RangesMode::Hands {
+            let (row, grid_w, side_w) = columns(self.room_w, ROW_MIN, SIDE_MIN);
             return column
                 .child(self.hands_body(&spot, row, grid_w, side_w, cx))
                 .into_any_element();
         }
+        let (row, grid_w, side_w) = paint_columns(self.room_w);
         let cell = cell_size(grid_w);
 
         let mode = spot.mode();
-        let header = div()
+        let graded = self.ranges.grade.is_some();
+        let title = div()
             .flex()
             .flex_col()
+            .max_w_full()
             .gap(px(4.))
             .child(
                 div()
@@ -278,7 +511,17 @@ impl Shell {
                 &ui,
                 &p,
             ));
-        let grid = self.paint_grid(cell, &p, cx);
+        let header = div()
+            .flex()
+            .flex_wrap()
+            .items_center()
+            .justify_between()
+            .gap(px(10.))
+            .child(title)
+            .when(mode == RangeMode::Play && !graded, |d| {
+                d.child(self.ranges_brushes(&ui, &p, cx))
+            });
+        let grid = self.paint_grid(&spot, cell, &p, cx);
         let grid_card = card(&ui, &p)
             .relative()
             .w(px(grid_w))
@@ -314,112 +557,114 @@ impl Shell {
             let whole = (f64::from(x) * 100. + 1e-6).floor();
             format!("{}%", fmt::number(whole, 0, loc))
         };
-        let other = button("ranges_other", i18n.tr("ranges-other"), false, ui, p).on_click(
-            cx.listener(|this, _, _, cx| {
-                this.ranges_next();
-                cx.notify();
-            }),
-        );
+        let other = self.ranges_has_other().then(|| {
+            button("ranges_other", i18n.tr("ranges-other"), false, ui, p).on_click(cx.listener(
+                |this, _, _, cx| {
+                    this.ranges_next();
+                    cx.notify();
+                },
+            ))
+        });
         let base = card(ui, p)
             .relative()
             .gap(px(14.))
             .child(crate::tour::anchor("ranges_side"));
-        let actions = div().flex().flex_wrap().gap(px(10.)).mt(px(8.));
+        // Right under the number: at the card's foot a short window hides
+        // them.
+        let actions = div().flex().flex_wrap().gap(px(10.)).my(px(4.));
         let Some(g) = &r.grade else {
-            let painted = combo_share(|c| f32::from(u8::from(r.painted[c.index()])));
+            let share = |hit: &dyn Fn(Answer) -> bool| {
+                combo_share(|c| f32::from(u8::from(hit(r.painted[c.index()]))))
+            };
+            let painted = share(&|a| a != Answer::Fold);
+            let clear = button("ranges_clear", i18n.tr("ranges-clear"), false, ui, p).on_click(
+                cx.listener(|this, _, _, cx| {
+                    this.ranges_clear();
+                    cx.notify();
+                }),
+            );
+            let grade = button("ranges_grade", i18n.tr("ranges-grade"), true, ui, p).on_click(
+                cx.listener(|this, _, _, cx| {
+                    this.ranges_grade();
+                    cx.notify();
+                }),
+            );
+            let actions = actions.child(grade).child(clear).children(other);
             return base
                 .child(eyebrow(i18n.tr("ranges-yours"), ui, p))
                 .child(figure(pct(painted).into(), ui, p))
                 .child(muted(i18n.tr("ranges-painted"), ui, p))
-                .child(muted(i18n.tr("ranges-hint"), ui, p))
+                .child(actions)
+                .when(spot.mode() == RangeMode::Play, |d| {
+                    d.child(
+                        div().flex().flex_col().gap(px(8.)).children(
+                            [
+                                (Answer::Raise, "ranges-share-raise"),
+                                (Answer::Call, "ranges-share-call"),
+                            ]
+                            .map(|(a, key)| {
+                                let text =
+                                    i18n.tr_args(key, &[("pct", pct(share(&|x| x == a)).into())]);
+                                legend_line(Look::Plain(a), text, ui, p)
+                            }),
+                        ),
+                    )
+                })
+                .child(muted(
+                    i18n.tr(match spot.mode() {
+                        RangeMode::Open => "ranges-hint",
+                        RangeMode::Play => "ranges-hint-play",
+                    }),
+                    ui,
+                    p,
+                ))
                 .when(r.grade_failed, |d| {
                     d.child(muted(i18n.tr("ranges-grade-failed"), ui, p))
-                })
-                .child(div().flex_1())
-                .child(
-                    actions
-                        .child(other)
-                        .child(
-                            button("ranges_clear", i18n.tr("ranges-clear"), false, ui, p).on_click(
-                                cx.listener(|this, _, _, cx| {
-                                    this.ranges_clear();
-                                    cx.notify();
-                                }),
-                            ),
-                        )
-                        .child(
-                            button("ranges_grade", i18n.tr("ranges-grade"), true, ui, p).on_click(
-                                cx.listener(|this, _, _, cx| {
-                                    this.ranges_grade();
-                                    cx.notify();
-                                }),
-                            ),
-                        ),
-                );
+                });
         };
-        let suffix = match spot.mode() {
-            RangeMode::Open => "open",
-            RangeMode::Play => "play",
-        };
-        let legend = [
-            (Verdict::Played, "played"),
-            (Verdict::WrongPlay, "wrong"),
-            (Verdict::Missed, "missed"),
-            (Verdict::Mixed, "mixed"),
-        ]
-        .map(|(v, id)| {
-            let mut text = i18n.tr(&format!("ranges-{id}-{suffix}"));
-            if matches!(v, Verdict::WrongPlay | Verdict::Missed) {
-                let hands = g.hands(v);
-                if !hands.is_empty() {
-                    let mut names: Vec<String> = hands
-                        .iter()
-                        .take(LEGEND_HANDS)
-                        .map(ToString::to_string)
-                        .collect();
-                    if hands.len() > LEGEND_HANDS {
-                        names.push("…".into());
-                    }
-                    text = format!("{text} ({})", names.join(", "));
+        let legend = legend(spot, g, &r.painted).into_iter().map(|line| {
+            let mut text = i18n.tr(line.key);
+            if line.look.is_mistake() {
+                let mut names: Vec<String> = line
+                    .hands
+                    .iter()
+                    .take(LEGEND_HANDS)
+                    .map(ToString::to_string)
+                    .collect();
+                if line.hands.len() > LEGEND_HANDS {
+                    names.push("…".into());
                 }
+                text = format!("{text} ({})", names.join(", "));
             }
-            div()
-                .flex()
-                .items_center()
-                .gap(px(8.))
-                .child(cell_box(v, true, 12., p).flex_none())
-                .child(muted(text, ui, p))
+            legend_line(line.look, text, ui, p)
         });
         let reviews = if r.new_reviews > 0 {
             i18n.tr_args("ranges-reviews", &[("count", r.new_reviews.into())])
         } else {
             i18n.tr("ranges-perfect")
         };
+        let retry = button("ranges_retry", i18n.tr("ranges-retry"), true, ui, p).on_click(
+            cx.listener(|this, _, _, cx| {
+                this.ranges_clear();
+                cx.notify();
+            }),
+        );
         base.child(eyebrow(i18n.tr("ranges-result"), ui, p))
             .child(figure(pct(g.score).into(), ui, p))
             .child(muted(i18n.tr("ranges-score"), ui, p))
-            .child(
-                div()
-                    .flex()
-                    .flex_col()
-                    .gap(px(8.))
-                    .mt(px(6.))
-                    .children(legend),
-            )
+            .child(actions.child(retry).children(other))
+            .child(div().flex().flex_col().gap(px(8.)).children(legend))
             .child(muted(reviews, ui, p))
-            .child(div().flex_1())
-            .child(actions.child(other).child(
-                button("ranges_retry", i18n.tr("ranges-retry"), true, ui, p).on_click(cx.listener(
-                    |this, _, _, cx| {
-                        this.ranges_clear();
-                        cx.notify();
-                    },
-                )),
-            ))
     }
 
     /// The 13 × 13 grid: paintable until graded, then the graded view.
-    fn paint_grid(&self, cell: f32, p: &Palette, cx: &mut Context<Self>) -> Stateful<Div> {
+    fn paint_grid(
+        &self,
+        spot: &RangeSpot,
+        cell: f32,
+        p: &Palette,
+        cx: &mut Context<Self>,
+    ) -> Stateful<Div> {
         let r = &self.ranges;
         let graded = r.grade.as_ref();
         let text_size = (cell * 0.32).clamp(8., 13.);
@@ -430,11 +675,10 @@ impl Shell {
                 let i = class.index();
                 let painted = r.painted[i];
                 let look = match graded {
-                    Some(g) => g.verdicts[i],
-                    None if painted => Verdict::Played,
-                    None => Verdict::Folded,
+                    Some(g) => Look::of(g.verdicts[i], painted, &spot.freqs[i]),
+                    None => Look::Plain(painted),
                 };
-                cell_box(look, false, cell, p)
+                cell_box(look, cell, p)
                     .id(("range_cell", i))
                     .when(graded.is_none(), |d| {
                         d.cursor_pointer()
@@ -458,23 +702,7 @@ impl Shell {
                             }))
                     })
                     .when(labeled, |d| {
-                        d.child(
-                            div()
-                                .absolute()
-                                .top_0()
-                                .left_0()
-                                .size_full()
-                                .flex()
-                                .items_center()
-                                .justify_center()
-                                .text_size(px(text_size))
-                                .font_weight(match look {
-                                    Verdict::Folded | Verdict::Missed => FontWeight::NORMAL,
-                                    _ => FontWeight::SEMIBOLD,
-                                })
-                                .text_color(label_color(look, p))
-                                .child(SharedString::from(class.to_string())),
-                        )
+                        d.child(cell_name(class, look, look.is_mistake(), text_size, p))
                     })
             });
             div().flex().gap(px(CELL_GAP)).children(cells)
@@ -498,11 +726,12 @@ impl Shell {
 }
 
 /// Whether the two cards sit side by side, and their widths, in a room
-/// `room` pixels wide.
-pub(crate) fn columns(room: f32) -> (bool, f32, f32) {
-    let row = room >= ROW_MIN;
+/// `room` pixels wide: they do from `row_min` on, the side card at least
+/// `side_min` wide.
+pub(crate) fn columns(room: f32, row_min: f32, side_min: f32) -> (bool, f32, f32) {
+    let row = room >= row_min;
     let grid_w = if row {
-        GRID_CARD_W.min(room - GAP - SIDE_MIN)
+        GRID_CARD_W.min(room - GAP - side_min)
     } else {
         room.min(GRID_CARD_W)
     };
@@ -510,12 +739,18 @@ pub(crate) fn columns(room: f32) -> (bool, f32, f32) {
     (row, grid_w, side_w)
 }
 
+/// [`columns`] for the paint mode.
+fn paint_columns(room: f32) -> (bool, f32, f32) {
+    let side = (room * PAINT_SIDE_SHARE).clamp(PAINT_SIDE.0, PAINT_SIDE.1);
+    columns(room, PAINT_ROW_MIN, side)
+}
+
 /// A grid cell: row, column (see [`HandClass::from_grid_pos`]).
 pub type Cell = (usize, usize);
 
 /// Sets every cell on the straight line from `from` to `to` (both ends
 /// included) to `paint`. Whether a cell changed.
-fn stroke(painted: &mut Grid<bool>, from: Cell, to: Cell, paint: bool) -> bool {
+fn stroke(painted: &mut Grid<Answer>, from: Cell, to: Cell, paint: Answer) -> bool {
     let (r0, c0) = (from.0 as f32, from.1 as f32);
     let (dr, dc) = (to.0 as f32 - r0, to.1 as f32 - c0);
     let steps = dr.abs().max(dc.abs()) as usize;
@@ -571,63 +806,310 @@ pub(crate) fn spot_label(s: &RangeSpot, ui: &Ui) -> SharedString {
     .into()
 }
 
+/// How a cell is drawn. No two states differ by color alone (#150): a call
+/// is rounder than a raise, and every state of the graded grid has its own
+/// border, pattern or mark.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Look {
+    /// The user's paint, before grading or right: full (blank for a fold).
+    Plain(Answer),
+    /// The chart mixes these two: split on the diagonal.
+    Mixed(Answer, Answer),
+    /// Painted so, but the chart folds: hatched, outlined, "×".
+    WrongPlay(Answer),
+    /// Painted so, but the chart plays the other action: outlined, "!".
+    WrongAction(Answer),
+    /// Left blank, but the chart plays it so: dashed outline, "+".
+    Missed(Answer),
+}
+
+impl Look {
+    pub(crate) fn of(v: Verdict, painted: Answer, freqs: &Freqs) -> Look {
+        match v {
+            Verdict::Played | Verdict::Folded => Look::Plain(painted),
+            Verdict::Mixed => {
+                // The two answers it gives most, the stronger one first.
+                let mut mix: Vec<Answer> = Answer::ALL
+                    .into_iter()
+                    .filter(|&a| is_right(freqs, a))
+                    .collect();
+                mix.sort_by(|&a, &b| freqs[b as usize].total_cmp(&freqs[a as usize]));
+                mix.truncate(2);
+                mix.sort_by_key(|&a| std::cmp::Reverse(a as usize));
+                match mix[..] {
+                    [a, b] => Look::Mixed(a, b),
+                    _ => Look::Plain(painted),
+                }
+            }
+            Verdict::WrongPlay => Look::WrongPlay(painted),
+            Verdict::WrongAction => Look::WrongAction(painted),
+            Verdict::Missed => Look::Missed(best_answer(freqs)),
+        }
+    }
+
+    /// The chart itself, as the paint mode would show it painted right.
+    pub(crate) fn chart(freqs: &Freqs) -> Look {
+        let best = best_answer(freqs);
+        Look::of(Verdict::of(freqs, best), best, freqs)
+    }
+
+    pub(crate) fn is_mistake(self) -> bool {
+        self.mark().is_some()
+    }
+
+    fn mark(self) -> Option<&'static str> {
+        match self {
+            Look::Plain(_) | Look::Mixed(..) => None,
+            Look::WrongPlay(_) => Some("×"),
+            Look::WrongAction(_) => Some("!"),
+            Look::Missed(_) => Some("+"),
+        }
+    }
+}
+
+/// One line of the graded legend: a look, what it means and its hands.
+#[derive(Debug, PartialEq)]
+struct LegendLine {
+    look: Look,
+    key: &'static str,
+    hands: Vec<HandClass>,
+}
+
+/// The states on the graded grid, what went right first.
+fn legend(spot: &RangeSpot, g: &RangeGrade, painted: &Grid<Answer>) -> Vec<LegendLine> {
+    let open = spot.mode() == RangeMode::Open;
+    let key = |look: Look| match look {
+        Look::Plain(Answer::Fold) => None,
+        Look::Plain(_) if open => Some((0, "ranges-played-open")),
+        Look::Plain(Answer::Raise) => Some((0, "ranges-played-raise")),
+        Look::Plain(Answer::Call) => Some((1, "ranges-played-call")),
+        Look::WrongPlay(_) if open => Some((2, "ranges-wrong-open")),
+        Look::WrongPlay(_) => Some((2, "ranges-wrong-play")),
+        Look::WrongAction(Answer::Raise) => Some((3, "ranges-wrong-raise")),
+        Look::WrongAction(_) => Some((4, "ranges-wrong-call")),
+        Look::Missed(_) if open => Some((5, "ranges-missed-open")),
+        Look::Missed(Answer::Raise) => Some((5, "ranges-missed-raise")),
+        Look::Missed(_) => Some((6, "ranges-missed-call")),
+        Look::Mixed(..) if open => Some((7, "ranges-mixed-open")),
+        Look::Mixed(Answer::Raise, Answer::Call) => Some((7, "ranges-mixed-raise-call")),
+        Look::Mixed(Answer::Raise, _) => Some((8, "ranges-mixed-raise-fold")),
+        Look::Mixed(..) => Some((9, "ranges-mixed-call-fold")),
+    };
+    let mut lines: Vec<(usize, LegendLine)> = Vec::new();
+    for class in (0..13).flat_map(|r| (0..13).map(move |c| HandClass::from_grid_pos(r, c))) {
+        let i = class.index();
+        let look = Look::of(g.verdicts[i], painted[i], &spot.freqs[i]);
+        let Some((order, key)) = key(look) else {
+            continue;
+        };
+        match lines.iter_mut().find(|(_, l)| l.key == key) {
+            Some((_, l)) => l.hands.push(class),
+            None => lines.push((
+                order,
+                LegendLine {
+                    look,
+                    key,
+                    hands: vec![class],
+                },
+            )),
+        }
+    }
+    lines.sort_by_key(|&(order, _)| order);
+    lines.into_iter().map(|(_, l)| l).collect()
+}
+
+/// The key to a spot's chart: the states of the grid painted right.
+pub(crate) fn chart_legend(spot: &RangeSpot, ui: &Ui, p: &Palette) -> Div {
+    let key = |look: Look| match (look, spot.mode()) {
+        (Look::Plain(Answer::Raise), RangeMode::Open) => Some((0, "ranges-chart-open")),
+        (Look::Mixed(..), RangeMode::Open) => Some((4, "ranges-mixed-open")),
+        (Look::Plain(Answer::Raise), _) => Some((0, "ranges-chart-raise")),
+        (Look::Plain(Answer::Call), _) => Some((1, "ranges-chart-call")),
+        (Look::Mixed(Answer::Raise, Answer::Call), _) => Some((2, "ranges-mixed-raise-call")),
+        (Look::Mixed(Answer::Raise, _), _) => Some((3, "ranges-mixed-raise-fold")),
+        (Look::Mixed(..), _) => Some((4, "ranges-mixed-call-fold")),
+        _ => None,
+    };
+    let mut lines: Vec<(i32, &'static str, Look)> = Vec::new();
+    for f in spot.freqs.iter() {
+        let look = Look::chart(f);
+        if let Some((order, key)) = key(look)
+            && lines.iter().all(|l| l.1 != key)
+        {
+            lines.push((order, key, look));
+        }
+    }
+    lines.sort_by_key(|l| l.0);
+    div()
+        .flex()
+        .flex_wrap()
+        .gap_x(px(18.))
+        .gap_y(px(8.))
+        .children(lines.into_iter().map(|(_, key, look)| {
+            div()
+                .flex()
+                .items_center()
+                .gap(px(8.))
+                .child(cell_box(look, SWATCH, p))
+                .child(muted(ui.i18n.tr(key), ui, p))
+        }))
+}
+
+fn legend_line(look: Look, text: String, ui: &Ui, p: &Palette) -> Div {
+    div()
+        .flex()
+        .items_center()
+        .gap(px(8.))
+        .child(cell_box(look, SWATCH, p))
+        .child(muted(text, ui, p).flex_1().min_w_0())
+}
+
+/// The color of a raise or a call.
+fn paint_color(a: Answer, p: &Palette) -> Rgba {
+    match a {
+        Answer::Fold => alpha(p.text, 0.05),
+        Answer::Call => p.grade_best,
+        Answer::Raise => p.accent,
+    }
+}
+
+/// The text color that reads best on a raise's, a call's or a mark's color:
+/// a light style's are too bright for the accent's cream (Baralho). The
+/// theme rules check the better of the two (`Theme::text_pairs`).
+fn on_color(bg: Rgba, p: &Palette) -> Rgba {
+    let lum = |c: Rgba| 0.2126 * c.r.powf(2.2) + 0.7152 * c.g.powf(2.2) + 0.0722 * c.b.powf(2.2);
+    let bg = lum(bg);
+    let contrast = |c: Rgba| (lum(c).max(bg) + 0.05) / (lum(c).min(bg) + 0.05);
+    if contrast(p.text) > contrast(p.on_accent) {
+        p.text
+    } else {
+        p.on_accent
+    }
+}
+
 /// A cell (or a legend swatch) drawn for `look`, `size` pixels square.
-pub(crate) fn cell_box(look: Verdict, swatch: bool, size: f32, p: &Palette) -> Div {
-    let blank = alpha(p.text, 0.05);
+pub(crate) fn cell_box(look: Look, size: f32, p: &Palette) -> Div {
+    let blank = paint_color(Answer::Fold, p);
+    // A call is round, a raise square. A mix has each action's corners on
+    // its own half (the second half is the lower right one).
+    let round = |call: bool| px(if call { size * 0.3 } else { 3. });
+    let (first, second) = match look {
+        Look::Plain(a) | Look::WrongPlay(a) | Look::WrongAction(a) | Look::Missed(a) => (a, a),
+        Look::Mixed(a, Answer::Fold) => (a, a),
+        Look::Mixed(a, b) => (a, b),
+    };
+    let (first, second) = (round(first == Answer::Call), round(second == Answer::Call));
     let d = div()
         .relative()
         .flex_none()
         .size(px(size))
-        .rounded(px(3.))
+        .rounded_tl(first)
+        .rounded_tr(first)
+        .rounded_bl(second)
+        .rounded_br(second)
         .overflow_hidden()
         .border_1()
         .border_color(transparent(p));
-    match look {
-        Verdict::Played => d.bg(p.accent),
-        Verdict::Folded => d.bg(blank),
-        // Accent above the diagonal, blank below (a mixed hand is played
-        // part of the time). Two hard-ish stops: GPUI blends between them.
-        // The name straddles both halves in the text color, which reads on
-        // a dark style's accent but not on a light one's (Baralho): there
-        // the accent half is lightened.
-        Verdict::Mixed => d.bg(blank).bg(linear_gradient(
-            135.,
-            linear_color_stop(
-                if luminance(p.text) < luminance(p.surface) {
-                    alpha(p.accent, 0.4)
-                } else {
-                    p.accent
-                },
-                0.49,
-            ),
-            linear_color_stop(if swatch { p.surface_raised } else { p.surface }, 0.51),
-        )),
-        // Painted, but the chart folds it: the paint stays, outlined.
-        Verdict::WrongPlay => d.bg(p.accent).border_2().border_color(p.grade_mistake),
-        // Left blank, but the chart plays it: a dashed outline.
-        Verdict::Missed => d
+    let d = match look {
+        Look::Plain(a) => d.bg(paint_color(a, p)),
+        // Two hard-ish stops: GPUI blends between them. The name straddles
+        // both halves in the text color, so they are tints of the paint.
+        Look::Mixed(a, b) => {
+            let half = |x: Answer| match x {
+                Answer::Fold => blank,
+                _ => alpha(paint_color(x, p), 0.5),
+            };
+            d.bg(linear_gradient(
+                135.,
+                linear_color_stop(half(a), 0.49),
+                linear_color_stop(half(b), 0.51),
+            ))
+        }
+        Look::WrongPlay(a) => d
+            .bg(pattern_slash(
+                alpha(paint_color(a, p), 0.5).into(),
+                size * 0.08,
+                size * 0.12,
+            ))
+            .border_2()
+            .border_color(p.grade_mistake),
+        Look::WrongAction(a) => d
+            .bg(paint_color(a, p))
+            .border_2()
+            .border_color(p.grade_mistake),
+        Look::Missed(a) => d
             .bg(blank)
             .border_2()
             .border_dashed()
-            .border_color(p.grade_best),
-    }
+            .border_color(paint_color(a, p)),
+    };
+    let badge = match look {
+        Look::Missed(a) => paint_color(a, p),
+        _ => p.grade_mistake,
+    };
+    d.when_some(look.mark(), |d, mark| d.child(corner(mark, size, badge, p)))
 }
 
-fn luminance(c: Rgba) -> f32 {
-    0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b
+/// A cell's mark, in its top right corner.
+pub(crate) fn corner(mark: &'static str, size: f32, color: Rgba, p: &Palette) -> Div {
+    let s = (size * 0.34).clamp(9., 13.).round();
+    div()
+        .absolute()
+        .top_0()
+        .right_0()
+        .size(px(s))
+        .flex()
+        .items_center()
+        .justify_center()
+        .rounded_bl(px(3.))
+        .bg(color)
+        .text_size(px(s))
+        .line_height(px(s))
+        .font_weight(FontWeight::BOLD)
+        .text_color(on_color(color, p))
+        .child(mark)
+}
+
+/// A hand's name over its cell; `marked` when the cell has a [`corner`].
+pub(crate) fn cell_name(
+    class: HandClass,
+    look: Look,
+    marked: bool,
+    text_size: f32,
+    p: &Palette,
+) -> Div {
+    div()
+        .absolute()
+        .top_0()
+        .left_0()
+        .size_full()
+        .flex()
+        .justify_center()
+        // A mark takes the corner: the name goes below it.
+        .map(|d| {
+            if marked {
+                d.items_end().pb(px(1.))
+            } else {
+                d.items_center()
+            }
+        })
+        .text_size(px(text_size))
+        .line_height(relative(1.2))
+        .font_weight(match look {
+            Look::Plain(Answer::Fold) => FontWeight::NORMAL,
+            _ => FontWeight::SEMIBOLD,
+        })
+        .text_color(match look {
+            Look::Plain(Answer::Fold) if marked => p.text,
+            Look::Plain(Answer::Fold) => alpha(p.text_muted, 0.7),
+            Look::Plain(a) | Look::WrongAction(a) => on_color(paint_color(a, p), p),
+            Look::Mixed(..) | Look::WrongPlay(_) | Look::Missed(_) => p.text,
+        })
+        .child(SharedString::from(class.to_string()))
 }
 
 fn transparent(p: &Palette) -> Rgba {
     alpha(p.text, 0.)
-}
-
-pub(crate) fn label_color(look: Verdict, p: &Palette) -> Rgba {
-    match look {
-        Verdict::Played | Verdict::WrongPlay => p.on_accent,
-        Verdict::Mixed => p.text,
-        // A miss keeps the blank cell's name; its outline says it all.
-        Verdict::Folded | Verdict::Missed => alpha(p.text_muted, 0.7),
-    }
 }
 
 #[cfg(test)]
@@ -636,18 +1118,18 @@ mod tests {
 
     #[test]
     fn a_quick_drag_paints_the_cells_it_skipped() {
-        let mut g = [false; HandClass::COUNT];
-        assert!(stroke(&mut g, (0, 0), (0, 12), true));
-        assert!((0..13).all(|c| g[HandClass::from_grid_pos(0, c).index()]));
-        assert_eq!(g.iter().filter(|&&x| x).count(), 13);
+        let mut g = [Answer::Fold; HandClass::COUNT];
+        assert!(stroke(&mut g, (0, 0), (0, 12), Answer::Raise));
+        assert!((0..13).all(|c| g[HandClass::from_grid_pos(0, c).index()] == Answer::Raise));
+        assert_eq!(g.iter().filter(|&&x| x == Answer::Raise).count(), 13);
         // A diagonal stroke steps through one cell per row.
-        stroke(&mut g, (1, 1), (5, 5), true);
-        assert!((1..=5).all(|k| g[HandClass::from_grid_pos(k, k).index()]));
-        assert_eq!(g.iter().filter(|&&x| x).count(), 18);
+        stroke(&mut g, (1, 1), (5, 5), Answer::Raise);
+        assert!((1..=5).all(|k| g[HandClass::from_grid_pos(k, k).index()] == Answer::Raise));
+        assert_eq!(g.iter().filter(|&&x| x == Answer::Raise).count(), 18);
         // Erasing back the same way.
-        assert!(stroke(&mut g, (0, 12), (0, 0), false));
-        assert!(!stroke(&mut g, (0, 12), (0, 0), false));
-        assert_eq!(g.iter().filter(|&&x| x).count(), 5);
+        assert!(stroke(&mut g, (0, 12), (0, 0), Answer::Fold));
+        assert!(!stroke(&mut g, (0, 12), (0, 0), Answer::Fold));
+        assert_eq!(g.iter().filter(|&&x| x == Answer::Raise).count(), 5);
     }
 
     #[test]
@@ -655,5 +1137,59 @@ mod tests {
         assert_eq!(cell_size(GRID_CARD_W), 39.);
         assert_eq!(cell_size(300.), CELL_MIN);
         assert_eq!(cell_size(2000.), CELL_MAX);
+    }
+
+    #[test]
+    fn a_small_window_keeps_the_paint_cards_side_by_side() {
+        // What the styles leave at 940 px, the narrowest first (Baralho).
+        for room in [575., 643., 700., 808.] {
+            let (row, grid, side) = paint_columns(room);
+            assert!(row && side >= PAINT_SIDE.0);
+            assert_eq!(grid + GAP + side, room);
+            // The hands' names still show.
+            assert!(cell_size(grid) >= 20., "{room}");
+        }
+        assert_eq!(paint_columns(1080.), columns(1080., ROW_MIN, SIDE_MIN));
+    }
+
+    #[test]
+    fn no_two_states_share_a_look() {
+        use Answer::{Call, Fold, Raise};
+        let of = |f: Freqs, painted| Look::of(Verdict::of(&f, painted), painted, &f);
+        let looks = [
+            of([1., 0., 0.], Fold),
+            of([0., 1., 0.], Call),
+            of([0., 0., 1.], Raise),
+            of([1., 0., 0.], Raise),
+            of([0., 1., 0.], Raise),
+            of([0., 0., 1.], Call),
+            of([0., 1., 0.], Fold),
+            of([0., 0., 1.], Fold),
+            of([0.5, 0., 0.5], Raise),
+            of([0., 0.5, 0.5], Raise),
+            of([0.5, 0.5, 0.], Call),
+        ];
+        for (i, a) in looks.iter().enumerate() {
+            assert!(looks[i + 1..].iter().all(|b| a != b), "{a:?}");
+        }
+        // A mix looks the same whatever was painted: raise, call, fold.
+        assert_eq!(of([0.5, 0., 0.5], Fold), Look::Mixed(Raise, Fold));
+        assert_eq!(of([0., 0.6, 0.4], Call), Look::Mixed(Raise, Call));
+        assert_eq!(Look::chart(&[0.2, 0.8, 0.]), Look::Mixed(Call, Fold));
+        // Only mistakes carry a mark, one per kind.
+        assert_eq!(looks.map(Look::mark)[..3], [None; 3]);
+        assert_eq!(
+            looks.map(Look::mark)[3..],
+            [
+                Some("×"),
+                Some("!"),
+                Some("!"),
+                Some("+"),
+                Some("+"),
+                None,
+                None,
+                None
+            ]
+        );
     }
 }
