@@ -67,6 +67,17 @@ impl Pip {
             Pip::Chip => bx.back,
         }
     }
+
+    /// [`Self::tone`] for small text on paper, where the suit's own color
+    /// is too light to read.
+    pub fn ink(self, bx: &Bx, p: &Palette) -> Tone {
+        match self {
+            Pip::Heart => bx.hearts_ink,
+            Pip::Diamond => bx.diamonds_ink,
+            Pip::Club => bx.clubs_ink,
+            _ => self.tone(bx, p),
+        }
+    }
 }
 
 pub const LOCK: &str = "baralho/icons/lock.svg";
@@ -207,11 +218,34 @@ pub fn btn_padded(
 pub fn btn_keyed(
     id: impl Into<ElementId>,
     label: impl Into<SharedString>,
-    key: Div,
+    key: impl Into<SharedString>,
     fill: Fill,
+    small: bool,
     bx: &Bx,
 ) -> Stateful<Div> {
-    btn_with(id, label, Some(key), fill, true, 14., bx)
+    let (ink, muted) = match fill {
+        Fill::Ink => (bx.cream, bx.cream),
+        _ => (bx.ink, bx.ink2),
+    };
+    let key = typo::text(if small { 10.5 } else { 11.5 }, 700)
+        .on(div())
+        .flex_none()
+        .px(u(5.))
+        .rounded(u(4.))
+        .border(u(1.5))
+        .border_color(alpha(ink, 0.45))
+        .bg(alpha(ink, 0.06))
+        .text_color(muted)
+        .child(key.into());
+    btn_with(
+        id,
+        label,
+        Some(key),
+        fill,
+        small,
+        if small { 14. } else { 18. },
+        bx,
+    )
 }
 
 fn btn_with(
@@ -414,6 +448,22 @@ pub fn dot(bx: &Bx, tone: Tone) -> Div {
         .bg(bx.deep)
         .p(u(2.))
         .child(div().size_full().rounded_full().bg(tone))
+}
+
+/// A graded decision's dot. Its ring sets it apart from the felt, so it
+/// keeps the grade's light color (as text the grades are darker).
+pub fn grade_dot(bx: &Bx, grade: taful_app::model::Grade) -> Div {
+    use taful_app::model::Grade;
+    dot(
+        bx,
+        match grade {
+            Grade::Best => bx.dot_best,
+            Grade::Correct => bx.dot_correct,
+            Grade::Inaccuracy => bx.dot_inaccuracy,
+            Grade::Mistake => bx.dot_mistake,
+            Grade::Blunder => bx.dot_blunder,
+        },
+    )
 }
 
 /// A small outlined label.

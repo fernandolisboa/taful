@@ -31,6 +31,7 @@ use super::pal::{Pal, TablePal, Tint};
 use super::{arrange, eval, felt, line};
 use crate::Ui;
 use crate::felt::{action_keys, action_label, bb, num, spot_label};
+use crate::focus::{MENU, Press, layer};
 use crate::screens::table::{Busy, Mode, TableEvent, TableScreen};
 use crate::theme::alpha;
 use crate::widgets::glossed;
@@ -326,79 +327,9 @@ pub(super) fn crumb(screen: &TableScreen) -> Option<String> {
     Some(parts.join(" · "))
 }
 
-/// Hero's options now: empty unless hero can act.
-fn open_actions(screen: &TableScreen, t: &Trainers) -> Vec<Action> {
-    if screen.busy.is_some() || screen.playing() {
-        return Vec::new();
-    }
-    match screen.mode {
-        Mode::Guided => screen.guided_actions(),
-        Mode::Hand => screen
-            .hand
-            .as_ref()
-            .filter(|h| h.end.is_none())
-            .map(|h| h.hero_actions(&t.preflop))
-            .unwrap_or_default(),
-        _ => match (&screen.question, &screen.answer) {
-            (Some(q), None) => q.actions(t),
-            _ => Vec::new(),
-        },
-    }
-}
-
-/// The deal is over and the next one can start.
-fn can_deal(screen: &TableScreen) -> bool {
-    if screen.busy.is_some() || screen.playing() {
-        return false;
-    }
-    match screen.mode {
-        Mode::Hand => screen.hand.as_ref().is_some_and(|h| h.end.is_some()),
-        // The coach's own buttons start it again.
-        Mode::Guided => false,
-        _ => screen.answer.is_some(),
-    }
-}
-
-/// A key press on the table screen; `true` when it did something.
-pub(super) fn key(screen: &mut TableScreen, key: &str, cx: &mut Context<TableScreen>) -> bool {
-    // While the layout is edited nothing is played; Esc leaves the edit.
-    if screen.is_editing() {
-        if key == "escape" {
-            screen.cancel_edit(cx);
-        }
-        return true;
-    }
-    if screen.cockpit.menu.take().is_some() {
-        cx.notify();
-        return key == "escape";
-    }
-    match key {
-        "backspace" if screen.playback.is_some() => screen.replay_again(cx),
-        "space" if screen.playing() => screen.skip_replay(cx),
-        "space" if screen.guided_says() => screen.guided_continue(cx),
-        "space" if screen.guided_done() => {
-            screen.deal(cx);
-            cx.notify();
-        }
-        "space" if can_deal(screen) => {
-            screen.deal(cx);
-            cx.notify();
-        }
-        _ => {
-            let Ok(t) = screen.trainers.clone() else {
-                return false;
-            };
-            let actions = open_actions(screen, &t);
-            let hit = action_keys(&actions)
-                .iter()
-                .position(|k| k.eq_ignore_ascii_case(key));
-            match hit {
-                Some(i) => screen.act(actions[i], cx),
-                None => return false,
-            }
-        }
-    }
-    true
+/// Closes an open picker; `false` when none was.
+pub fn close_menu(screen: &mut TableScreen) -> bool {
+    screen.cockpit.menu.take().is_some()
 }
 
 /// One opponent for the whole table replaces the per-seat choice of a full
@@ -411,7 +342,7 @@ fn leave_per_seat(screen: &mut TableScreen) {
 
 /// A picker: its caption, its value and, when it has options, a caret.
 fn select(
-    id: &'static str,
+    id: impl Into<gpui::ElementId>,
     caption: String,
     value: String,
     caret: bool,
@@ -468,7 +399,7 @@ fn menu(
                 d.text_color(pal.amber).font_weight(FontWeight::SEMIBOLD)
             })
             .hover(|s| s.bg(pal.raised))
-            .on_click(cx.listener(move |this, _, _, cx| {
+            .press(cx.listener(move |this, _, _, cx| {
                 this.cockpit.menu = None;
                 click(this, cx);
                 cx.notify();
@@ -551,7 +482,7 @@ fn strip(
                             .hover(|s| s.bg(pal.panel2))
                     }
                 })
-                .on_click(cx.listener(move |this, _, _, cx| this.set_mode(mode, cx)))
+                .press(cx.listener(move |this, _, _, cx| this.set_mode(mode, cx)))
                 .child(i18n.tr(key))
         }));
 
@@ -638,14 +569,14 @@ fn strip(
             has_rows,
             pal,
         )
-        .when(has_rows, |d| d.on_click(toggle(Menu::Situation, cx)));
+        .when(has_rows, |d| d.press(toggle(Menu::Situation, cx)));
         strip = strip.child(
             div()
                 .relative()
                 .flex_none()
                 .child(sel)
                 .when(open == Some(Menu::Situation), |d| {
-                    d.child(menu(rows, pal, tp, cx))
+                    d.child(layer(MENU, || menu(rows, pal, tp, cx)))
                 }),
         );
     }
@@ -697,10 +628,10 @@ fn strip(
                 .flex_none()
                 .child(
                     select("sel_opponent", i18n.tr("table-opponent"), value, true, pal)
-                        .on_click(toggle(Menu::Opponent, cx)),
+                        .press(toggle(Menu::Opponent, cx)),
                 )
                 .when(open == Some(Menu::Opponent), |d| {
-                    d.child(menu(rows, pal, tp, cx))
+                    d.child(layer(MENU, || menu(rows, pal, tp, cx)))
                 }),
         );
         if per_seat {
@@ -709,16 +640,15 @@ fn strip(
             for (i, bot) in screen.seats.iter().flatten().enumerate() {
                 strip = strip.child(
                     select(
-                        "sel_seat",
+                        ("sel_seat", i),
                         i18n.tr_args("table-seat-left", &[("n", (i + 1).into())]),
                         name(bot.as_deref()),
                         false,
                         pal,
                     )
-                    .id(("sel_seat", i))
                     .cursor_pointer()
                     .hover(|s| s.bg(pal.panel2))
-                    .on_click(cx.listener(move |this, _, _, cx| this.cycle_seat(i, cx))),
+                    .press(cx.listener(move |this, _, _, cx| this.cycle_seat(i, cx))),
                 );
             }
         }
@@ -736,10 +666,10 @@ fn strip(
             .flex_none()
             .child(
                 select("sel_stack", i18n.tr("cockpit-sel-stack"), stack, true, pal)
-                    .on_click(toggle(Menu::Stack, cx)),
+                    .press(toggle(Menu::Stack, cx)),
             )
             .when(open == Some(Menu::Stack), |d| {
-                d.child(menu(stack_rows, pal, tp, cx))
+                d.child(layer(MENU, || menu(stack_rows, pal, tp, cx)))
             }),
     );
     strip.when(wide, |d| {
@@ -752,7 +682,7 @@ fn strip(
                 pal,
             )
             .h(px(32.))
-            .on_click(cx.listener(|this, _, _, cx| {
+            .press(cx.listener(|this, _, _, cx| {
                 this.cockpit.menu = None;
                 this.start_edit(cx);
             })),
@@ -810,7 +740,14 @@ fn edit_bar(screen: &TableScreen, arranged: bool, pal: &Pal, cx: &mut Context<Ta
                 .truncate()
                 .text_size(px(12.5))
                 .text_color(color)
-                .child(warning.unwrap_or_else(|| i18n.tr(hint))),
+                .child(warning.unwrap_or_else(|| {
+                    // Tab on a panel: what the arrows do.
+                    if arranged && screen.edit_keys_shown() {
+                        i18n.tr("layout-edit-keys")
+                    } else {
+                        i18n.tr(hint)
+                    }
+                })),
         )
         .child(
             btn(
@@ -821,7 +758,7 @@ fn edit_bar(screen: &TableScreen, arranged: bool, pal: &Pal, cx: &mut Context<Ta
                 pal,
             )
             .h(px(32.))
-            .on_click(cx.listener(|this, _, _, cx| this.cancel_edit(cx))),
+            .press(cx.listener(|this, _, _, cx| this.cancel_edit(cx))),
         )
         .child(
             btn(
@@ -832,7 +769,7 @@ fn edit_bar(screen: &TableScreen, arranged: bool, pal: &Pal, cx: &mut Context<Ta
                 pal,
             )
             .h(px(32.))
-            .on_click(cx.listener(|this, _, _, cx| this.save_edit(cx))),
+            .press(cx.listener(|this, _, _, cx| this.save_edit(cx))),
         )
 }
 
@@ -940,8 +877,8 @@ fn placed(
                 .occlude(),
         )
         .child(
-            div()
-                .id(("cockpit_edit_header", i))
+            screen
+                .edit_stop(id, div().id(("cockpit_edit_header", i)))
                 .absolute()
                 .top_0()
                 .left_0()
@@ -1075,7 +1012,7 @@ fn actbar(
     };
     let mut right = div().flex().flex_none().items_center().gap(px(8.));
     let playing = screen.playing();
-    let open = open_actions(screen, t);
+    let open = screen.open_actions(t);
     if playing {
         let ticking = screen.playback.as_ref().is_some_and(|p| p.ticking);
         left = left.child(message(i18n.tr(if ticking {
@@ -1096,7 +1033,7 @@ fn actbar(
                 pal,
             )
             .h(px(36.))
-            .on_click(cx.listener(|this, _, _, cx| this.skip_replay(cx))),
+            .press(cx.listener(|this, _, _, cx| this.skip_replay(cx))),
         );
     } else if !open.is_empty() {
         let state = scene.map(Scene::state);
@@ -1105,7 +1042,7 @@ fn actbar(
             let text = state.map_or_else(String::new, |s| action_label(ui, s, a));
             left = left.child(
                 act_button(i, text, keys[i], true, None, pal)
-                    .on_click(cx.listener(move |this, _, _, cx| this.act(a, cx))),
+                    .press(cx.listener(move |this, _, _, cx| this.act(a, cx))),
             );
         }
     } else if let (Some(q), Some(d)) = (&screen.question, &screen.answer) {
@@ -1152,7 +1089,7 @@ fn actbar(
                 pal,
             )
             .h(px(36.))
-            .on_click(cx.listener(|this, _, _, cx| this.replay_again(cx))),
+            .press(cx.listener(|this, _, _, cx| this.replay_again(cx))),
         );
     }
     if screen.guided_says() {
@@ -1166,7 +1103,7 @@ fn actbar(
             )
             .h(px(36.))
             .px(px(16.))
-            .on_click(cx.listener(|this, _, _, cx| this.guided_continue(cx))),
+            .press(cx.listener(|this, _, _, cx| this.guided_continue(cx))),
         );
     } else if screen.guided_done() {
         let lesson = screen.guided_lesson();
@@ -1183,7 +1120,7 @@ fn actbar(
                 pal,
             )
             .h(px(36.))
-            .on_click(cx.listener(|this, _, _, cx| {
+            .press(cx.listener(|this, _, _, cx| {
                 this.deal(cx);
                 cx.notify();
             })),
@@ -1199,13 +1136,14 @@ fn actbar(
                 )
                 .h(px(36.))
                 .px(px(16.))
-                .on_click(
+                .press(
                     cx.listener(move |_, _, _, cx| cx.emit(TableEvent::BackToLesson(id.clone()))),
                 ),
             );
         }
     }
-    if can_deal(screen) {
+    // A guided hand has its own buttons to start again.
+    if screen.can_deal() && screen.mode != Mode::Guided {
         let hand = screen.mode == Mode::Hand;
         if hand
             && screen
@@ -1222,7 +1160,7 @@ fn actbar(
                     pal,
                 )
                 .h(px(36.))
-                .on_click(cx.listener(|_, _, _, cx| cx.emit(TableEvent::ReviewHand))),
+                .press(cx.listener(|_, _, _, cx| cx.emit(TableEvent::ReviewHand))),
             );
         }
         right = right.child(
@@ -1239,7 +1177,7 @@ fn actbar(
             )
             .h(px(36.))
             .px(px(16.))
-            .on_click(cx.listener(|this, _, _, cx| {
+            .press(cx.listener(|this, _, _, cx| {
                 this.deal(cx);
                 cx.notify();
             })),
@@ -1609,7 +1547,7 @@ pub fn table(
                     .w(window.viewport_size().width)
                     .h(window.viewport_size().height)
                     .occlude()
-                    .on_click(cx.listener(|this, _, _, cx| {
+                    .backdrop(cx.listener(|this, _, _, cx| {
                         this.cockpit.menu = None;
                         cx.notify();
                     })),
@@ -1656,6 +1594,7 @@ pub fn table(
                         .id("cockpit_eval")
                         .size_full()
                         .overflow_y_scroll()
+                        .track_scroll(&crate::focus::pane("cockpit_eval_panel"))
                         .child(eval::evaluation_body(&shown, scale, &pal, &tp))
                         .into_any_element(),
                 )
@@ -1773,7 +1712,9 @@ pub fn table(
             .when(!arranged, |d| {
                 d.child(div().absolute().top_0().left_0().size_full().occlude())
             })
-            .child(edit_bar(screen, arranged, &pal, cx))
+            .child(crate::focus::layer(crate::focus::PAGE, || {
+                edit_bar(screen, arranged, &pal, cx)
+            }))
             .into_any_element();
     }
     pane.child(strip(screen, &trainers, roomy, &pal, &tp, cx))

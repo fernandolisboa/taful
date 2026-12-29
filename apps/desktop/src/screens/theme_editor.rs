@@ -19,6 +19,7 @@ use taful_app::theme::{Color, Theme, Warning};
 
 use crate::Ui;
 use crate::felt;
+use crate::focus::Press;
 use crate::shell::Shell;
 use crate::theme::{Palette, hsl_of, token_color};
 use crate::widgets::{button, card, muted, title};
@@ -479,7 +480,9 @@ impl Shell {
                         &ui,
                         &p,
                     )
-                    .on_click(cx.listener(|this, _, _, cx| {
+                    .press(cx.listener(|this, _, window, cx| {
+                        // What is typed next goes to the field.
+                        window.focus(&this.focus);
                         if let Some(e) = &mut this.settings.theme_editor {
                             e.field = Some(Field::Name(e.draft.name.clone()));
                             e.selected = None;
@@ -584,7 +587,9 @@ impl Shell {
                     .child(swatch(c, &ui, &p))
                     .child(div().flex_1().child(i18n.tr(&color_label_key(token))))
                     .child(muted(c.to_string(), &ui, &p))
-                    .on_click(cx.listener(move |this, _, _, cx| {
+                    .press(cx.listener(move |this, _, window, cx| {
+                        // What is typed next goes to the hex field.
+                        window.focus(&this.focus);
                         if let Some(e) = &mut this.settings.theme_editor {
                             if e.selected == Some(token) {
                                 e.selected = None;
@@ -648,12 +653,12 @@ impl Shell {
                         .child(div().flex_1().child(i18n.tr(&size_label_key(group, token))))
                         .child(
                             button(("size_down", id), "−", false, &ui, &p)
-                                .on_click(cx.listener(step(-1.))),
+                                .press(cx.listener(step(-1.))),
                         )
                         .child(div().w(px(36.)).flex().justify_center().child(shown))
                         .child(
                             button(("size_up", id), "+", false, &ui, &p)
-                                .on_click(cx.listener(step(1.))),
+                                .press(cx.listener(step(1.))),
                         ),
                 );
             }
@@ -668,12 +673,12 @@ impl Shell {
             None
         };
         let mut actions = div().flex().flex_wrap().gap(px(t.spacing.sm)).child(
-            button("theme_save", i18n.tr("theme-editor-save"), true, &ui, &p).on_click(
-                cx.listener(|this, _, _, cx| {
+            button("theme_save", i18n.tr("theme-editor-save"), true, &ui, &p).press(cx.listener(
+                |this, _, _, cx| {
                     this.theme_edit_save();
                     cx.notify();
-                }),
-            ),
+                },
+            )),
         );
         if e.dirty() {
             actions = actions.child(
@@ -684,7 +689,7 @@ impl Shell {
                     &ui,
                     &p,
                 )
-                .on_click(cx.listener(|this, _, _, cx| {
+                .press(cx.listener(|this, _, _, cx| {
                     if let Some(e) = &mut this.settings.theme_editor {
                         e.draft = e.saved.clone();
                         e.field = None;
@@ -700,7 +705,7 @@ impl Shell {
         }
         actions = actions
             .child(
-                button("theme_close", i18n.tr("theme-editor-close"), false, &ui, &p).on_click(
+                button("theme_close", i18n.tr("theme-editor-close"), false, &ui, &p).press(
                     cx.listener(|this, _, _, cx| {
                         this.theme_edit_request_close(cx);
                         cx.notify();
@@ -715,7 +720,7 @@ impl Shell {
                     &ui,
                     &p,
                 )
-                .on_click(cx.listener(|this, _, _, cx| {
+                .press(cx.listener(|this, _, _, cx| {
                     if let Some(e) = &mut this.settings.theme_editor {
                         e.confirm_delete = true;
                     }
@@ -743,7 +748,7 @@ impl Shell {
                                 &ui,
                                 &p,
                             )
-                            .on_click(cx.listener(
+                            .press(cx.listener(
                                 |this, _, window, cx| {
                                     this.theme_edit_leave(window, cx);
                                     cx.notify();
@@ -758,7 +763,7 @@ impl Shell {
                                 &ui,
                                 &p,
                             )
-                            .on_click(cx.listener(|this, _, _, cx| {
+                            .press(cx.listener(|this, _, _, cx| {
                                 if let Some(e) = &mut this.settings.theme_editor {
                                     e.confirm_leave = None;
                                 }
@@ -791,7 +796,7 @@ impl Shell {
                                 &ui,
                                 &p,
                             )
-                            .on_click(cx.listener(|this, _, _, cx| {
+                            .press(cx.listener(|this, _, _, cx| {
                                 this.theme_edit_delete(cx);
                                 cx.notify();
                             })),
@@ -804,7 +809,7 @@ impl Shell {
                                 &ui,
                                 &p,
                             )
-                            .on_click(cx.listener(|this, _, _, cx| {
+                            .press(cx.listener(|this, _, _, cx| {
                                 if let Some(e) = &mut this.settings.theme_editor {
                                     e.confirm_delete = false;
                                 }
@@ -875,12 +880,12 @@ impl Shell {
                 .child(div().w(px(140.)).child(label))
                 .child(
                     button(("hsl_down", id * 10 + k), "−", false, ui, p)
-                        .on_click(cx.listener(adjust(-1.))),
+                        .press(cx.listener(adjust(-1.))),
                 )
                 .child(div().w(px(48.)).flex().justify_center().child(value))
                 .child(
                     button(("hsl_up", id * 10 + k), "+", false, ui, p)
-                        .on_click(cx.listener(adjust(1.))),
+                        .press(cx.listener(adjust(1.))),
                 )
         };
         let pct = |x: f64| format!("{}%", felt::num(ui, x * 100., 0));
@@ -930,7 +935,7 @@ impl Shell {
                     ui,
                     p,
                 )
-                .on_click(cx.listener(move |this, _, _, cx| {
+                .press(cx.listener(move |this, _, _, cx| {
                     this.theme_set_color(token, saved, cx);
                     cx.notify();
                 })),

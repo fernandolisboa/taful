@@ -14,6 +14,7 @@ use super::pal::Pal;
 use super::state::Lessons;
 use super::{Go, go};
 use crate::Ui;
+use crate::focus::Press;
 use crate::glossary_tab::{ChipLook, Look};
 use crate::screen::Screen;
 use crate::shell::Shell;
@@ -353,7 +354,7 @@ fn next_lesson(ui: &Ui, pal: &Pal, data: &Lessons, meta: bool, cx: &mut Context<
                     Btn::Amber,
                     pal,
                 )
-                .on_click(cx.listener(|this, _, window, cx| {
+                .press(cx.listener(|this, _, window, cx| {
                     go(this, Go::NextLesson, window, cx);
                 })),
             ),
@@ -387,7 +388,7 @@ fn next_lesson(ui: &Ui, pal: &Pal, data: &Lessons, meta: bool, cx: &mut Context<
                         Btn::Amber,
                         pal,
                     )
-                    .on_click(on_test_click(level.clone(), cx)),
+                    .press(on_test_click(level.clone(), cx)),
                 ),
             None => div()
                 .text_color(pal.muted)
@@ -658,7 +659,7 @@ fn test_row(
                     Btn::Small,
                     pal,
                 )
-                .on_click(on_test_click(track.id.clone(), cx)),
+                .press(on_test_click(track.id.clone(), cx)),
             ),
         TestState::Locked => side.child(icon("lock", 12., pal.dim)),
         TestState::Open => side.child(
@@ -673,7 +674,7 @@ fn test_row(
                 },
                 pal,
             )
-            .on_click(on_test_click(track.id.clone(), cx)),
+            .press(on_test_click(track.id.clone(), cx)),
         ),
     };
     let detail = match (t.state, closed) {
@@ -745,7 +746,7 @@ fn test_row(
                         .mt(px(2.))
                         .font_family(MONO)
                         .text_size(px(10.))
-                        .text_color(pal.dim)
+                        .text_color(if t.suggested { pal.muted } else { pal.dim })
                         .child(detail),
                 ),
         )
@@ -791,7 +792,7 @@ fn row(
                     Btn::SmallAmber,
                     pal,
                 )
-                .on_click(cx.listener(move |this, _, window, cx| {
+                .press(cx.listener(move |this, _, window, cx| {
                     cx.stop_propagation();
                     this.play_lesson_hand(&lesson_id, &hand, window, cx);
                 })),
@@ -847,7 +848,7 @@ fn row(
         .when(!locked, |d| {
             d.cursor_pointer()
                 .when(!lit, |d| d.hover(move |s| s.bg(hover)))
-                .on_click(cx.listener(move |this, _, window, cx| {
+                .press(cx.listener(move |this, _, window, cx| {
                     this.open_lesson(&id);
                     this.select(Screen::Lesson, window, cx);
                 }))
@@ -878,7 +879,7 @@ fn row(
                         .mt(px(2.))
                         .font_family(MONO)
                         .text_size(px(10.))
-                        .text_color(pal.dim)
+                        .text_color(if lit { pal.muted } else { pal.dim })
                         .child(m)
                 }))
                 .when(half, |d| {
@@ -918,7 +919,7 @@ pub(super) fn view_switch(shell: &mut Shell, pal: &Pal, cx: &mut Context<Shell>)
                 d.text_color(pal.muted).hover(move |s| s.text_color(hover))
             })
             .child(i18n.tr(view.label_key()))
-            .on_click(cx.listener(move |this, _, _, cx| {
+            .press(cx.listener(move |this, _, _, cx| {
                 this.set_view_by(view);
                 cx.notify();
             }))

@@ -21,20 +21,10 @@ fn button(shell: &Shell, id: &'static str, i: usize, cmd: &Cmd) -> Stateful<Div>
     } else {
         Fill::Cream
     };
-    let key = typo::text(10.5, 700)
-        .on(div())
-        .flex_none()
-        .px(u(5.))
-        .rounded(u(4.))
-        .border(u(1.5))
-        .border_color(alpha(bx.ink, 0.45))
-        .bg(alpha(bx.ink, 0.06))
-        .text_color(bx.ink2)
-        .child(cmd.key);
     if cmd.key.is_empty() {
         return kit::btn((id, i), cmd.label.clone(), fill, true, &bx);
     }
-    kit::btn_keyed((id, i), cmd.label.clone(), key, fill, &bx)
+    kit::btn_keyed((id, i), cmd.label.clone(), cmd.key, fill, true, &bx)
 }
 
 fn count(shell: &Shell, strip: &Strip) -> Div {
@@ -145,7 +135,7 @@ fn row(shell: &Shell, who: String, what: String, tone: Tone) -> Div {
     let (who_ink, what_ink, weight) = match tone {
         Tone::Plain => (bx.mut_ink, bx.ink2, 500),
         Tone::Strong => (bx.mut_ink, bx.ink, 800),
-        Tone::Hero => (p.suit_hearts, p.suit_hearts, 700),
+        Tone::Hero => (bx.hearts_ink, bx.hearts_ink, 700),
         Tone::Now => (bx.ink, bx.ink, 800),
         Tone::Done(g) => (p.grade(g), p.grade(g), 800),
     };
@@ -293,7 +283,7 @@ pub fn review_look(shell: &Shell) -> Look {
         eyebrow: |shell, text| {
             typo::caps(11., 800, 120)
                 .on(div())
-                .text_color(shell.palette.suit_hearts)
+                .text_color(bx(&shell.ui).hearts_ink)
                 .child(text.to_uppercase())
         },
         prompt: |shell, text| {

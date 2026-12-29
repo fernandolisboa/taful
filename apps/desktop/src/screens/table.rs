@@ -8,7 +8,8 @@
 //! every full-hand step) runs on the background executor; the screen shows
 //! a busy line and ignores clicks until it lands (M6 performance pass).
 //!
-//! The layout edit mode (#22) lives in `table_edit.rs`.
+//! The layout edit mode (#22) lives in `table_edit.rs`, the keys (#156)
+//! in `table_keys.rs`.
 
 use std::cell::Cell;
 use std::rc::Rc;
@@ -31,11 +32,15 @@ use taful_app::template::{street_id, texture_label_keys};
 
 #[path = "table_edit.rs"]
 pub(crate) mod edit;
+#[path = "table_keys.rs"]
+mod keys;
 
 use crate::Ui;
 use crate::felt::{self, Explain};
+use crate::focus::{self, Press};
 use crate::theme::Palette;
 use crate::widgets::glossed;
+use crate::widgets::key_tip;
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub(crate) enum Mode {
@@ -97,6 +102,8 @@ pub struct TableScreen {
     pub(crate) layout: Layout,
     /// Layout edit mode, while on.
     pub(crate) editing: Option<edit::Editing>,
+    /// The layout editor's panels as tab stops, made when it opens.
+    pub(crate) edit_focus: Vec<(PanelId, gpui::FocusHandle)>,
     /// Grid cell size of the last frame, in pixels (edit-mode drags).
     pub(crate) cell: f32,
     /// A cell's height where the grid's cells are not square (Cockpit).
@@ -439,6 +446,7 @@ impl TableScreen {
             acting: None,
             layout,
             editing: None,
+            edit_focus: Vec::new(),
             cell: MIN_CELL,
             cell_y: None,
             grid_room: None,
@@ -872,9 +880,21 @@ impl TableScreen {
                             .rounded(px(th.radii.sm))
                             .text_size(px(th.text_size.sm))
                             .cursor_pointer()
-                            .when(current, |d| d.bg(p.accent_muted))
+                            .relative()
+                            .when(current, |d| {
+                                d.bg(p.surface_raised).child(
+                                    div()
+                                        .absolute()
+                                        .top_0()
+                                        .left_0()
+                                        .w(px(3.))
+                                        .h_full()
+                                        .rounded(px(2.))
+                                        .bg(p.accent),
+                                )
+                            })
                             .hover(|d| d.bg(p.surface_raised))
-                            .on_click(cx.listener(move |this, _, _, cx| this.jump_to(step, cx)))
+                            .press(cx.listener(move |this, _, _, cx| this.jump_to(step, cx)))
                             .child(
                                 div()
                                     .w(px(110.))
@@ -912,33 +932,38 @@ impl TableScreen {
         let small = |id: &'static str, label: String, enabled: bool| {
             crate::widgets::chip(id, label, false, &ui, &p).when(!enabled, |b| b.opacity(0.4))
         };
-        let controls =
-            div()
-                .flex()
-                .flex_wrap()
-                .items_center()
-                .gap(px(th.spacing.xs))
-                .child(
-                    small(
-                        "story_play",
-                        i18n.tr("table-replay-again"),
-                        !story.events.is_empty(),
-                    )
-                    .on_click(cx.listener(|this, _, _, cx| this.replay_again(cx))),
+        let controls = div()
+            .flex()
+            .flex_wrap()
+            .items_center()
+            .gap(px(th.spacing.xs))
+            .child(
+                small(
+                    "story_play",
+                    i18n.tr("table-replay-again"),
+                    !story.events.is_empty(),
                 )
-                .child(small("story_prev", "‹".into(), at > 0).on_click(
-                    cx.listener(move |this, _, _, cx| this.jump_to(at.saturating_sub(1), cx)),
-                ))
-                .child(small("story_next", "›".into(), at < last).on_click(
-                    cx.listener(move |this, _, _, cx| this.jump_to((at + 1).min(last), cx)),
-                ))
-                .child(self.chip(
-                    "auto_replay",
-                    i18n.tr("table-replay-auto"),
-                    self.auto_replay,
-                    cx,
-                    |this, cx| this.toggle_auto_replay(cx),
-                ));
+                .press(cx.listener(|this, _, _, cx| this.replay_again(cx))),
+            )
+            .child(
+                small("story_prev", "‹".into(), at > 0)
+                    .tooltip(key_tip("←", &ui, p))
+                    .press(
+                        cx.listener(move |this, _, _, cx| this.jump_to(at.saturating_sub(1), cx)),
+                    ),
+            )
+            .child(
+                small("story_next", "›".into(), at < last)
+                    .tooltip(key_tip("→", &ui, p))
+                    .press(cx.listener(move |this, _, _, cx| this.jump_to((at + 1).min(last), cx))),
+            )
+            .child(self.chip(
+                "auto_replay",
+                i18n.tr("table-replay-auto"),
+                self.auto_replay,
+                cx,
+                |this, cx| this.toggle_auto_replay(cx),
+            ));
         Some(
             div()
                 .flex()
@@ -964,20 +989,27 @@ impl TableScreen {
         let ticking = self.playback.as_ref().is_some_and(|p| p.ticking);
         div()
             .flex()
+            .max_w_full()
             .items_center()
             .gap(px(th.spacing.md))
-            .child(self.message(self.ui.i18n.tr(if ticking {
-                "table-replay-playing"
-            } else {
-                "table-replay-earlier"
-            })))
-            .child(self.button(
+            .child(
+                self.message(self.ui.i18n.tr(if ticking {
+                    "table-replay-playing"
+                } else {
+                    "table-replay-earlier"
+                }))
+                .flex_shrink()
+                .min_w_0(),
+            )
+            // Next to a narrow table the line wraps, not the button.
+            .child(self.keyed(
                 "replay_skip",
                 self.ui.i18n.tr(if ticking {
                     "table-replay-skip"
                 } else {
                     "table-replay-back"
                 }),
+                &self.space(),
                 true,
                 cx,
                 |this, cx| this.skip_replay(cx),
@@ -1314,18 +1346,20 @@ impl TableScreen {
         if self.playing() {
             self.skip_bar(cx)
         } else if self.guided_says() {
-            row().child(self.button(
+            row().child(self.keyed(
                 "guided_next",
                 i18n.tr("table-guided-continue"),
+                &self.space(),
                 true,
                 cx,
                 |this, cx| this.guided_continue(cx),
             ))
         } else if self.guided_done() {
             row()
-                .child(self.button(
+                .child(self.keyed(
                     "guided_again",
                     i18n.tr("table-guided-again"),
+                    &self.space(),
                     self.guided_lesson().is_none(),
                     cx,
                     |this, cx| {
@@ -1521,7 +1555,7 @@ impl TableScreen {
         on: impl Fn(&mut Self, &mut Context<Self>) + 'static,
     ) -> Stateful<Div> {
         crate::widgets::button(id, label, primary, &self.ui, &self.palette)
-            .on_click(cx.listener(move |this, _, _, cx| on(this, cx)))
+            .press(cx.listener(move |this, _, _, cx| on(this, cx)))
     }
 
     pub(crate) fn chip(
@@ -1533,7 +1567,7 @@ impl TableScreen {
         on: impl Fn(&mut Self, &mut Context<Self>) + 'static,
     ) -> Stateful<Div> {
         crate::widgets::chip(id, label, selected, &self.ui, &self.palette)
-            .on_click(cx.listener(move |this, _, _, cx| on(this, cx)))
+            .press(cx.listener(move |this, _, _, cx| on(this, cx)))
     }
 
     pub(crate) fn segment(
@@ -1545,7 +1579,7 @@ impl TableScreen {
         on: impl Fn(&mut Self, &mut Context<Self>) + 'static,
     ) -> Stateful<Div> {
         crate::widgets::segment(id, label, selected, &self.ui, &self.palette)
-            .on_click(cx.listener(move |this, _, _, cx| on(this, cx)))
+            .press(cx.listener(move |this, _, _, cx| on(this, cx)))
     }
 
     /// One labeled row of the controls panel.
@@ -1575,14 +1609,16 @@ impl TableScreen {
         cx: &mut Context<Self>,
     ) -> Div {
         let t = &self.ui.theme;
+        let keys = felt::action_keys(actions);
         let buttons: Vec<_> = actions
             .iter()
             .enumerate()
             .map(|(i, &a)| {
                 let label = felt::action_label(&self.ui, state, a);
-                self.button(
+                self.keyed(
                     ("act", i),
                     label,
+                    keys[i],
                     // A guided hand does not hint at the answer.
                     self.mode != Mode::Guided && matches!(a, Action::Raise(_) | Action::AllIn),
                     cx,
@@ -1652,9 +1688,10 @@ impl TableScreen {
                         ..Explain::of(d)
                     },
                 )),
-                div().child(self.button(
+                div().child(self.keyed(
                     "next",
                     i18n.tr("table-next-spot"),
+                    &self.space(),
                     true,
                     cx,
                     |this, cx| {
@@ -1825,9 +1862,10 @@ impl TableScreen {
                 .flex()
                 .flex_wrap()
                 .gap(px(th.spacing.sm))
-                .child(self.button(
+                .child(self.keyed(
                     "new_hand",
                     i18n.tr("table-new-hand"),
+                    &self.space(),
                     true,
                     cx,
                     |this, cx| {
@@ -2178,7 +2216,14 @@ impl TableScreen {
 
 impl Render for TableScreen {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        crate::style::by_style!(self.ui.style, table(self, window, cx))
+        // While the layout is edited only its own controls work.
+        let under = match self.is_editing() {
+            true => focus::COVERED,
+            false => focus::PAGE,
+        };
+        focus::layer(under, || {
+            crate::style::by_style!(self.ui.style, table(self, window, cx))
+        })
     }
 }
 
@@ -2347,6 +2392,7 @@ impl TableScreen {
                                 .id("explanation")
                                 .size_full()
                                 .overflow_y_scroll()
+                                .track_scroll(&crate::focus::pane("table_explanation"))
                                 .p(px(th.spacing.lg))
                                 .rounded(px(th.radii.lg))
                                 .bg(p.surface)

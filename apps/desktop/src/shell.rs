@@ -12,6 +12,7 @@ use gpui::{
 use taful_app::App;
 
 use crate::Ui;
+use crate::focus::{self, Press, layer};
 use crate::notice::NoticeKind;
 use crate::placement::Placement;
 use crate::screen::Screen;
@@ -56,6 +57,11 @@ pub struct Shell {
     pub(crate) app: App,
     pub(crate) screen: Screen,
     pub(crate) focus: FocusHandle,
+    /// The control that last gave the keyboard back to the screen: Tab goes
+    /// on from it.
+    pub(crate) focus_last: Option<FocusHandle>,
+    /// The control Tab left for a menu: closing the menu comes back to it.
+    pub(crate) focus_opener: Option<FocusHandle>,
     /// The content pane's scroll position (reset on every screen change).
     pub(crate) scroll: ScrollHandle,
     /// The answer being typed (calc, numeric quiz questions, reviews).
@@ -188,6 +194,7 @@ impl Shell {
             }
         });
         let subscriptions = vec![
+            cx.on_focus_lost(window, |this, window, cx| this.focus_lost(window, cx)),
             cx.subscribe_in(&table, window, Self::on_table_event),
             cx.observe_window_bounds(window, |shell, window, cx| {
                 if let Some(now) = Placement::of(window, shell.placement.as_ref(), cx)
@@ -235,6 +242,8 @@ impl Shell {
                 .and_then(|id| Screen::from_id(&id))
                 .unwrap_or(Screen::Home),
             focus,
+            focus_last: None,
+            focus_opener: None,
             scroll: ScrollHandle::new(),
             input: String::new(),
             lesson: LessonView::default(),
@@ -245,7 +254,7 @@ impl Shell {
             hand_review: HandReviewView::default(),
             leaks: None,
             drills: None,
-            ranges: Box::default(),
+            ranges: Box::new(crate::screens::ranges::RangesView::new(cx)),
             tour: None,
             tour_seen: String::new(),
             level_question: None,
@@ -566,6 +575,10 @@ impl Shell {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
+        // Tab, and the keys of the control it is on.
+        if self.focus_key(ev, window, cx) {
+            return;
+        }
         // The Glossário's search field takes its own keys (D28).
         if self.glossary_typing(window, cx) {
             return;
@@ -590,8 +603,21 @@ impl Shell {
             cx.notify();
             return;
         }
+        // No lesson opens behind the study modes.
+        if self.screen == Screen::SkillTree && self.lesson.gear_open {
+            if ev.keystroke.key == "escape" {
+                self.lesson.gear_open = false;
+                cx.notify();
+            }
+            return;
+        }
         // The visual style's own shortcuts come before the screens'.
         if by_style!(self.ui.style, key(self, ev, window, cx)) {
+            cx.notify();
+            return;
+        }
+        if self.screen == Screen::Table {
+            self.table.update(cx, |t, cx| t.on_key(ev, window, cx));
             cx.notify();
             return;
         }
@@ -603,9 +629,28 @@ impl Shell {
         }
         if self.screen == Screen::Ranges {
             let ks = &ev.keystroke;
+            let plain = !(ks.modifiers.control || ks.modifiers.alt || ks.modifiers.platform);
+            if plain
+                && self.ranges.focus.is_focused(window)
+                && self.ranges_grid_key(ks.key.as_str(), ev.is_held)
+            {
+                cx.notify();
+                return;
+            }
             // A held key repeats: it would answer hand after hand.
-            if !ev.is_held && !(ks.modifiers.control || ks.modifiers.alt || ks.modifiers.platform) {
+            if !ev.is_held && plain {
                 self.ranges_key(ks.key.as_str());
+            }
+            cx.notify();
+            return;
+        }
+        // Space goes on like on the table.
+        if self.screen == Screen::Review
+            && ev.keystroke.key == "space"
+            && self.review.feedback.is_some()
+        {
+            if !ev.is_held {
+                self.review_key(KeyResult::Submit, cx);
             }
             cx.notify();
             return;
@@ -700,7 +745,7 @@ impl Shell {
                     d.text_color(p.text_muted)
                         .hover(|s| s.bg(p.surface_raised).border_color(p.surface_raised))
                 })
-                .on_click(cx.listener(move |this, _, window, cx| this.select(screen, window, cx)))
+                .press(cx.listener(move |this, _, window, cx| this.select(screen, window, cx)))
                 .child(label)
                 .when(screen == Screen::Review && due > 0, |d| {
                     d.child(
@@ -930,7 +975,7 @@ impl Shell {
                             .cursor_pointer()
                             .hover(|s| s.text_color(p.text))
                             .when(!last, |d| d.child(i18n.tr("tour-skip")))
-                            .on_click(cx.listener(|this, _, _, cx| {
+                            .press(cx.listener(|this, _, _, cx| {
                                 this.tour_end();
                                 cx.notify();
                             })),
@@ -943,7 +988,7 @@ impl Shell {
                             &self.ui,
                             p,
                         )
-                        .on_click(cx.listener(|this, _, _, cx| this.tour_next(cx))),
+                        .press(cx.listener(|this, _, _, cx| this.tour_next(cx))),
                     ),
             );
         let Some(b) = bounds else {
@@ -1080,7 +1125,7 @@ impl Shell {
             .text_color(p.text_muted)
             .cursor_pointer()
             .hover(|s| s.border_color(p.accent).text_color(p.text))
-            .on_click(cx.listener(|this, _, _, cx| {
+            .press(cx.listener(|this, _, _, cx| {
                 this.tour_start();
                 cx.notify();
             }))
@@ -1231,14 +1276,15 @@ impl Shell {
 impl Render for Shell {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         crate::tour::begin_frame();
+        self.focus_begin_frame(window, cx);
         let caption = crate::caption::bar(&self.palette, window);
         if self.screen == Screen::Lesson {
             self.lesson_prepare();
         }
         let frame = by_style!(self.ui.style, frame(self, window, cx));
-        let popover = self.study_popover(window, cx);
-        let tour = self.tour_overlay(window, cx);
-        let level_question = self.level_question_overlay(window, cx);
+        let popover = layer(focus::MENU, || self.study_popover(window, cx));
+        let tour = layer(focus::DIALOG, || self.tour_overlay(window, cx));
+        let level_question = layer(focus::DIALOG, || self.level_question_overlay(window, cx));
         let update_card = self.update_card(window, cx);
         let notice = self.notice_card(cx);
         div()
@@ -1263,5 +1309,6 @@ impl Render for Shell {
             .children(level_question)
             .children(tour)
             .children(notice)
+            .child(self.focus_overlay(cx))
     }
 }

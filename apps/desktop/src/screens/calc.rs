@@ -7,6 +7,7 @@ use taful_app::i18n::Locale;
 use taful_app::model::{CalcOutcome, CalcRound, Exercise, ExerciseKind, Prompt, Rating, Unit};
 
 use crate::Ui;
+use crate::focus::Press;
 use crate::screen::Screen;
 use crate::shell::{KeyResult, Shell};
 use crate::theme::{Palette, alpha};
@@ -750,8 +751,7 @@ impl Shell {
                 .gap(px(t.spacing.xs))
                 .child(crate::tour::anchor("calc_picker"))
                 .children(kinds.enumerate().map(|(i, k)| {
-                    chip(("calc_kind", i), name(k), self.calc.kind == k, ui, p)
-                        .on_click(pick(k, cx))
+                    chip(("calc_kind", i), name(k), self.calc.kind == k, ui, p).press(pick(k, cx))
                 }));
         }
         let rows = kinds.enumerate().map(|(i, k)| {
@@ -778,7 +778,7 @@ impl Shell {
                     d.border_color(alpha(p.border, 0.))
                         .hover(|s| s.bg(alpha(p.text, 0.05)))
                 })
-                .on_click(pick(k, cx))
+                .press(pick(k, cx))
                 .child(
                     div()
                         .flex_1()
@@ -988,94 +988,96 @@ impl Shell {
             .round
             .as_ref()
             .map(|r| r.exercise.target(self.app.calc_settings()).as_secs_f64());
-        let body: AnyElement =
-            match (&self.calc.round, &self.calc.outcome) {
-                (Some(round), Some(o)) => outcome_body(round, o, short, &ui, &p)
-                    .child(
-                        div()
-                            .flex()
-                            .flex_wrap()
-                            .items_center()
-                            .justify_end()
-                            .gap(px(t.spacing.sm))
-                            .child(
-                                div()
-                                    .flex_1()
-                                    .min_w_0()
-                                    .children(queued_note(round, o, &ui, &p)),
-                            )
-                            .child(
-                                div()
-                                    .flex_none()
-                                    .px(px(6.))
-                                    .rounded(px(4.))
-                                    .border_1()
-                                    .border_color(p.border)
-                                    .text_size(px(t.text_size.sm))
-                                    .text_color(p.text_muted)
-                                    .child("Enter"),
-                            )
-                            .child(
-                                button("calc-next", ui.i18n.tr("calc-next"), true, &ui, &p)
-                                    .on_click(cx.listener(|this, _, window, cx| {
-                                        this.calc_new_round();
-                                        window.focus(&this.focus);
-                                        cx.notify();
-                                    })),
+        let body: AnyElement = match (&self.calc.round, &self.calc.outcome) {
+            (Some(round), Some(o)) => outcome_body(round, o, short, &ui, &p)
+                .child(
+                    div()
+                        .flex()
+                        .flex_wrap()
+                        .items_center()
+                        .justify_end()
+                        .gap(px(t.spacing.sm))
+                        .child(
+                            div()
+                                .flex_1()
+                                .min_w_0()
+                                .children(queued_note(round, o, &ui, &p)),
+                        )
+                        .child(
+                            div()
+                                .flex_none()
+                                .px(px(6.))
+                                .rounded(px(4.))
+                                .border_1()
+                                .border_color(p.border)
+                                .text_size(px(t.text_size.sm))
+                                .text_color(p.text_muted)
+                                .child("Enter"),
+                        )
+                        .child(
+                            button("calc-next", ui.i18n.tr("calc-next"), true, &ui, &p).press(
+                                cx.listener(|this, _, window, cx| {
+                                    this.calc_new_round();
+                                    window.focus(&this.focus);
+                                    cx.notify();
+                                }),
                             ),
-                    )
-                    .into_any_element(),
-                (Some(round), None) => div()
-                    .flex()
-                    .flex_col()
-                    .gap(px(t.spacing.lg))
-                    .child(round_view(
-                        round,
-                        &self.input,
-                        // A paused clock (tour open) shows the time it stopped at.
-                        self.calc.left_at.unwrap_or_else(|| self.app.now()),
-                        target.unwrap_or_default(),
-                        &ui,
-                        &p,
-                    ))
-                    .child(
-                        div()
-                            .flex()
-                            .gap(px(t.spacing.sm))
-                            .child(
-                                button("calc-submit", ui.i18n.tr("calc-submit"), true, &ui, &p)
-                                    .on_click(cx.listener(|this, _, window, cx| {
-                                        if let Some(x) =
-                                            fmt::parse_number(&this.input, this.ui.i18n.locale())
-                                        {
-                                            this.calc_answer(Some(x));
-                                        }
-                                        window.focus(&this.focus);
-                                        cx.notify();
-                                    })),
-                            )
-                            .child(
-                                button("calc-skip", ui.i18n.tr("calc-skip"), false, &ui, &p)
-                                    .on_click(cx.listener(|this, _, window, cx| {
-                                        this.calc_answer(None);
-                                        window.focus(&this.focus);
-                                        cx.notify();
-                                    })),
-                            ),
-                    )
-                    .into_any_element(),
-                _ => div()
-                    .child(
-                        button("calc-start", ui.i18n.tr("calc-start"), true, &ui, &p).on_click(
-                            cx.listener(|this, _, window, cx| {
-                                this.calc_new_round();
-                                window.focus(&this.focus);
-                                cx.notify();
-                            }),
                         ),
-                    )
-                    .into_any_element(),
-            };
+                )
+                .into_any_element(),
+            (Some(round), None) => div()
+                .flex()
+                .flex_col()
+                .gap(px(t.spacing.lg))
+                .child(round_view(
+                    round,
+                    &self.input,
+                    // A paused clock (tour open) shows the time it stopped at.
+                    self.calc.left_at.unwrap_or_else(|| self.app.now()),
+                    target.unwrap_or_default(),
+                    &ui,
+                    &p,
+                ))
+                .child(
+                    div()
+                        .flex()
+                        .gap(px(t.spacing.sm))
+                        .child(
+                            button("calc-submit", ui.i18n.tr("calc-submit"), true, &ui, &p).press(
+                                cx.listener(|this, _, window, cx| {
+                                    if let Some(x) =
+                                        fmt::parse_number(&this.input, this.ui.i18n.locale())
+                                    {
+                                        this.calc_answer(Some(x));
+                                    }
+                                    window.focus(&this.focus);
+                                    cx.notify();
+                                }),
+                            ),
+                        )
+                        .child(
+                            button("calc-skip", ui.i18n.tr("calc-skip"), false, &ui, &p).press(
+                                cx.listener(|this, _, window, cx| {
+                                    this.calc_answer(None);
+                                    window.focus(&this.focus);
+                                    cx.notify();
+                                }),
+                            ),
+                        ),
+                )
+                .into_any_element(),
+            _ => div()
+                .child(
+                    button("calc-start", ui.i18n.tr("calc-start"), true, &ui, &p).press(
+                        cx.listener(|this, _, window, cx| {
+                            this.calc_new_round();
+                            window.focus(&this.focus);
+                            cx.notify();
+                        }),
+                    ),
+                )
+                .into_any_element(),
+        };
         // Which exercise this is, and its number in the session.
         let number = self.calc.session.len() + usize::from(self.calc.outcome.is_none());
         let heading = self.calc.round.as_ref().map(|round| {
@@ -1112,7 +1114,7 @@ impl Shell {
             .text_color(p.accent)
             .cursor_pointer()
             .hover(|s| s.opacity(0.8))
-            .on_click(cx.listener(|this, _, window, cx| this.select(Screen::Trainers, window, cx)))
+            .press(cx.listener(|this, _, window, cx| this.select(Screen::Trainers, window, cx)))
             .child(ui.i18n.tr("calc-back"));
         let page = div()
             .flex()

@@ -31,6 +31,36 @@ pub fn button(
     by_style!(ui.style, button(id, label, primary, ui, p))
 }
 
+/// A [`button`] that shows the key that presses it too.
+pub fn button_keyed(
+    id: impl Into<ElementId>,
+    label: impl Into<SharedString>,
+    key: &str,
+    primary: bool,
+    ui: &Ui,
+    p: &Palette,
+) -> Stateful<Div> {
+    let b = button(id, label, primary, ui, p);
+    if key.is_empty() {
+        return b;
+    }
+    let key = SharedString::from(key.to_owned());
+    b.child(by_style!(ui.style, key_cap(ui, p, key, primary)))
+}
+
+/// The tooltip of a button too small to show its key.
+pub fn key_tip(
+    key: &'static str,
+    ui: &Ui,
+    p: Palette,
+) -> impl Fn(&mut gpui::Window, &mut App) -> gpui::AnyView + 'static {
+    let look = TipLook::new(ui, p);
+    move |_, cx| {
+        let tip = look.tip(key.into(), SharedString::default());
+        cx.new(|_| tip).into()
+    }
+}
+
 /// A selectable chip (exercise picker, language).
 pub fn chip(
     id: impl Into<ElementId>,

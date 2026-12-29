@@ -21,6 +21,7 @@ use taful_app::ranges::{
 };
 
 use crate::Ui;
+use crate::focus::Press;
 use crate::screen::Screen;
 use crate::shell::Shell;
 use crate::theme::{Palette, alpha};
@@ -88,6 +89,12 @@ pub struct RangesView {
     pub painted: Grid<Answer>,
     /// What a click paints against an open: a raise or a call.
     pub brush: Answer,
+    /// The paint grid as one tab stop: the arrows move `cursor` over its
+    /// cells and Space paints the one it is on.
+    pub focus: gpui::FocusHandle,
+    pub cursor: Cell,
+    /// The grid has the keyboard this frame.
+    pub keyed: bool,
     /// While the button is held: what the drag paints (a fold erases), and
     /// the last cell it reached (row, column).
     pub drag: Option<(Answer, Cell)>,
@@ -108,8 +115,8 @@ pub struct RangesView {
     pub hands: super::range_hands::HandsView,
 }
 
-impl Default for RangesView {
-    fn default() -> Self {
+impl RangesView {
+    pub fn new(cx: &gpui::App) -> Self {
         RangesView {
             // Dev override (screenshots): TAFUL_RANGES_MODE=hands.
             mode: if std::env::var("TAFUL_RANGES_MODE").is_ok_and(|m| m == "hands") {
@@ -122,6 +129,9 @@ impl Default for RangesView {
             choices: Vec::new(),
             painted: [Answer::Fold; HandClass::COUNT],
             brush: Answer::Raise,
+            focus: cx.focus_handle().tab_stop(true),
+            cursor: (0, 0),
+            keyed: false,
             drag: None,
             grade: None,
             new_reviews: 0,
@@ -315,6 +325,27 @@ impl Shell {
         }
     }
 
+    /// A key while the grid has the keyboard: the arrows move the cursor
+    /// and Space paints. `false` for the keys of the screen.
+    pub(crate) fn ranges_grid_key(&mut self, key: &str, held: bool) -> bool {
+        let (row, col) = self.ranges.cursor;
+        self.ranges.cursor = match key {
+            "left" => (row, col.saturating_sub(1)),
+            "right" => (row, (col + 1).min(12)),
+            "up" => (row.saturating_sub(1), col),
+            "down" => ((row + 1).min(12), col),
+            "space" => {
+                if !held {
+                    self.ranges_press((row, col));
+                    self.ranges.drag = None;
+                }
+                (row, col)
+            }
+            _ => return false,
+        };
+        true
+    }
+
     /// A key in the paint mode: Enter grades (then clears for another
     /// try), R and C pick the brush.
     pub(crate) fn ranges_paint_key(&mut self, key: &str) {
@@ -342,7 +373,7 @@ impl Shell {
             chip(id, label, selected, ui, p)
                 .flex_none()
                 .whitespace_nowrap()
-                .on_click(cx.listener(move |this, _, window, cx| {
+                .press(cx.listener(move |this, _, window, cx| {
                     this.ranges_set_filter(to);
                     window.focus(&this.focus);
                     cx.notify();
@@ -445,7 +476,7 @@ impl Shell {
                     .whitespace_nowrap()
                     .cursor_pointer()
                     .hover(|s| s.border_color(p.accent))
-                    .on_click(cx.listener(move |this, _, window, cx| {
+                    .press(cx.listener(move |this, _, window, cx| {
                         this.ranges.brush = a;
                         window.focus(&this.focus);
                         cx.notify();
@@ -466,7 +497,7 @@ impl Shell {
             .text_color(p.accent)
             .cursor_pointer()
             .hover(|s| s.opacity(0.8))
-            .on_click(cx.listener(|this, _, window, cx| this.select(Screen::Trainers, window, cx)))
+            .press(cx.listener(|this, _, window, cx| this.select(Screen::Trainers, window, cx)))
             .child(i18n.tr("ranges-back"));
         let mode = self.ranges.mode;
         let tabs = segmented(&ui, &p).children(
@@ -482,7 +513,7 @@ impl Shell {
                     &ui,
                     &p,
                 )
-                .on_click(cx.listener(move |this, _, window, cx| {
+                .press(cx.listener(move |this, _, window, cx| {
                     this.ranges_set_mode(m);
                     window.focus(&this.focus);
                     cx.notify();
@@ -664,7 +695,7 @@ impl Shell {
             format!("{}%", fmt::number(whole, 0, loc))
         };
         let other = self.ranges_has_other().then(|| {
-            button("ranges_other", i18n.tr("ranges-other"), false, ui, p).on_click(cx.listener(
+            button("ranges_other", i18n.tr("ranges-other"), false, ui, p).press(cx.listener(
                 |this, _, _, cx| {
                     this.ranges_next();
                     cx.notify();
@@ -709,13 +740,13 @@ impl Shell {
                 combo_share(|c| f32::from(u8::from(hit(r.painted[c.index()]))))
             };
             let painted = share(&|a| a != Answer::Fold);
-            let clear = button("ranges_clear", i18n.tr("ranges-clear"), false, ui, p).on_click(
+            let clear = button("ranges_clear", i18n.tr("ranges-clear"), false, ui, p).press(
                 cx.listener(|this, _, _, cx| {
                     this.ranges_clear();
                     cx.notify();
                 }),
             );
-            let grade = button("ranges_grade", i18n.tr("ranges-grade"), true, ui, p).on_click(
+            let grade = button("ranges_grade", i18n.tr("ranges-grade"), true, ui, p).press(
                 cx.listener(|this, _, _, cx| {
                     this.ranges_grade();
                     cx.notify();
@@ -844,7 +875,7 @@ impl Shell {
         } else {
             i18n.tr("ranges-perfect")
         };
-        let retry = button("ranges_retry", i18n.tr("ranges-retry"), true, ui, p).on_click(
+        let retry = button("ranges_retry", i18n.tr("ranges-retry"), true, ui, p).press(
             cx.listener(|this, _, _, cx| {
                 this.ranges_clear();
                 cx.notify();
@@ -994,11 +1025,23 @@ impl Shell {
                     .when(labeled, |d| {
                         d.child(cell_name(class, look, look.is_mistake(), text_size, p))
                     })
+                    // Where Space paints.
+                    .when(r.keyed && r.cursor == (row, col), |d| {
+                        d.child(
+                            div()
+                                .absolute()
+                                .inset_0()
+                                .border_2()
+                                .border_color(p.text)
+                                .child(div().size_full().border_1().border_color(p.background)),
+                        )
+                    })
             });
             div().flex().gap(px(CELL_GAP)).children(cells)
         });
         div()
             .id("ranges_grid")
+            .stop(&r.focus)
             .flex()
             .flex_col()
             .flex_none()
@@ -1487,7 +1530,7 @@ pub(crate) fn cell_name(
         })
         .text_color(match look {
             Look::Plain(Answer::Fold) if marked => p.text,
-            Look::Plain(Answer::Fold) => alpha(p.text_muted, 0.7),
+            Look::Plain(Answer::Fold) => p.text_muted,
             Look::Plain(a) | Look::WrongAction(a) => on_color(paint_color(a, p), p),
             Look::Mixed(..) | Look::WrongPlay(_) | Look::Missed(_) => p.text,
         })

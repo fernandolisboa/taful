@@ -7,6 +7,7 @@ use taful_app::model::{
     Answer, Block, Document, LessonState, OpenLesson, QuizResult, QuizView, RenderedQuestion,
 };
 
+use crate::focus::Press;
 use crate::screen::Screen;
 use crate::shell::{KeyResult, Shell};
 use crate::style::by_style;
@@ -196,7 +197,7 @@ impl Shell {
                     |c, line| c.child(muted(line, ui, p)),
                 )
                 .child(div().flex().child(
-                    button("lesson_guided", ui.i18n.tr(label), !g.finished, ui, p).on_click(
+                    button("lesson_guided", ui.i18n.tr(label), !g.finished, ui, p).press(
                         cx.listener(move |this, _, window, cx| {
                             this.play_guided(&id, window, cx);
                             cx.notify();
@@ -387,7 +388,7 @@ impl Shell {
                         .when(!answered, |d| {
                             d.cursor_pointer()
                                 .hover(|s| s.border_color(p.accent))
-                                .on_click(cx.listener(move |this, _, window, cx| {
+                                .press(cx.listener(move |this, _, window, cx| {
                                     on_choice(this, i);
                                     window.focus(&this.focus);
                                     cx.notify();
@@ -444,7 +445,7 @@ impl Shell {
                         .gap(px(t.spacing.lg))
                         .child(
                             button("quiz_retry", ui.i18n.tr("lesson-retake-quiz"), true, ui, p)
-                                .on_click(cx.listener(|this, _, window, cx| {
+                                .press(cx.listener(|this, _, window, cx| {
                                     this.start_quiz();
                                     window.focus(&this.focus);
                                     cx.notify();
@@ -458,7 +459,7 @@ impl Shell {
                                 .text_color(p.accent)
                                 .cursor_pointer()
                                 .hover(|s| s.opacity(0.8))
-                                .on_click(cx.listener(|this, _, window, cx| {
+                                .press(cx.listener(|this, _, window, cx| {
                                     this.select(Screen::SkillTree, window, cx)
                                 }))
                                 .child(ui.i18n.tr("lesson-next-back")),
@@ -494,7 +495,7 @@ impl Shell {
         if run.feedback.is_some() {
             let label = if last { "quiz-finish" } else { "quiz-next" };
             c = c.child(
-                button("quiz-next", ui.i18n.tr(label), true, ui, p).on_click(cx.listener(
+                button("quiz-next", ui.i18n.tr(label), true, ui, p).press(cx.listener(
                     |this, _, window, cx| {
                         this.quiz_next();
                         window.focus(&this.focus);
@@ -504,7 +505,7 @@ impl Shell {
             );
         } else if q.numeric.is_some() {
             c = c.child(
-                button("quiz-check", ui.i18n.tr("quiz-check"), true, ui, p).on_click(cx.listener(
+                button("quiz-check", ui.i18n.tr("quiz-check"), true, ui, p).press(cx.listener(
                     |this, _, window, cx| {
                         if let Some(x) = fmt::parse_number(&this.input, this.ui.i18n.locale()) {
                             this.quiz_answer(Answer::Numeric(x));
@@ -614,7 +615,7 @@ impl Shell {
                             .text_color(p.accent)
                             .cursor_pointer()
                             .hover(|s| s.opacity(0.8))
-                            .on_click(cx.listener(|this, _, window, cx| {
+                            .press(cx.listener(|this, _, window, cx| {
                                 this.start_quiz();
                                 window.focus(&this.focus);
                                 cx.notify();
@@ -637,10 +638,11 @@ impl Shell {
                 return card(&ui, &p)
                     .child(muted(ui.i18n.tr("lesson-none"), &ui, &p))
                     .child(
-                        button("lesson_tree", ui.i18n.tr("lesson-open-tree"), true, &ui, &p)
-                            .on_click(cx.listener(|this, _, window, cx| {
+                        button("lesson_tree", ui.i18n.tr("lesson-open-tree"), true, &ui, &p).press(
+                            cx.listener(|this, _, window, cx| {
                                 this.select(Screen::SkillTree, window, cx)
-                            })),
+                            }),
+                        ),
                     )
                     .into_any_element();
             }
@@ -726,7 +728,7 @@ impl Shell {
                     button("lesson_quiz", ui.i18n.tr("lesson-take-quiz"), true, &ui, &p)
                         .relative()
                         .child(crate::tour::anchor("lesson_quiz"))
-                        .on_click(cx.listener(|this, _, window, cx| {
+                        .press(cx.listener(|this, _, window, cx| {
                             this.start_quiz();
                             window.focus(&this.focus);
                             cx.notify();
@@ -908,16 +910,15 @@ impl Shell {
                                 &[("questions", questions.into()), ("need", need.into())],
                             )),
                     )
-                    .child(
-                        div().flex().child(
-                            button("test_start", ui.i18n.tr("level-test-start"), true, &ui, &p)
-                                .on_click(cx.listener(|this, _, window, cx| {
-                                    this.start_test();
-                                    window.focus(&this.focus);
-                                    cx.notify();
-                                })),
+                    .child(div().flex().child(
+                        button("test_start", ui.i18n.tr("level-test-start"), true, &ui, &p).press(
+                            cx.listener(|this, _, window, cx| {
+                                this.start_test();
+                                window.focus(&this.focus);
+                                cx.notify();
+                            }),
                         ),
-                    );
+                    ));
             }
             (Some(view), Some(r)) => {
                 c = c.child(div().text_size(px(t.text_size.lg)).child(if r.passed {
@@ -953,7 +954,7 @@ impl Shell {
                         .text_color(p.accent)
                         .cursor_pointer()
                         .hover(|s| s.opacity(0.8))
-                        .on_click(cx.listener(|this, _, window, cx| {
+                        .press(cx.listener(|this, _, window, cx| {
                             this.select(Screen::SkillTree, window, cx)
                         }))
                         .child(ui.i18n.tr("lesson-next-back"));
@@ -969,7 +970,7 @@ impl Shell {
                         .when(!r.passed, |d| {
                             d.child(
                                 button("test_retry", ui.i18n.tr("tree-test-retake"), true, &ui, &p)
-                                    .on_click(cx.listener(|this, _, window, cx| {
+                                    .press(cx.listener(|this, _, window, cx| {
                                         this.start_test();
                                         window.focus(&this.focus);
                                         cx.notify();
@@ -1009,18 +1010,16 @@ impl Shell {
                     ));
                 if run.feedback.is_some() {
                     let label = if last { "quiz-finish" } else { "quiz-next" };
-                    c = c.child(
-                        button("test_next", ui.i18n.tr(label), true, &ui, &p).on_click(
-                            cx.listener(|this, _, window, cx| {
-                                this.test_next();
-                                window.focus(&this.focus);
-                                cx.notify();
-                            }),
-                        ),
-                    );
+                    c = c.child(button("test_next", ui.i18n.tr(label), true, &ui, &p).press(
+                        cx.listener(|this, _, window, cx| {
+                            this.test_next();
+                            window.focus(&this.focus);
+                            cx.notify();
+                        }),
+                    ));
                 } else if q.numeric.is_some() {
                     c = c.child(
-                        button("test_check", ui.i18n.tr("quiz-check"), true, &ui, &p).on_click(
+                        button("test_check", ui.i18n.tr("quiz-check"), true, &ui, &p).press(
                             cx.listener(|this, _, window, cx| {
                                 if let Some(x) =
                                     fmt::parse_number(&this.input, this.ui.i18n.locale())

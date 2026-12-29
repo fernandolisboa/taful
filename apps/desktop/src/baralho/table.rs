@@ -15,9 +15,11 @@ use super::kit::{self, CardSize, Fill, Raised};
 use super::{Bx, CANVAS_W, bx, result, scale, tabletop, typo, u};
 use crate::Ui;
 use crate::felt::{self, Explain, SeatExtras};
+use crate::focus::{MENU, PAGE, Press, layer};
 use crate::screens::table::{Busy, Mode, TableEvent, TableScreen};
 use crate::theme::{Palette, alpha};
 use crate::widgets::glossed;
+use crate::widgets::key_tip;
 
 /// Where the mockup puts the default layout's panels (design pixels:
 /// left, top, width, height).
@@ -147,7 +149,26 @@ fn button(
     cx: &mut Context<TableScreen>,
     on: impl Fn(&mut TableScreen, &mut Context<TableScreen>) + 'static,
 ) -> Stateful<Div> {
-    kit::btn(id, label, fill, false, bx).on_click(cx.listener(move |this, _, _, cx| on(this, cx)))
+    kit::btn(id, label, fill, false, bx).press(cx.listener(move |this, _, _, cx| on(this, cx)))
+}
+
+/// A [`button`] that shows the key that presses it too.
+fn button_keyed(
+    id: impl Into<ElementId>,
+    label: String,
+    key: impl Into<gpui::SharedString>,
+    fill: Fill,
+    bx: &Bx,
+    cx: &mut Context<TableScreen>,
+    on: impl Fn(&mut TableScreen, &mut Context<TableScreen>) + 'static,
+) -> Stateful<Div> {
+    kit::btn_keyed(id, label, key, fill, false, bx)
+        .press(cx.listener(move |this, _, _, cx| on(this, cx)))
+}
+
+/// Closes an open list; `false` when none was.
+pub fn close_menu(s: &mut TableScreen) -> bool {
+    s.baralho.menu.take().is_some()
 }
 
 /// Hero's buttons: exactly the tree's sizes (D4).
@@ -158,6 +179,7 @@ fn action_buttons(
     actions: &[Action],
     cx: &mut Context<TableScreen>,
 ) -> Div {
+    let keys = felt::action_keys(actions);
     let buttons: Vec<_> = actions
         .iter()
         .enumerate()
@@ -168,9 +190,10 @@ fn action_buttons(
             } else {
                 Fill::Cream
             };
-            button(
+            button_keyed(
                 ("act", i),
                 felt::action_label(&s.ui, state, a),
+                keys[i],
                 fill,
                 bx,
                 cx,
@@ -205,13 +228,14 @@ fn skip_bar(s: &TableScreen, bx: &Bx, cx: &mut Context<TableScreen>) -> Div {
                 "table-replay-earlier"
             }),
         ))
-        .child(button(
+        .child(button_keyed(
             "replay_skip",
             i18n.tr(if ticking {
                 "table-replay-skip"
             } else {
                 "table-replay-back"
             }),
+            s.space(),
             Fill::Amber,
             bx,
             cx,
@@ -270,9 +294,10 @@ fn question_scene(
                 result::graded(&ui, &p, &bx, &Explain::of(d), Some(&labels)),
                 Vec::new(),
                 row()
-                    .child(button(
+                    .child(button_keyed(
                         "next",
                         i18n.tr("table-next-spot"),
+                        s.space(),
                         Fill::Amber,
                         &bx,
                         cx,
@@ -510,9 +535,10 @@ fn hand_scene(
             &[("amount", felt::num(&ui, h.total_ev_loss_bb(), 2).into())],
         )));
         row()
-            .child(button(
+            .child(button_keyed(
                 "new_hand",
                 i18n.tr("table-new-hand"),
+                s.space(),
                 Fill::Amber,
                 &bx,
                 cx,
@@ -641,9 +667,10 @@ fn guided_scene(s: &TableScreen, fit: (f32, f32), cx: &mut Context<TableScreen>)
     let actions = if s.playing() {
         skip_bar(s, &bx, cx)
     } else if s.guided_says() {
-        row().child(button(
+        row().child(button_keyed(
             "guided_next",
             i18n.tr("table-guided-continue"),
+            s.space(),
             Fill::Amber,
             &bx,
             cx,
@@ -652,9 +679,10 @@ fn guided_scene(s: &TableScreen, fit: (f32, f32), cx: &mut Context<TableScreen>)
     } else if s.guided_done() {
         let lesson = s.guided_lesson();
         row()
-            .child(button(
+            .child(button_keyed(
                 "guided_again",
                 i18n.tr("table-guided-again"),
+                s.space(),
                 if lesson.is_some() {
                     Fill::Cream
                 } else {
@@ -774,7 +802,7 @@ fn story(
         out.push(header.into_any_element());
         for line in block.lines.into_iter().filter(|l| !playing || l.step <= at) {
             let step = line.step;
-            let tone = if line.hero { p.suit_hearts } else { bx.mut_ink };
+            let tone = if line.hero { bx.hearts_ink } else { bx.mut_ink };
             let wash = bx.cream2;
             out.push(
                 typo::text(13.5, 600)
@@ -789,7 +817,7 @@ fn story(
                     .text_color(tone)
                     .when(playing && step == at, |d| d.bg(wash))
                     .hover(move |d| d.bg(wash))
-                    .on_click(cx.listener(move |this, _, _, cx| this.jump_to(step, cx)))
+                    .press(cx.listener(move |this, _, _, cx| this.jump_to(step, cx)))
                     .child(div().flex_none().w(u(120.)).child(line.who))
                     .child(
                         div()
@@ -829,15 +857,19 @@ fn replay_controls(s: &TableScreen, cx: &mut Context<TableScreen>) -> Option<Div
                     Fill::Cream,
                     14.,
                 )
-                .on_click(cx.listener(|this, _, _, cx| this.replay_again(cx))),
+                .press(cx.listener(|this, _, _, cx| this.replay_again(cx))),
             )
-            .child(small("story_prev", "‹".into(), Fill::Cream, 12.).on_click(
-                cx.listener(move |this, _, _, cx| this.jump_to(at.saturating_sub(1), cx)),
-            ))
             .child(
-                small("story_next", "›".into(), Fill::Cream, 12.).on_click(
-                    cx.listener(move |this, _, _, cx| this.jump_to((at + 1).min(last), cx)),
-                ),
+                small("story_prev", "‹".into(), Fill::Cream, 12.)
+                    .tooltip(key_tip("←", &s.ui, s.palette))
+                    .press(
+                        cx.listener(move |this, _, _, cx| this.jump_to(at.saturating_sub(1), cx)),
+                    ),
+            )
+            .child(
+                small("story_next", "›".into(), Fill::Cream, 12.)
+                    .tooltip(key_tip("→", &s.ui, s.palette))
+                    .press(cx.listener(move |this, _, _, cx| this.jump_to((at + 1).min(last), cx))),
             )
             .child(div().flex_1())
             .child(
@@ -851,7 +883,7 @@ fn replay_controls(s: &TableScreen, cx: &mut Context<TableScreen>) -> Option<Div
                     },
                     14.,
                 )
-                .on_click(cx.listener(|this, _, _, cx| this.toggle_auto_replay(cx))),
+                .press(cx.listener(|this, _, _, cx| this.toggle_auto_replay(cx))),
             ),
     )
 }
@@ -888,7 +920,7 @@ fn segment(
             }
         })
         .child(s.ui.i18n.tr(key))
-        .on_click(cx.listener(move |this, _, _, cx| {
+        .press(cx.listener(move |this, _, _, cx| {
             this.baralho.menu = None;
             this.set_mode(mode, cx);
             cx.notify();
@@ -973,6 +1005,16 @@ fn divider(bx: &Bx) -> AnyElement {
         .into_any_element()
 }
 
+/// The focus layer of `which`'s rows, which are built while it is closed
+/// too.
+fn menu_layer(s: &TableScreen, which: Menu) -> isize {
+    if s.baralho.menu == Some(which) {
+        MENU
+    } else {
+        PAGE
+    }
+}
+
 /// A pill that opens `which`'s list.
 fn dropdown(
     s: &TableScreen,
@@ -994,7 +1036,7 @@ fn dropdown(
             pill(bx, label, value, true)
                 .id(id)
                 .cursor_pointer()
-                .on_click(cx.listener(move |this, _, _, cx| {
+                .press(cx.listener(move |this, _, _, cx| {
                     this.baralho.menu = (this.baralho.menu != Some(which)).then_some(which);
                     cx.notify();
                 })),
@@ -1018,7 +1060,7 @@ fn spot_rows(
         let mut value = any.clone();
         rows.push(
             menu_row(bx, "pf_any", any, s.postflop_spot.is_none())
-                .on_click(cx.listener(|this, _, _, cx| {
+                .press(cx.listener(|this, _, _, cx| {
                     this.baralho.menu = None;
                     this.set_postflop_spot(None, cx);
                 }))
@@ -1039,7 +1081,7 @@ fn spot_rows(
             }
             rows.push(
                 menu_row(bx, ("pf", i), label, selected)
-                    .on_click(cx.listener(move |this, _, _, cx| {
+                    .press(cx.listener(move |this, _, _, cx| {
                         this.baralho.menu = None;
                         this.set_postflop_spot(Some(id.clone()), cx);
                     }))
@@ -1057,7 +1099,7 @@ fn spot_rows(
         }
         rows.push(
             menu_row(bx, ("kind", i), label, selected)
-                .on_click(cx.listener(move |this, _, _, cx| {
+                .press(cx.listener(move |this, _, _, cx| {
                     this.baralho.menu = None;
                     this.set_kind(kind, cx);
                 }))
@@ -1090,7 +1132,7 @@ fn opponent_rows(
             let selected = s.opponent == id;
             rows.push(
                 menu_row(bx, ("opp", i), name(id.as_deref()), selected)
-                    .on_click(cx.listener(move |this, _, _, cx| {
+                    .press(cx.listener(move |this, _, _, cx| {
                         this.baralho.menu = None;
                         this.set_opponent(id.clone(), cx);
                     }))
@@ -1108,7 +1150,7 @@ fn opponent_rows(
         ] {
             rows.push(
                 menu_row(bx, id, i18n.tr(key), per_seat == on)
-                    .on_click(cx.listener(move |this, _, _, cx| this.set_per_seat(on, cx)))
+                    .press(cx.listener(move |this, _, _, cx| this.set_per_seat(on, cx)))
                     .into_any_element(),
             );
         }
@@ -1133,7 +1175,7 @@ fn opponent_rows(
             );
             rows.push(
                 menu_row(bx, ("seat", i), label, false)
-                    .on_click(cx.listener(move |this, _, _, cx| this.cycle_seat(i, cx)))
+                    .press(cx.listener(move |this, _, _, cx| this.cycle_seat(i, cx)))
                     .into_any_element(),
             );
         }
@@ -1218,7 +1260,7 @@ fn controls(s: &TableScreen, t: &Trainers, cx: &mut Context<TableScreen>) -> Div
         .child(modes);
     match s.mode {
         Mode::Spot | Mode::Postflop => {
-            let rows = spot_rows(s, t, &bx, cx);
+            let rows = layer(menu_layer(s, Menu::Spot), || spot_rows(s, t, &bx, cx));
             left = left.child(dropdown(
                 s,
                 &bx,
@@ -1242,7 +1284,9 @@ fn controls(s: &TableScreen, t: &Trainers, cx: &mut Context<TableScreen>) -> Div
         Mode::Hand | Mode::Guided => {}
     }
     if !matches!(s.mode, Mode::Drill | Mode::Guided) {
-        let rows = opponent_rows(s, t, &bx, cx);
+        let rows = layer(menu_layer(s, Menu::Opponent), || {
+            opponent_rows(s, t, &bx, cx)
+        });
         left = left.child(dropdown(
             s,
             &bx,
@@ -1260,7 +1304,7 @@ fn controls(s: &TableScreen, t: &Trainers, cx: &mut Context<TableScreen>) -> Div
             true,
             &bx,
         )
-        .on_click(cx.listener(|this, _, _, cx| {
+        .press(cx.listener(|this, _, _, cx| {
             this.baralho.menu = None;
             this.start_edit(cx);
         }))
@@ -1277,7 +1321,7 @@ fn controls(s: &TableScreen, t: &Trainers, cx: &mut Context<TableScreen>) -> Div
 /// The session under the buttons: how many decisions, the last grades and
 /// the EV lost.
 fn session_strip(s: &TableScreen, bx: &Bx) -> Div {
-    let (ui, p) = (&s.ui, s.palette);
+    let ui = &s.ui;
     let session = &s.baralho.session;
     let lost = session.iter().fold(0., |sum, (_, loss)| sum + loss);
     let from = session.len().saturating_sub(DOTS);
@@ -1298,7 +1342,7 @@ fn session_strip(s: &TableScreen, bx: &Bx) -> Div {
                 div().flex().gap(u(5.)).children(
                     session[from..]
                         .iter()
-                        .map(|(grade, _)| kit::dot(bx, p.grade(*grade))),
+                        .map(|(grade, _)| kit::grade_dot(bx, *grade)),
                 ),
             )
         })
@@ -1510,6 +1554,7 @@ pub fn view(
                             .flex_1()
                             .min_h_0()
                             .overflow_y_scroll()
+                            .track_scroll(&crate::focus::pane("baralho_explanation"))
                             .children(body),
                     )
                     .children(replay_controls(s, cx)),
@@ -1537,7 +1582,7 @@ pub fn view(
                 .w(u(CANVAS_W))
                 .h(u(super::CANVAS_H))
                 .occlude()
-                .on_click(cx.listener(|this, _, _, cx| {
+                .backdrop(cx.listener(|this, _, _, cx| {
                     this.baralho.menu = None;
                     cx.notify();
                 })),

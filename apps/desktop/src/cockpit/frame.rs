@@ -7,6 +7,7 @@ use taful_app::dashboard::Day;
 use super::kit::{self, EDGE, MONO, SANS, STRONG, TEXT, icon, label};
 use super::pal::Pal;
 use crate::Ui;
+use crate::focus::Press;
 use crate::screen::Screen;
 use crate::shell::{CONTENT_MAX_WIDTH, Shell, WORKBENCH_MAX_WIDTH};
 use taful_app::lessons::ViewBy;
@@ -61,7 +62,7 @@ pub fn frame(shell: &mut Shell, window: &mut Window, cx: &mut Context<Shell>) ->
             .text_color(pal.amber)
             .cursor_pointer()
             .hover(|s| s.border_color(pal.amber))
-            .on_click(cx.listener(|this, _, window, cx| this.select(Screen::SkillTree, window, cx)))
+            .press(cx.listener(|this, _, window, cx| this.select(Screen::SkillTree, window, cx)))
             .child(shell.ui.i18n.tr("lesson-back-arrow"))
             .into_any_element()
     });
@@ -117,7 +118,7 @@ fn rail(shell: &Shell, pal: &Pal, cx: &mut Context<Shell>) -> Div {
             .cursor_pointer()
             .when(on, |d| d.bg(pal.panel2))
             .hover(move |s| s.bg(hover_bg).text_color(hover_fg))
-            .on_click(cx.listener(move |this, _, window, cx| this.select(screen, window, cx)))
+            .press(cx.listener(move |this, _, window, cx| this.select(screen, window, cx)))
             .when(on, |d| {
                 // The marker sits on the rail's edge, outside the item.
                 d.child(
@@ -245,7 +246,7 @@ fn tour_button(shell: &Shell, pal: &Pal, cx: &mut Context<Shell>) -> Stateful<Di
         .text_color(muted)
         .cursor_pointer()
         .hover(move |s| s.text_color(text).border_color(amber))
-        .on_click(cx.listener(|this, _, _, cx| {
+        .press(cx.listener(|this, _, _, cx| {
             this.tour_start();
             cx.notify();
         }))

@@ -13,6 +13,7 @@ use super::kit::{self, MONO};
 use super::pal::{Pal, TablePal};
 use super::table::Scene;
 use super::{eval, felt, line};
+use crate::focus::Press;
 use crate::shell::Shell;
 use crate::theme::alpha;
 
@@ -229,7 +230,7 @@ pub fn hand_open(shell: &mut Shell, cx: &mut Context<Shell>) -> AnyElement {
                                                 i.to_string(),
                                             ))
                                             .cursor_pointer()
-                                            .on_click(cx.listener(move |this, _, _, cx| {
+                                            .press(cx.listener(move |this, _, _, cx| {
                                                 this.hand_step(at, cx)
                                             }))
                                             .child(line::chip(

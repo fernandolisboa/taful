@@ -8,6 +8,7 @@
 //! the colors and size in [`TextInput::look`] before each frame and reads
 //! [`TextInput::text`]; it is notified on every change.
 
+use crate::focus::Press;
 use std::ops::Range;
 
 use gpui::{
@@ -107,7 +108,7 @@ pub struct TextInput {
 impl TextInput {
     pub fn new(cx: &mut Context<Self>) -> Self {
         Self {
-            focus: cx.focus_handle(),
+            focus: cx.focus_handle().tab_stop(true),
             content: String::new(),
             placeholder: SharedString::default(),
             look: None,
@@ -714,6 +715,8 @@ impl Render for TextInput {
             .line_height(px(look.line_height))
             .text_color(look.text)
             .child(TextElement { input: cx.entity() });
+        // It draws its own focus border; the mark scrolls it into view.
+        let text = crate::focus::marked(text, &self.focus, false);
         let clear = look.clear.filter(|_| !self.content.is_empty());
         div()
             .size_full()
@@ -748,7 +751,7 @@ impl Render for TextInput {
                     .text_color(color)
                     .hover(move |s| s.text_color(hot))
                     .child(label)
-                    .on_click(cx.listener(|this, _, window, cx| {
+                    .press(cx.listener(|this, _, window, cx| {
                         this.clear(cx);
                         window.focus(&this.focus);
                     }))

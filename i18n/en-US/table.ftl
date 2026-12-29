@@ -72,6 +72,7 @@ table-busy-acting = The other players are acting…
 layout-edit-start = Edit layout
 layout-edit-title = Editing the layout
 layout-edit-hint = Drag a panel by its header; it snaps to the grid when you let go (hold Alt to place it freely). Drag the corner to resize.
+layout-edit-keys = Arrows move the panel; Shift with an arrow resizes it. Tab goes to the next one.
 layout-edit-save = Save as a copy
 layout-edit-cancel = Cancel
 layout-edit-refused-overlap = It can't go there: it would cover the { $panel } panel.

@@ -72,6 +72,7 @@ table-busy-acting = Os outros jogadores estão agindo…
 layout-edit-start = Editar layout
 layout-edit-title = Editando o layout
 layout-edit-hint = Arraste um painel pelo cabeçalho; ele se encaixa na grade ao soltar (segure Alt para posicionar livremente). Arraste o canto para redimensionar.
+layout-edit-keys = As setas movem o painel; Shift com uma seta muda o tamanho. Tab vai para o próximo.
 layout-edit-save = Salvar como cópia
 layout-edit-cancel = Cancelar
 layout-edit-refused-overlap = Não cabe aí: cobriria o painel { $panel }.

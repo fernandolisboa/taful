@@ -16,6 +16,7 @@ use super::ranges::{
 };
 use crate::Ui;
 use crate::felt::{action_keys, action_label, action_short, grade_key};
+use crate::focus::Press;
 use crate::screen::Screen;
 use crate::shell::Shell;
 use crate::theme::Palette;
@@ -355,7 +356,7 @@ impl Shell {
             .gap(px(10.))
             .children(actions.iter().enumerate().map(|(i, &a)| {
                 let label = format!("{} · {}", action_label(ui, &dealt.state, a), keys[i]);
-                button(("ranges_act", i), label, false, ui, p).on_click(cx.listener(
+                button(("ranges_act", i), label, false, ui, p).press(cx.listener(
                     move |this, _, window, cx| {
                         this.hands_answer(Some(a));
                         window.focus(&this.focus);
@@ -437,7 +438,7 @@ impl Shell {
             .gap(px(14.))
             .child(crate::tour::anchor("ranges_side"));
         let other = self.ranges_has_other().then(|| {
-            button("ranges_other", i18n.tr("ranges-other"), false, ui, p).on_click(cx.listener(
+            button("ranges_other", i18n.tr("ranges-other"), false, ui, p).press(cx.listener(
                 |this, _, window, cx| {
                     this.ranges_next();
                     window.focus(&this.focus);
@@ -446,7 +447,7 @@ impl Shell {
             ))
         });
         let restart = |primary: bool, label: &str| {
-            button("ranges_restart", i18n.tr(label), primary, ui, p).on_click(cx.listener(
+            button("ranges_restart", i18n.tr(label), primary, ui, p).press(cx.listener(
                 |this, _, window, cx| {
                     this.hands_restart();
                     window.focus(&this.focus);
@@ -464,13 +465,13 @@ impl Shell {
                             i18n.tr_args("ranges-timer-secs", &[("secs", s.into())])
                         }
                     };
-                    segment(("ranges_timer", i), label, choice == timer, ui, p).on_click(
-                        cx.listener(move |this, _, window, cx| {
+                    segment(("ranges_timer", i), label, choice == timer, ui, p).press(cx.listener(
+                        move |this, _, window, cx| {
                             this.set_hand_timer(choice);
                             window.focus(&this.focus);
                             cx.notify();
-                        }),
-                    )
+                        },
+                    ))
                 },
             ));
             let right = h.results.iter().filter(|r| !r.is_miss()).count();

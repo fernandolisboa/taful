@@ -17,6 +17,7 @@ use taful_app::i18n::Locale;
 use taful_app::layout::Layout;
 
 use crate::Ui;
+use crate::focus::Press;
 use crate::screens::theme_editor::{Leave, ThemeEditor};
 use crate::shell::Shell;
 use crate::widgets::{button, card, chip, muted, title};
@@ -351,7 +352,7 @@ impl Shell {
         let mut buttons = div().flex().flex_wrap().gap(px(t.spacing.sm)).child(
             button("opt_run", run_label, available, &ui, &p)
                 .when(!available || running, |b| b.opacity(0.4).cursor_default())
-                .on_click(cx.listener(move |this, _, _, cx| {
+                .press(cx.listener(move |this, _, _, cx| {
                     if available {
                         this.optimize(cx);
                     }
@@ -367,7 +368,7 @@ impl Shell {
                     &p,
                 )
                 .when(running, |b| b.opacity(0.4).cursor_default())
-                .on_click(cx.listener(|this, _, _, cx| {
+                .press(cx.listener(|this, _, _, cx| {
                     if this.settings.optimizing {
                         return;
                     }
@@ -409,7 +410,7 @@ impl Shell {
                     c.name.clone()
                 };
                 let key = c.key.clone();
-                chip(("theme", i), label, c.key == active_theme, &ui, &p).on_click(cx.listener(
+                chip(("theme", i), label, c.key == active_theme, &ui, &p).press(cx.listener(
                     move |this, _, window, cx| {
                         this.pick_theme(&key, window, cx);
                         cx.notify();
@@ -428,7 +429,7 @@ impl Shell {
                     &ui,
                     &p,
                 )
-                .on_click(cx.listener(|this, _, _, cx| {
+                .press(cx.listener(|this, _, _, cx| {
                     this.theme_duplicate(cx);
                     cx.notify();
                 })),
@@ -443,7 +444,7 @@ impl Shell {
                         &ui,
                         &p,
                     )
-                    .on_click(cx.listener(move |this, _, _, cx| {
+                    .press(cx.listener(move |this, _, _, cx| {
                         this.theme_edit_open(key.clone(), cx);
                         cx.notify();
                     })),
@@ -464,7 +465,7 @@ impl Shell {
                     c.name.clone()
                 };
                 let key = c.key.clone();
-                chip(("layout", i), label, c.key == active, &ui, &p).on_click(cx.listener(
+                chip(("layout", i), label, c.key == active, &ui, &p).press(cx.listener(
                     move |this, _, _, cx| {
                         let r = this.app.set_layout(set, &key).map(|_| ());
                         this.apply_layout(r, cx);
@@ -490,7 +491,7 @@ impl Shell {
                     &ui,
                     &p,
                 )
-                .on_click(cx.listener(move |this, _, _, cx| {
+                .press(cx.listener(move |this, _, _, cx| {
                     let r = this.app.save_layout_copy(set, &copy_name).map(|_| ());
                     this.apply_layout(r, cx);
                     cx.notify();
@@ -504,7 +505,7 @@ impl Shell {
                     &ui,
                     &p,
                 )
-                .on_click(cx.listener(move |this, _, _, cx| {
+                .press(cx.listener(move |this, _, _, cx| {
                     let r = this.app.reset_layout(set);
                     this.apply_layout(r, cx);
                     cx.notify();
@@ -520,7 +521,7 @@ impl Shell {
                     &ui,
                     &p,
                 )
-                .on_click(cx.listener(move |this, _, _, cx| {
+                .press(cx.listener(move |this, _, _, cx| {
                     let r = this.app.delete_layout(&key);
                     this.apply_layout(r, cx);
                     cx.notify();
@@ -555,7 +556,7 @@ impl Shell {
                     .overflow_hidden()
                     .cursor_pointer()
                     .when(!current, |d| d.hover(|h| h.border_color(p.accent_muted)))
-                    .on_click(cx.listener(move |this, _, window, cx| {
+                    .press(cx.listener(move |this, _, window, cx| {
                         this.pick_style(s, window, cx);
                         cx.notify();
                     }))
@@ -714,7 +715,7 @@ impl Shell {
                     &ui,
                     &p,
                 )
-                .on_click(cx.listener(|this, _, _, cx| this.pick_library_dir(cx))),
+                .press(cx.listener(|this, _, _, cx| this.pick_library_dir(cx))),
             ),
         )
     }
@@ -735,7 +736,7 @@ impl Shell {
                     ),
                 )
                 .child(div().flex().child(
-                    button("log_dir", ui.i18n.tr("settings-log-open"), false, ui, p).on_click(
+                    button("log_dir", ui.i18n.tr("settings-log-open"), false, ui, p).press(
                         cx.listener(move |this, _, _, cx| {
                             this.settings.log_failed = open_folder(&dir, cx).is_err();
                             cx.notify();
@@ -858,7 +859,7 @@ impl Shell {
                             &ui,
                             &p,
                         )
-                        .on_click(cx.listener(|this, _, window, cx| {
+                        .press(cx.listener(|this, _, window, cx| {
                             this.set_locale(Locale::PtBr, window, cx);
                             cx.notify();
                         })),
@@ -871,7 +872,7 @@ impl Shell {
                             &ui,
                             &p,
                         )
-                        .on_click(cx.listener(|this, _, window, cx| {
+                        .press(cx.listener(|this, _, window, cx| {
                             this.set_locale(Locale::EnUs, window, cx);
                             cx.notify();
                         })),
@@ -899,14 +900,12 @@ impl Shell {
                     .flex()
                     .items_center()
                     .gap(px(t.spacing.md))
-                    .child(
-                        button("ret_down", "−", false, &ui, &p).on_click(cx.listener(step(-0.01))),
-                    )
+                    .child(button("ret_down", "−", false, &ui, &p).press(cx.listener(step(-0.01))))
                     .child(div().text_size(px(t.text_size.lg)).child(ui.i18n.tr_args(
                         "settings-retention-value",
                         &[("pct", fmt::number(retention * 100.0, 0, loc).into())],
                     )))
-                    .child(button("ret_up", "+", false, &ui, &p).on_click(cx.listener(step(0.01)))),
+                    .child(button("ret_up", "+", false, &ui, &p).press(cx.listener(step(0.01)))),
             );
 
         let mut backups = card(&ui, &p)
@@ -943,7 +942,7 @@ impl Shell {
                             &ui,
                             &p,
                         )
-                        .on_click(cx.listener(|this, _, _, cx| {
+                        .press(cx.listener(|this, _, _, cx| {
                             let r = this.app.backup_now();
                             this.report(r, "settings-failed-backup", |p| {
                                 p.as_ref().map(|p| p.display().to_string())
@@ -959,15 +958,15 @@ impl Shell {
                             &ui,
                             &p,
                         )
-                        .on_click(cx.listener(|this, _, _, cx| this.pick_backup_dir(cx))),
+                        .press(cx.listener(|this, _, _, cx| this.pick_backup_dir(cx))),
                     )
                     .child(
                         button("export", ui.i18n.tr("settings-export"), false, &ui, &p)
-                            .on_click(cx.listener(|this, _, _, cx| this.export(cx))),
+                            .press(cx.listener(|this, _, _, cx| this.export(cx))),
                     )
                     .child(
                         button("import", ui.i18n.tr("settings-import"), false, &ui, &p)
-                            .on_click(cx.listener(|this, _, _, cx| this.pick_import(cx))),
+                            .press(cx.listener(|this, _, _, cx| this.pick_import(cx))),
                     ),
             );
         if let Some(file) = &self.settings.pending_import {
@@ -993,7 +992,7 @@ impl Shell {
                                     &ui,
                                     &p,
                                 )
-                                .on_click(cx.listener(
+                                .press(cx.listener(
                                     |this, _, window, cx| {
                                         if let Some(f) = this.settings.pending_import.take() {
                                             // A running fit read the old log.
@@ -1023,7 +1022,7 @@ impl Shell {
                             )
                             .child(
                                 button("import_no", ui.i18n.tr("settings-cancel"), false, &ui, &p)
-                                    .on_click(cx.listener(|this, _, _, cx| {
+                                    .press(cx.listener(|this, _, _, cx| {
                                         this.settings.pending_import = None;
                                         cx.notify();
                                     })),
@@ -1073,7 +1072,7 @@ impl Shell {
                                         &ui,
                                         &p,
                                     )
-                                    .on_click(cx.listener(
+                                    .press(cx.listener(
                                         move |this, _, _, cx| {
                                             this.set_motion(m);
                                             cx.notify();
@@ -1112,7 +1111,7 @@ impl Shell {
                                         &ui,
                                         &p,
                                     )
-                                    .on_click(cx.listener(
+                                    .press(cx.listener(
                                         move |this, _, _, cx| {
                                             this.set_motion_speed(s);
                                             cx.notify();
@@ -1126,12 +1125,12 @@ impl Shell {
         let tours = card(&ui, &p)
             .child(title(ui.i18n.tr("tour-reset-title"), &ui))
             .child(
-                button("tour_reset", ui.i18n.tr("tour-reset"), false, &ui, &p).on_click(
-                    cx.listener(|this, _, _, cx| {
+                button("tour_reset", ui.i18n.tr("tour-reset"), false, &ui, &p).press(cx.listener(
+                    |this, _, _, cx| {
                         this.tour_reset();
                         cx.notify();
-                    }),
-                ),
+                    },
+                )),
             )
             .when(self.tour_reset_done, |c| {
                 c.child(muted(ui.i18n.tr("tour-reset-done"), &ui, &p))
@@ -1151,7 +1150,7 @@ impl Shell {
                         &ui,
                         &p,
                     )
-                    .on_click(cx.listener(move |this, _, _, cx| {
+                    .press(cx.listener(move |this, _, _, cx| {
                         if this.settings.tab != x {
                             this.settings.tab = x;
                             this.settings.optimizer_status = None;

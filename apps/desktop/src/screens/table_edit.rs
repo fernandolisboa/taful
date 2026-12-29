@@ -12,14 +12,15 @@
 
 use gpui::{
     AnyElement, Bounds, Context, CursorStyle, DispatchPhase, Div, Hsla, MouseButton,
-    MouseDownEvent, MouseMoveEvent, MouseUpEvent, Pixels, Point, canvas, div, fill, point,
-    prelude::*, px, size,
+    MouseDownEvent, MouseMoveEvent, MouseUpEvent, Pixels, Point, Stateful, canvas, div, fill,
+    point, prelude::*, px, size,
 };
 use taful_app::layout::{Layout, PanelId, Rect};
 use taful_app::layout_edit::{Landing, LayoutEditor, Refusal};
 
 use super::{TableEvent, TableScreen};
 use crate::Ui;
+use crate::focus::Press;
 
 /// Least height of the edit bar above the grid, in pixels: its hint wraps in
 /// a narrow window.
@@ -154,6 +155,9 @@ pub(crate) struct Drag {
 impl TableScreen {
     /// Enters edit mode on the layout on screen.
     pub(crate) fn start_edit(&mut self, cx: &mut Context<Self>) {
+        self.edit_focus = (self.layout.set.panels().iter())
+            .map(|id| (*id, cx.focus_handle().tab_stop(true)))
+            .collect();
         self.editing = Some(Editing {
             editor: LayoutEditor::new(self.layout.clone()),
             drag: None,
@@ -377,6 +381,10 @@ impl TableScreen {
 
     /// The bar above the grid: hint or refusal, save and cancel.
     pub(crate) fn edit_bar(&self, width: f32, cx: &mut Context<Self>) -> Div {
+        crate::focus::layer(crate::focus::PAGE, || self.edit_bar_body(width, cx))
+    }
+
+    fn edit_bar_body(&self, width: f32, cx: &mut Context<Self>) -> Div {
         let (p, ui) = (self.palette, self.ui.clone());
         let th = &ui.theme;
         if self.editing.is_none() {
@@ -384,6 +392,7 @@ impl TableScreen {
         }
         let (text, warn) = match self.edit_warning() {
             Some(text) => (text, true),
+            None if self.edit_keys_shown() => (ui.i18n.tr("layout-edit-keys"), false),
             None => (ui.i18n.tr("layout-edit-hint"), false),
         };
         let dragging = self.dragged_panel().is_some();
@@ -527,6 +536,57 @@ impl TableScreen {
         )
     }
 
+    /// `header`, the drag header of `id`, as a tab stop.
+    pub(crate) fn edit_stop(&self, id: PanelId, header: Stateful<Div>) -> Stateful<Div> {
+        match self.edit_focus.iter().find(|(p, _)| *p == id) {
+            Some((_, h)) => header.stop(h),
+            None => header,
+        }
+    }
+
+    /// A key on the focused panel: the arrows move it by a cell, or resize
+    /// it with Shift. What the rules refuse shows in the edit bar.
+    pub(crate) fn edit_key(
+        &mut self,
+        id: PanelId,
+        key: &str,
+        resize: bool,
+        cx: &mut Context<Self>,
+    ) {
+        let (dx, dy) = match key {
+            "left" => (-1., 0.),
+            "right" => (1., 0.),
+            "up" => (0., -1.),
+            "down" => (0., 1.),
+            _ => return,
+        };
+        let Some(e) = self.editing.as_mut().filter(|e| e.drag.is_none()) else {
+            return;
+        };
+        let Some(p) = e.editor.draft().panel(id) else {
+            return;
+        };
+        e.error = None;
+        let landing = if resize {
+            let least = |v: f32| v.max(MIN_CELLS);
+            let (w, h) = (f32::from(p.w), f32::from(p.h));
+            e.editor
+                .landing_for_resize(id, least(w + dx), least(h + dy))
+        } else {
+            e.editor.landing_for_move(id, p.x + dx, p.y + dy, true)
+        };
+        e.refused = e.editor.apply(&landing).err();
+        cx.notify();
+    }
+
+    /// Whether a panel has the keyboard: the edit bar then says what the
+    /// arrows do.
+    pub(crate) fn edit_keys_shown(&self) -> bool {
+        self.edit_focus
+            .iter()
+            .any(|(_, h)| crate::focus::is_focused(h))
+    }
+
     /// The panel being dragged, drawn above the others.
     pub(crate) fn dragged_panel(&self) -> Option<PanelId> {
         self.editing.as_ref()?.drag.map(|d| d.id)
@@ -562,8 +622,7 @@ impl TableScreen {
                     .block_mouse_except_scroll(),
             )
             .child(
-                div()
-                    .id(("layout_edit_header", i))
+                self.edit_stop(id, div().id(("layout_edit_header", i)))
                     .absolute()
                     .top_0()
                     .left_0()

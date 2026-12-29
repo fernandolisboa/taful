@@ -17,6 +17,7 @@ use gpui::{AnyElement, Context, FontWeight, Window, div, prelude::*, px};
 use semver::Version;
 use taful_app::update::{self, Channel, Notify, Prefs, Release};
 
+use crate::focus::Press;
 use crate::screen::Screen;
 use crate::shell::Shell;
 use crate::widgets::{button, card, muted, segment, segmented, title, toggle};
@@ -528,7 +529,7 @@ impl Shell {
         match &self.updater.status {
             Status::Available(_) => out.push(
                 button((prefix, 0usize), i18n.tr("update-download"), true, &ui, &p)
-                    .on_click(cx.listener(|this, _, _, cx| this.download_update(cx)))
+                    .press(cx.listener(|this, _, _, cx| this.download_update(cx)))
                     .into_any_element(),
             ),
             Status::Ready { .. } => out.push(
@@ -539,7 +540,7 @@ impl Shell {
                     &ui,
                     &p,
                 )
-                .on_click(cx.listener(|this, _, _, cx| this.install_update(cx)))
+                .press(cx.listener(|this, _, _, cx| this.install_update(cx)))
                 .into_any_element(),
             ),
             _ => {}
@@ -548,13 +549,13 @@ impl Shell {
             let page = r.page.clone();
             out.push(
                 button((prefix, 2usize), i18n.tr("update-notes"), false, &ui, &p)
-                    .on_click(move |_, _, cx| cx.open_url(&page))
+                    .press(move |_, _, cx| cx.open_url(&page))
                     .into_any_element(),
             );
             if !matches!(self.updater.status, Status::Downloading { .. }) {
                 out.push(
                     button((prefix, 3usize), i18n.tr("update-skip"), false, &ui, &p)
-                        .on_click(cx.listener(|this, _, _, cx| {
+                        .press(cx.listener(|this, _, _, cx| {
                             this.skip_update();
                             cx.notify();
                         }))
@@ -605,7 +606,7 @@ impl Shell {
                         .text_color(p.text_muted)
                         .cursor_pointer()
                         .hover(|s| s.text_color(p.text))
-                        .on_click(cx.listener(|this, _, _, cx| {
+                        .press(cx.listener(|this, _, _, cx| {
                             this.updater.dismissed = true;
                             cx.notify();
                         }))
@@ -668,13 +669,13 @@ impl Shell {
                 &p,
             )
             .when(u.status.busy(), |b| b.opacity(0.4).cursor_default())
-            .on_click(cx.listener(|this, _, _, cx| this.check_updates(true, cx)))
+            .press(cx.listener(|this, _, _, cx| this.check_updates(true, cx)))
             .into_any_element(),
         ];
         actions.extend(self.update_actions("update_tab", cx));
         actions.push(
             button("update_all", i18n.tr("update-all-versions"), false, &ui, &p)
-                .on_click(|_, _, cx| cx.open_url(&update::releases_page()))
+                .press(|_, _, cx| cx.open_url(&update::releases_page()))
                 .into_any_element(),
         );
         let mut status = card(&ui, &p)
@@ -708,7 +709,7 @@ impl Shell {
                 &ui,
                 &p,
             )
-            .on_click(cx.listener(move |this, _, _, cx| {
+            .press(cx.listener(move |this, _, _, cx| {
                 let mut next = prefs.clone();
                 set(&mut next, !on);
                 this.set_update_prefs(next, cx);
@@ -756,7 +757,7 @@ impl Shell {
                         &ui,
                         &p,
                     )
-                    .on_click(cx.listener(move |this, _, _, cx| {
+                    .press(cx.listener(move |this, _, _, cx| {
                         let mut next = prefs.clone();
                         next.channel = Some(c);
                         this.set_update_prefs(next, cx);
@@ -782,7 +783,7 @@ impl Shell {
                         &ui,
                         &p,
                     )
-                    .on_click(cx.listener(move |this, _, _, cx| {
+                    .press(cx.listener(move |this, _, _, cx| {
                         let mut next = prefs.clone();
                         next.notify = n;
                         this.set_update_prefs(next, cx);

@@ -16,6 +16,7 @@ use taful_app::glossary::{Entry, TaughtIn};
 use taful_app::i18n::Locale;
 use taful_app::model::LessonState;
 
+use crate::focus::Press;
 use crate::screen::Screen;
 use crate::shell::Shell;
 use crate::text_input::{InputLook, TextInput};
@@ -315,7 +316,7 @@ fn chip(c: &ChipLook, l: &TaughtIn, id: (usize, usize), cx: &mut Context<Shell>)
                 .text_color(color)
         }))
         .child(SharedString::from(l.title.clone()))
-        .on_click(cx.listener(move |this, _, window, cx| {
+        .press(cx.listener(move |this, _, window, cx| {
             this.open_lesson(&lesson);
             this.select(Screen::Lesson, window, cx);
         }))

@@ -14,6 +14,7 @@ use taful_app::story::Story;
 use taful_app::template::street_id;
 
 use crate::felt::{self, Explain};
+use crate::focus::Press;
 use crate::screens::table::{spot_prompt, story_columns};
 use crate::shell::Shell;
 use crate::widgets::{button, card, glossed, muted, subhead, title};
@@ -176,7 +177,7 @@ impl Shell {
                     &ui,
                     &p,
                 )
-                .on_click(cx.listener(move |this, _, window, cx| {
+                .press(cx.listener(move |this, _, window, cx| {
                     this.lesson_spot_answer(&draft, a);
                     window.focus(&this.focus);
                     cx.notify();
@@ -221,7 +222,7 @@ impl Shell {
             ));
             let key = key.clone();
             row = row.child(
-                button("spot_redo", i18n.tr("lesson-spot-redo"), false, &ui, &p).on_click(
+                button("spot_redo", i18n.tr("lesson-spot-redo"), false, &ui, &p).press(
                     cx.listener(move |this, _, window, cx| {
                         if let Some(run) = this.lesson.spots.runs.get_mut(&key) {
                             run.answer = None;

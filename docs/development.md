@@ -249,12 +249,28 @@ note: Shown after the answer. Everything from here to the end of the block.
 
 On a first run (no `lessons.start_level` stored, no row in `lesson_progress`, no level test passed) the app asks "Qual é o seu nível no poker?" before the screen's tour: `App::level_question_due`, drawn by `apps/desktop/src/level_question.rs` over every style. A data dir with lesson progress from before is never asked; that call stores the level its progress opens instead. Picking a level stores it with `App::set_start_level`; "Pular" (or Escape) stores the first level (`App::skip_level_question`); 1–6 pick from the keyboard. The same card opens from the lessons screen's gear and Settings › Estudo ("Mudar"), with "Cancelar" and the current level tagged. The layout is shared; each style dresses it through its `level_look` hook (panel, type, row colors, level marks). `TAFUL_LEVEL_QUESTION=0` never asks (CI screenshots), `=1` always does (screenshots of the card).
 
+## Keyboard and focus (D38)
+
+`apps/desktop/src/focus.rs` documents the rules; in short:
+
+- A control's click goes through `Press::press`, never GPUI's `on_click` (a test checks): that makes it a tab stop that Enter and Space press. A backdrop that only closes something uses `Press::backdrop`. An element with keys of its own (the range grid, a panel of the layout editor, a text field) owns a focus handle and uses `Press::stop`.
+- The mouse never moves the focus to a control, so a screen's keys keep working after a click and the ring only shows for someone who uses Tab.
+- The ring is painted once, over everything. Its colors are the style's `focus_ring` hook: a line and a halo, one of which shows on any surface, never red.
+- A menu's or a dialog's controls are built inside `focus::layer(MENU | DIALOG, …)`: Tab stays in them while they are open. Up and Down move inside a menu.
+- A pane that scrolls needs `.track_scroll(&focus::pane("id"))` (or the shell's own scroll handle), so a focused control in it is scrolled into view.
+- Keys on the table are the same in every style (`screens/table_keys.rs`): `F` fold, `C` check or call, `R` the bet or raise (`1`, `2`, `3`… with several sizes), `A` all-in, `Space` or `Enter` the main button (next deal, skip the replay, go on), `←` `→` a step in the hand, `Backspace` replay again. Reviews of spots take the same letters and `Space` for the next one. A button shows its key (`TableScreen::keyed`); one too small for it has it in a tooltip (`widgets::key_tip`).
+- In the paint grid the arrows move the cell cursor and `Space` paints. While the layout is edited the arrows move the focused panel by a cell, and with `Shift` resize it.
+
+### Contrast
+
+Text that says something has at least 4.5:1 (3:1 from 18.66 px bold or 24 px). `Theme::text_pairs` checks the standard tokens and `StyleTokens::text_pairs` (`crates/taful-app/src/style.rs`) each style's own colors: list a new text color there with the surfaces it is drawn on. Do not fade text with `opacity` or `alpha`, nor put an accent wash behind small colored text (a selected row uses `surface_raised`): no test sees it. Disabled controls are exempt.
+
 ## Visual styles (D19)
 
 The desktop app draws itself through the active visual style (`ui.style`): Salão (the default, D21), Cockpit, Baralho or Classic.
 
 - One module per style: `apps/desktop/src/<id>/mod.rs`. `classic` is the reference set of hooks, listed at the top of `apps/desktop/src/style.rs`. Another style starts as `pub use crate::classic::*;` and replaces a hook by defining an item with the same name. Shared code calls `by_style!(ui.style, hook(args))` and never names a style.
-- Hooks: constants (`READY`, `ASSETS`, `FONTS`, `FONT_FAMILY`, `WINDOW`, `FELT_SCALE`, `FELT_WIDTH`, `PANEL_WIDTH`), state (`ShellState`, `TableState`), views (`frame`, `key`, `home`, `lessons`, `table`, `story`, `level_look`), the felt (`felt_table`, `felt_card`, `explanation`, `felt_panel`) and the widgets the top of `widgets.rs` dispatches (`button`, `chip`, `card`, `title`, `muted`, `answer_box`, `progress`, `eyebrow`, `figure`, `segmented`, `segment`, `empty_state`, `subhead`, `toggle`). The lesson text renderer (`document`) is shared by every style.
+- Hooks: constants (`READY`, `ASSETS`, `FONTS`, `FONT_FAMILY`, `WINDOW`, `FELT_SCALE`, `FELT_WIDTH`, `PANEL_WIDTH`), state (`ShellState`, `TableState`), views (`frame`, `key`, `close_menu`, `story_step`, `focus_ring`, `key_cap`, `home`, `lessons`, `table`, `story`, `level_look`), the felt (`felt_table`, `felt_card`, `explanation`, `felt_panel`) and the widgets the top of `widgets.rs` dispatches (`button`, `chip`, `card`, `title`, `muted`, `answer_box`, `progress`, `eyebrow`, `figure`, `segmented`, `segment`, `empty_state`, `subhead`, `toggle`). The lesson text renderer (`document`) is shared by every style.
 - Colors: `content/styles/<id>.json` holds `{"theme": <theme tokens>, "extra": {"name": "#rrggbb[aa]"}}`. In that style `ui.theme` is the file's theme and `ui.extra.get("name")` gives an extra color. `theme::alpha(color, a)` makes a translucent variant. No color literal outside `src/theme.rs`, as before. CI builds the desktop app in release mode, where a misspelled extra name draws nothing instead of panicking: give the style a test that checks every name it uses with `ui.extra.contains(name)`.
 - Files: fonts and art live in `apps/desktop/assets/<id>/` and are listed in the style's `ASSETS` (served to `img()` and `svg()`, paths start with `<id>/`) and `FONTS` (added to the text system at startup).
 - Strings only one style shows go in `i18n/<locale>/<id>.ftl`.
@@ -289,7 +305,7 @@ The window is at least `MIN_WINDOW` (940 × 600, `main.rs`), and every style has
 - Its numbers come from two `taful-app` services: `dashboard` (home: decisions by day, leaks, preflop deviation, review forecast) and `insight` (table: hero's range at a decision, the reference mix per hand class, equity against the last aggressor's range, pot odds). `insight.rs` documents each definition.
 - The table shows nothing of the strategy before the answer: the range matrix is only in or out of range, and the frequencies, EVs and equity appear once the decision is graded.
 - After an answer the felt shows hero's action played; `‹` on the hand line steps back to the table the decision was made on, then through the replay.
-- Keys on the table: `F` fold, `C` check or call, `R` the bet or raise (`1`, `2`, `3`… when there are several sizes), `A` all-in, `Space` next deal or skip the replay, `Backspace` replay again.
+- Keys on the table: see § Keyboard and focus. Cockpit's own `key` hook only takes the dashboard's and the lessons' shortcuts; `story_step` makes ← → follow `‹` and `›` (one step more than the replay after an answer).
 - The bundled fonts have no suit symbols: draw a suit with `kit::suit_icon`.
 - "Editar layout" arranges Cockpit's own four panels (D32): table, hand line, evaluation and range, on the layout's grid stretched over the pane (`arrange.rs`: cells are not square, panels keep the design's gaps, and each panel has a smallest size in pixels). A layout that places them like `content/layouts/cockpit.json` is drawn by the design's constants instead (evaluation and range in one box), so check the default screen pixel for pixel against `main` after touching `table.rs` or `eval.rs`. The evaluation and the range take a scale (`eval::evaluation_scale`, `eval::range_scale`); every size in `eval.rs` is multiplied by it.
 - Screenshots of an arrangement: `TAFUL_LAYOUT_EDIT=1` opens the edit mode; a saved copy in the data folder (`layout.cockpit` setting) shows the arranged screen.

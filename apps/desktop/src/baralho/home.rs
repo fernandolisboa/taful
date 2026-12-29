@@ -16,6 +16,7 @@ use super::chrome::MARGIN;
 use super::kit::{self, Fill, Pip, Raised};
 use super::paint::{self, Tex};
 use super::{Bx, CANVAS_W, bx, typo, u};
+use crate::focus::Press;
 use crate::screen::Screen;
 use crate::shell::Shell;
 use crate::theme::{Palette, alpha};
@@ -103,7 +104,7 @@ fn big(card: Big, slot: usize, bx: &Bx, p: &Palette) -> Div {
             typo::caps(12., 800, 120)
                 .on(div())
                 .mt(u(16.))
-                .text_color(tone)
+                .text_color(card.pip.ink(bx, p))
                 .child(card.eyebrow.to_uppercase()),
         )
         .child(
@@ -421,7 +422,7 @@ pub fn view(shell: &mut Shell, cx: &mut Context<Shell>) -> AnyElement {
                 false,
                 &bx,
             )
-            .on_click(cx.listener(move |this, _, window, cx| {
+            .press(cx.listener(move |this, _, window, cx| {
                 this.open_lesson(&id);
                 this.select(Screen::Lesson, window, cx);
             })),
@@ -439,7 +440,7 @@ pub fn view(shell: &mut Shell, cx: &mut Context<Shell>) -> AnyElement {
             visual: None,
             corner: None,
             button: kit::btn("home_lesson", words.button.clone(), Fill::Amber, false, &bx)
-                .on_click(crate::next_step::on_click(step.clone(), cx)),
+                .press(crate::next_step::on_click(step.clone(), cx)),
         },
         // Reviews lead; the lesson stays at hand.
         NextStep::Review { lesson, .. } => match lesson {
@@ -459,7 +460,7 @@ pub fn view(shell: &mut Shell, cx: &mut Context<Shell>) -> AnyElement {
                     false,
                     &bx,
                 )
-                .on_click(
+                .press(
                     cx.listener(|this, _, window, cx| this.select(Screen::SkillTree, window, cx)),
                 ),
             },
@@ -533,7 +534,7 @@ pub fn view(shell: &mut Shell, cx: &mut Context<Shell>) -> AnyElement {
             false,
             &bx,
         )
-        .on_click(cx.listener(|this, _, window, cx| this.select(Screen::Review, window, cx))),
+        .press(cx.listener(|this, _, window, cx| this.select(Screen::Review, window, cx))),
     };
 
     // ---- clubs: the biggest leak ---------------------------------------------
@@ -568,7 +569,7 @@ pub fn view(shell: &mut Shell, cx: &mut Context<Shell>) -> AnyElement {
                                         .hover(|s| s.bg(bx.cream2))
                                 }
                             })
-                            .on_click(cx.listener(move |this, _, _, cx| {
+                            .press(cx.listener(move |this, _, _, cx| {
                                 this.baralho.leak = i;
                                 cx.notify();
                             }))
@@ -604,7 +605,7 @@ pub fn view(shell: &mut Shell, cx: &mut Context<Shell>) -> AnyElement {
                 .flex()
                 .flex_wrap()
                 .gap(u(5.))
-                .children(grades[from..].iter().map(|g| kit::dot(&bx, p.grade(*g))));
+                .children(grades[from..].iter().map(|g| kit::grade_dot(&bx, *g)));
             let bucket = b.clone();
             Big {
                 pip: Pip::Club,
@@ -621,7 +622,7 @@ pub fn view(shell: &mut Shell, cx: &mut Context<Shell>) -> AnyElement {
                     false,
                     &bx,
                 )
-                .on_click(cx.listener(move |this, _, window, cx| {
+                .press(cx.listener(move |this, _, window, cx| {
                     let b = bucket.clone();
                     this.table.update(cx, |t, cx| t.start_drill(b, cx));
                     this.select(Screen::Table, window, cx);
@@ -643,7 +644,7 @@ pub fn view(shell: &mut Shell, cx: &mut Context<Shell>) -> AnyElement {
                 false,
                 &bx,
             )
-            .on_click(cx.listener(|this, _, window, cx| this.select(Screen::Table, window, cx))),
+            .press(cx.listener(|this, _, window, cx| this.select(Screen::Table, window, cx))),
         },
     };
 
@@ -681,7 +682,7 @@ pub fn view(shell: &mut Shell, cx: &mut Context<Shell>) -> AnyElement {
             false,
             &bx,
         )
-        .on_click(cx.listener(|this, _, window, cx| this.select(Screen::Calc, window, cx))),
+        .press(cx.listener(|this, _, window, cx| this.select(Screen::Calc, window, cx))),
     };
 
     // Due reviews deal the heart first (D27).
@@ -714,7 +715,7 @@ pub fn view(shell: &mut Shell, cx: &mut Context<Shell>) -> AnyElement {
                 .text_color(bx.amber)
                 .cursor_pointer()
                 .hover(|s| s.opacity(0.85))
-                .on_click(
+                .press(
                     cx.listener(|this, _, window, cx| this.select(Screen::SkillTree, window, cx)),
                 )
                 .child(i18n.tr("baralho-home-all-lessons-link")),
@@ -755,7 +756,7 @@ pub fn view(shell: &mut Shell, cx: &mut Context<Shell>) -> AnyElement {
         .h(u(142.))
         .cursor_pointer()
         .hover(|s| s.bg(alpha(bx.well, 0.55)))
-        .on_click(cx.listener(|this, _, window, cx| this.select(Screen::SkillTree, window, cx)))
+        .press(cx.listener(|this, _, window, cx| this.select(Screen::SkillTree, window, cx)))
     });
     let tiles: Vec<_> = tiles.collect();
 

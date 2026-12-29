@@ -31,7 +31,7 @@ use crate::shell::Shell;
 use crate::theme::Palette;
 
 pub use self::review::{hand_ink, hand_list_chrome, hand_scrub_ink, review_look};
-pub use self::table::TableState;
+pub use self::table::{TableState, close_menu};
 pub use self::widgets::{
     answer_box, button, card, chip, empty_state, eyebrow, figure, muted, progress, segment,
     segmented, subhead, title, toggle,
@@ -179,7 +179,8 @@ macro_rules! colors {
 
 colors! {
     felt, felt_hi, felt_lo, deep, well, cream, cream2, cream_hi, cream_hero, ink, ink2, mut_ink,
-    on_felt, on_felt_mut, amber, joker, back, back_hi, back_locked, locked_text, table_hi,
+    on_felt, on_felt_mut, amber, hearts_ink, diamonds_ink, clubs_ink, dot_best, dot_correct,
+    dot_inaccuracy, dot_mistake, dot_blunder, joker, back, back_hi, back_locked, locked_text, table_hi,
     table_mid, table_lo, rail_drop, seat_fold, seat_fold_edge, seat_fold_badge, seat_fold_text,
     seat_fold_mut, pick, paper, shade, logo_wings, logo_knot,
 }
@@ -229,6 +230,12 @@ pub fn home(shell: &mut Shell, cx: &mut Context<Shell>) -> AnyElement {
 /// The lessons tree.
 pub fn lessons(shell: &mut Shell, cx: &mut Context<Shell>) -> AnyElement {
     lessons::view(shell, cx)
+}
+
+/// The focus ring: amber shows on the felt, the ink around it on paper.
+pub fn focus_ring(ui: &Ui, _: &Palette) -> (crate::theme::Ink, crate::theme::Ink) {
+    let bx = bx(ui);
+    (bx.amber, bx.ink)
 }
 
 /// How the level question is dressed.

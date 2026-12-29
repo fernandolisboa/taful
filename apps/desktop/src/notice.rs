@@ -6,6 +6,7 @@ use std::time::{Duration, Instant};
 
 use gpui::{AnyElement, Context, FontWeight, div, prelude::*, px};
 
+use crate::focus::Press;
 use crate::screen::Screen;
 use crate::screens::settings::Tab;
 use crate::shell::Shell;
@@ -104,7 +105,7 @@ impl Shell {
                                 .text_color(p.text_muted)
                                 .cursor_pointer()
                                 .hover(|s| s.text_color(p.text))
-                                .on_click(cx.listener(|this, _, _, cx| {
+                                .press(cx.listener(|this, _, _, cx| {
                                     this.notice = None;
                                     cx.notify();
                                 }))
@@ -112,7 +113,7 @@ impl Shell {
                         ),
                 )
                 .child(div().flex().child(
-                    button("notice_data", ui.i18n.tr("notice-open-data"), false, ui, p).on_click(
+                    button("notice_data", ui.i18n.tr("notice-open-data"), false, ui, p).press(
                         cx.listener(|this, _, window, cx| {
                             this.notice = None;
                             this.settings.tab = Tab::Data;

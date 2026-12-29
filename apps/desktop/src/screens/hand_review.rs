@@ -14,6 +14,7 @@ use taful_app::preflop::{Card, Position};
 use taful_app::template::street_id;
 
 use crate::felt;
+use crate::focus::Press;
 use crate::screens::hand_log::{HandLog, Logged};
 use crate::shell::Shell;
 use crate::style::by_style;
@@ -427,12 +428,12 @@ impl Shell {
             .gap(px(ui.theme.spacing.sm))
             .child(
                 button("hr_log", ui.i18n.tr("live-open"), false, ui, p)
-                    .on_click(cx.listener(|this, _, _, cx| this.log_open(cx))),
+                    .press(cx.listener(|this, _, _, cx| this.log_open(cx))),
             )
             .child(
                 button("hr_import", label, true, ui, p)
                     .when(busy, |b| b.opacity(0.6))
-                    .on_click(cx.listener(|this, _, _, cx| this.import_hands(cx))),
+                    .press(cx.listener(|this, _, _, cx| this.import_hands(cx))),
             )
     }
 
@@ -515,11 +516,9 @@ impl Shell {
             )
             .w(px(self.card_width().min(self.room_w)))
             .child(
-                button("hr_play", i18n.tr("hand-review-play"), true, &ui, &p).on_click(
-                    cx.listener(|this, _, window, cx| {
-                        this.select(crate::screen::Screen::Table, window, cx)
-                    }),
-                ),
+                button("hr_play", i18n.tr("hand-review-play"), true, &ui, &p).press(cx.listener(
+                    |this, _, window, cx| this.select(crate::screen::Screen::Table, window, cx),
+                )),
             );
             return div()
                 .flex()
@@ -535,6 +534,11 @@ impl Shell {
         // A page holds what the window's height leaves the rows.
         let row_h = (em * 3.3).round();
         let narrow = self.room_w < em * 82.;
+        // The smallest windows: the fixed columns close up, and where that
+        // is not enough the result goes (the open hand shows it), so how
+        // far the hand went is read whole.
+        let small = self.room_w < em * 60.;
+        let smallest = self.room_w < em * 54.;
         // A narrow window wraps the filters into one more row.
         let taken = by_style!(ui.style, hand_list_chrome(self))
             + em * if narrow { 18.5 } else { 15.5 }
@@ -581,7 +585,7 @@ impl Shell {
         };
         let pick = |id: (&'static str, usize), label: String, on: bool, to: HandFilter| {
             segment(id, label, on, &ui, &p)
-                .on_click(cx.listener(move |this, _, _, cx| this.hand_filter_set(to, cx)))
+                .press(cx.listener(move |this, _, _, cx| this.hand_filter_set(to, cx)))
         };
         let count = |f: HandFilter| v.all.iter().filter(|h| f.keeps(h)).count();
         let which = segmented(&ui, &p).children([false, true].into_iter().map(|m| {
@@ -687,19 +691,27 @@ impl Shell {
 
         // The table: fixed columns, and two that share what is left.
         let cols: Vec<Col> = [
-            Col::fixed("hand-col-hand", 6.2),
+            Col::fixed("hand-col-hand", if small { 3.9 } else { 6.2 }),
             Col::fixed("hand-col-position", 5.4),
             Col::fixed("hand-col-board", 10.6).wide(),
             Col::flex("hand-col-reach", 1.3),
             Col::flex("hand-col-source", 1.).wide(),
             Col::fixed("hand-col-net", 7.4).right(),
             Col::fixed("hand-col-ev-loss", 7.4).right(),
-            Col::fixed("hand-col-worst", if narrow { 8. } else { 9.4 }).gap(),
+            Col::fixed(
+                "hand-col-worst",
+                match (small, narrow) {
+                    (true, _) => 7.4,
+                    (_, true) => 8.,
+                    _ => 9.4,
+                },
+            )
+            .gap(),
             Col::fixed("hand-col-decisions", 6.6).right().wide(),
             Col::fixed("hand-col-when", 10.4).right().wide(),
         ]
         .into_iter()
-        .filter(|c| !(narrow && c.wide_only))
+        .filter(|c| !(narrow && c.wide_only || smallest && c.key == "hand-col-net"))
         .collect();
         let line = |cells: Vec<Div>| {
             let mut row = div().flex().items_center().gap(px(em * 0.9));
@@ -836,7 +848,7 @@ impl Shell {
                     .border_color(alpha(look.rule, 0.55))
                     .cursor_pointer()
                     .when(current, |d| {
-                        d.bg(alpha(p.accent, 0.13)).child(
+                        d.bg(p.surface_raised).child(
                             div()
                                 .absolute()
                                 .left_0()
@@ -847,7 +859,7 @@ impl Shell {
                         )
                     })
                     .hover(|s| s.bg(alpha(p.accent, 0.08)))
-                    .on_click(cx.listener(move |this, _, _, cx| {
+                    .press(cx.listener(move |this, _, _, cx| {
                         this.open_hand(&id);
                         cx.notify();
                     }))
@@ -865,7 +877,7 @@ impl Shell {
         let turn = |id: &'static str, key: &str, to: Option<usize>| {
             button(id, i18n.tr(key), false, &ui, &p)
                 .when(to.is_none(), |b| b.opacity(0.4))
-                .on_click(cx.listener(move |this, _, _, cx| {
+                .press(cx.listener(move |this, _, _, cx| {
                     if let Some(to) = to {
                         this.hand_review.cursor = to;
                     }

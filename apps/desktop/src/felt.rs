@@ -330,8 +330,12 @@ pub fn table_classic(
             .rounded(px(t.radii.lg * s))
             .border_1()
             .border_color(if active { p.accent } else { p.rail_edge })
-            .bg(if active { p.seat_active } else { p.seat })
-            .when(pl.folded, |d| d.opacity(0.5))
+            // A folded seat fades, its text stays readable.
+            .bg(match (active, pl.folded) {
+                (true, _) => p.seat_active,
+                (_, true) => crate::theme::alpha(p.seat, 0.6),
+                _ => p.seat,
+            })
             .flex()
             .flex_col()
             .items_center()
@@ -346,7 +350,11 @@ pub fn table_classic(
                     .child(
                         div()
                             .font_weight(FontWeight::BOLD)
-                            .text_color(if seat == hero { p.accent } else { p.text })
+                            .text_color(match (seat == hero, pl.folded) {
+                                (true, _) => p.accent,
+                                (_, true) => p.text_muted,
+                                _ => p.text,
+                            })
                             .child(pos.label()),
                     )
                     .child(div().text_color(p.text_muted).child(
@@ -357,6 +365,7 @@ pub fn table_classic(
                 div()
                     .flex()
                     .gap(px(2. * s))
+                    .when(pl.folded, |d| d.opacity(0.4))
                     .children(cards.into_iter().enumerate().map(|(i, c)| {
                         // Keyed by the real card: a new hand deals again,
                         // turning hero's or a showdown hand face up does not.

@@ -1063,3 +1063,18 @@ Issue #154, from the app review (#146). Mockups approved by Fernando on 2026-12-
 ### Implications
 - At 940×600 the mental-math answer and the range grid fit without scrolling in Salão, Cockpit and Baralho; Classic's larger type still scrolls a little. The texture drill is three cards tall there and scrolls, as before.
 - The pictures of the styles are screenshots: a style whose table changes needs a new one (`apps/desktop/assets/styles/`).
+
+## D38 — One set of keys, Tab everywhere, and readable small text
+
+Issue #156, from the app review (#146).
+
+### Decision
+- **The table's keys are Cockpit's, in every style:** F, C, R (or 1–6) and A, Space or Enter for the main button, ← → through the hand, Backspace to replay. The buttons of Salão, Baralho and Classic now show their key, as Cockpit's do.
+- **A spot inside a lesson has no letters.** The page scrolls and can hold several spots, so a letter could answer one that is not on screen, and the answer is recorded. Tab and Enter answer it.
+- **Tab reaches every control.** The focus ring is the style's accent (gold or amber) with a thin contrasting line on both sides. It only appears for someone who uses Tab: a click never leaves a ring behind and never takes the keyboard from the screen.
+- **4.5:1 is a rule for the built-in styles too,** checked by a test. Until now their colors were exempt as an approved design (D19). The changed colors are the muted ones: `dim` and the locked-lesson greys (Salão, Cockpit), names out of range (Cockpit), muted text on paper and on the felt, the grades as text and the center light of the felt (Baralho). Baralho's session dots keep the light grade colors.
+- **The title bar's buttons stay out of Tab,** as in other Windows apps (Alt+F4, Alt+Space, Win+arrows).
+
+### Implications
+- A click handler added with `on_click` fails a test; see `docs/development.md` § Keyboard and focus.
+- Screen readers stay out: GPUI 0.2.2 exposes nothing to them.

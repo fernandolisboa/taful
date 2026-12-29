@@ -13,6 +13,7 @@ use taful_app::fmt;
 use taful_app::preflop::Card;
 
 use crate::Ui;
+use crate::focus::Press;
 use crate::screen::Screen;
 use crate::shell::Shell;
 use crate::theme::{Palette, alpha};
@@ -100,7 +101,7 @@ fn drill_card(
             p,
         )
         .flex_none()
-        .on_click(cx.listener(move |this, _, window, cx| {
+        .press(cx.listener(move |this, _, window, cx| {
             if let Some(screen) = screen_of(d) {
                 this.select(screen, window, cx);
             }
@@ -270,7 +271,7 @@ pub fn range_grid(freqs: &[f32; HandClass::COUNT], cell: f32, p: &Palette) -> Di
                             } else if mixed {
                                 p.text
                             } else {
-                                alpha(p.text_muted, 0.7)
+                                p.text_muted
                             })
                             .child(SharedString::from(class.to_string())),
                     )

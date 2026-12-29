@@ -16,6 +16,7 @@
 use gpui::{AnyElement, Context, Div, FontWeight, Rgba, SharedString, Window, div, prelude::*, px};
 use taful_app::lessons::LevelChoice;
 
+use crate::focus::Press;
 use crate::shell::Shell;
 use crate::style::by_style;
 use crate::theme::alpha;
@@ -186,7 +187,7 @@ impl Shell {
                     .cursor_pointer()
                     .hover(|s| s.bg(alpha(p.accent, 0.1)))
                     .child(ui.i18n.tr("study-level-change"))
-                    .on_click(cx.listener(|this, _, _, cx| {
+                    .press(cx.listener(|this, _, _, cx| {
                         this.change_level();
                         cx.notify();
                     })),
@@ -256,7 +257,7 @@ impl Shell {
             } else {
                 "level-question-cancel"
             }))
-            .on_click(cx.listener(|this, _, _, cx| this.answer_level(None, cx)));
+            .press(cx.listener(|this, _, _, cx| this.answer_level(None, cx)));
         let foot = div()
             .flex()
             .items_center()
@@ -296,7 +297,8 @@ impl Shell {
             .flex_shrink()
             .min_h_0()
             .max_h(px(vh - crate::caption::HEIGHT - 2. * EDGE))
-            .overflow_y_scroll();
+            .overflow_y_scroll()
+            .track_scroll(&crate::focus::pane("level_question"));
         let scrim = div()
             .id("level_question_scrim")
             .absolute()
@@ -388,7 +390,7 @@ impl Shell {
                     ),
             )
             .children(tag)
-            .on_click(cx.listener(move |this, _, _, cx| this.answer_level(Some(&id), cx)))
+            .press(cx.listener(move |this, _, _, cx| this.answer_level(Some(&id), cx)))
             .into_any_element()
     }
 }

@@ -12,6 +12,7 @@ use taful_app::textures::{
 };
 
 use crate::Ui;
+use crate::focus::Press;
 use crate::screen::Screen;
 use crate::screens::calc::rating_key;
 use crate::shell::Shell;
@@ -274,7 +275,7 @@ impl Shell {
             .text_color(p.accent)
             .cursor_pointer()
             .hover(|s| s.opacity(0.8))
-            .on_click(cx.listener(|this, _, window, cx| this.select(Screen::Trainers, window, cx)))
+            .press(cx.listener(|this, _, window, cx| this.select(Screen::Trainers, window, cx)))
             .child(i18n.tr("calc-back"));
         let room = self.room_w;
         let columns = room >= COLUMNS_MIN;
@@ -304,7 +305,7 @@ impl Shell {
                     Some(id) => i18n.tr(&format!("table-postflop-{id}")),
                 };
                 let selected = self.textures.spot == s;
-                chip(("textures_spot", i), label, selected, &ui, &p).on_click(cx.listener(
+                chip(("textures_spot", i), label, selected, &ui, &p).press(cx.listener(
                     move |this, _, window, cx| {
                         if this.textures.spot != s {
                             this.textures.spot = s.clone();
@@ -803,14 +804,14 @@ impl Shell {
         });
         let next = match target {
             Target::Trainer => button("textures_next", i18n.tr("textures-next"), true, &ui, &p)
-                .on_click(cx.listener(|this, _, window, cx| {
+                .press(cx.listener(|this, _, window, cx| {
                     this.textures_deal();
                     this.scroll_to_top();
                     window.focus(&this.focus);
                     cx.notify();
                 })),
             Target::Review => button("review_next", i18n.tr("review-continue"), true, &ui, &p)
-                .on_click(cx.listener(|this, _, window, cx| {
+                .press(cx.listener(|this, _, window, cx| {
                     if !this.review.dealing {
                         this.review_load_next(cx);
                     }
@@ -996,7 +997,7 @@ impl Shell {
             .enumerate()
             .fold(segmented(ui, p), |s, (i, o)| {
                 s.child(
-                    segment(("textures_opt", id + i), o, picked == Some(i), ui, p).on_click(
+                    segment(("textures_opt", id + i), o, picked == Some(i), ui, p).press(
                         cx.listener(move |this, _, window, cx| {
                             if let Some(run) = this.texture_run_mut(target) {
                                 run.pick(q, i);
@@ -1082,7 +1083,7 @@ impl Shell {
     ) -> Div {
         let b = button(id, label, true, &self.ui, &self.palette);
         let b = if enabled {
-            b.on_click(cx.listener(move |this, _, window, cx| {
+            b.press(cx.listener(move |this, _, window, cx| {
                 on(this, target);
                 window.focus(&this.focus);
                 cx.notify();

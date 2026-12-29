@@ -13,14 +13,17 @@
 //! `theme` holds the standard tokens (so every screen has colors in that
 //! style) and `extra` the colors the theme schema has no token for. Tested
 //! for every file: no red in either part, four different suit colors and
-//! five different grade colors. A style's colors are an approved design, so
-//! the contrast and grade-distance warnings of user themes are not applied.
+//! five different grade colors, and at least 4.5:1 for the text colors the
+//! style's surfaces carry ([`StyleTokens::text_pairs`], D38). The
+//! grade-distance warning of user themes is not applied.
 
 use std::collections::BTreeMap;
 
 use serde_json::json;
 
 use crate::theme::{Color, Theme, ThemeError};
+#[cfg(test)]
+use crate::theme::{TextPair, TextRole};
 use crate::{App, Result, keys};
 
 /// A visual style of the desktop app.
@@ -117,6 +120,114 @@ impl StyleTokens {
         })
     }
 
+    /// The color `name`: an extra, else a standard token.
+    #[cfg(test)]
+    fn color(&self, name: &str) -> Color {
+        let standard = || {
+            let all = self.theme.colors.entries();
+            all.iter().find(|(n, _)| *n == name).map(|(_, c)| *c)
+        };
+        (self.extra.get(name).copied())
+            .or_else(standard)
+            .unwrap_or_else(|| panic!("no color named {name}"))
+    }
+
+    /// The text the style draws in its own colors, over each surface it is
+    /// drawn on. A gradient counts with the end that reads worst. New text
+    /// in an extra color belongs here.
+    #[cfg(test)]
+    fn text_pairs(&self, style: Style) -> Vec<TextPair> {
+        let table: &[(&str, &str)] = match style {
+            Style::Classic => &[],
+            Style::Salao => &[
+                (
+                    "dim gold2",
+                    "side_top side_bottom background surface surf2 surface_raised pill_top \
+                     pill_bottom ghost_top well",
+                ),
+                (
+                    "text text_muted",
+                    "side_top surf2 pill_top ghost_top seat_top seat_bottom bet_bg",
+                ),
+                ("text", "avatar_top avatar_bottom"),
+                ("text_muted dim", "medal_bg ring_bg"),
+                ("seat_fold_muted", "seat_fold_top seat_fold_bottom"),
+                ("avatar_fold_text", "avatar_fold"),
+                (
+                    "locked_title lesson_locked lesson_locked_muted",
+                    "locked_top locked_bottom background surface surf2",
+                ),
+                ("on_accent", "gold_hi gold_lo"),
+                (
+                    "suit_light_s suit_light_h suit_light_d suit_light_c",
+                    "surface surf2",
+                ),
+            ],
+            Style::Cockpit => &[
+                (
+                    "text text_muted dim accent teal",
+                    "background surface surface_raised panel2 rail_bg bar_bg head_top pod \
+                     pod_fold actbar cell",
+                ),
+                (
+                    "grade_best grade_correct grade_inaccuracy grade_mistake grade_blunder",
+                    "panel2 head_top cell",
+                ),
+                ("locked_text", "background surface panel2 surface_raised"),
+                ("cell_out_text", "cell_out"),
+                ("heat1_text", "heat1"),
+                ("cell_text", "heat2 cell a_fold"),
+                ("on_accent", "heat3 a_raise a_call"),
+                ("pot_label pot_unit", "felt_top felt_bottom"),
+                ("tile_text", "tile_spades tile_hearts tile_clubs"),
+                ("tile_diamonds_text", "tile_diamonds"),
+                ("dealer_text", "dealer"),
+            ],
+            Style::Baralho => &[
+                (
+                    "ink ink2 mut_ink accent hearts_ink diamonds_ink clubs_ink joker \
+                     grade_best grade_correct grade_inaccuracy grade_mistake grade_blunder",
+                    "cream cream2 cream_hi cream_hero pick",
+                ),
+                (
+                    "on_felt on_felt_mut amber",
+                    "felt felt_hi felt_lo deep well",
+                ),
+                // The pot stands on the table between its two lights.
+                ("on_felt", "table_mid table_lo"),
+                ("seat_fold_text seat_fold_mut", "seat_fold seat_fold_badge"),
+                ("locked_text", "back back_locked back_hi"),
+                ("ink", "amber"),
+                ("cream", "ink"),
+                ("paper", "hearts_ink"),
+            ],
+        };
+        let mut out = Vec::new();
+        for (inks, surfaces) in table {
+            for fg in inks.split_whitespace() {
+                for bg in surfaces.split_whitespace() {
+                    let under = self.color("background");
+                    let bg_color = self.color(bg).over(under);
+                    out.push(TextPair {
+                        name: Box::leak(format!("{fg} on {bg}").into_boxed_str()),
+                        fg: self.color(fg).over(bg_color),
+                        bg: bg_color,
+                        role: TextRole::Normal,
+                    });
+                }
+            }
+        }
+        // The standard tokens, as in a user's theme. Baralho's are for its
+        // paper; its felt has inks of its own.
+        out.extend(self.theme.text_pairs().into_iter().filter(|p| {
+            style != Style::Baralho
+                || !["background", "felt", "rail"]
+                    .iter()
+                    .any(|bg| p.name.ends_with(&format!(" on {bg}")))
+        }));
+        out
+    }
+
     /// Names of the tokens (standard and extra) a person would call red.
     pub fn red_tokens(&self) -> Vec<String> {
         let standard = self.theme.colors.entries();
@@ -198,6 +309,15 @@ mod tests {
                     assert!(!set[i + 1..].contains(a), "{stem}: a color is used twice");
                 }
             }
+            // Text that says something can be read (#156): 4.5:1, or 3:1
+            // for the big ranks of the cards.
+            let weak: Vec<String> = tokens
+                .text_pairs(style)
+                .iter()
+                .filter(|p| p.fg.contrast(p.bg) < p.role.min_contrast())
+                .map(|p| format!("{} {:.2}", p.name, p.fg.contrast(p.bg)))
+                .collect();
+            assert_eq!(weak, Vec::<String>::new(), "{stem}");
             assert_eq!(style.tokens(), Some(tokens), "{stem}: not embedded");
             seen += 1;
         }

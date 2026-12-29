@@ -25,9 +25,10 @@ pub use frame::{frame, lesson_head_in_body};
 pub use hands::{hand_ink, hand_list_chrome, hand_open, hand_scrub_ink};
 pub use home::home;
 pub use lessons::{lessons, level_look};
+pub use line::story_step;
 pub use review::{review, review_look};
 pub use state::ShellState;
-pub use table::{TableState, table};
+pub use table::{TableState, close_menu, table};
 
 use gpui::{Context, KeyDownEvent, Window};
 
@@ -168,7 +169,6 @@ pub fn key(
             Some((_, to)) => *to,
             None => return false,
         },
-        (Screen::Table, k) => return shell.table.update(cx, |t, cx| table::key(t, k, cx)),
         _ => return false,
     };
     go(shell, to, window, cx);

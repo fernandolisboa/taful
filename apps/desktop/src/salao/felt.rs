@@ -539,7 +539,7 @@ fn draw_with(
                     .child(kit::label(
                         kit::SANS_R18,
                         10.5 * k,
-                        alpha(p.text, 0.7),
+                        p.text,
                         i18n.tr("salao-pot"),
                     ))
                     .child(
@@ -557,7 +557,7 @@ fn draw_with(
                                     .text(13. * k, 1.)
                                     .ml(px(4. * k))
                                     .mb(px(Face::lift(big, small) * k))
-                                    .text_color(alpha(p.text, 0.75))
+                                    .text_color(p.text)
                                     .child(unit.clone()),
                             ),
                     ),

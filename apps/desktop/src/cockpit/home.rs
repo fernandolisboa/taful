@@ -17,6 +17,7 @@ use super::state::Lessons;
 use super::{Go, HOME_KEYS, go};
 use crate::Ui;
 use crate::felt::num;
+use crate::focus::Press;
 use crate::screen::Screen;
 use crate::shell::Shell;
 use crate::theme::alpha;
@@ -242,7 +243,7 @@ fn reviews(ui: &Ui, pal: &Pal, d: &Dashboard, w: f32, cx: &mut Context<Shell>) -
                 Btn::SmallAmber,
                 pal,
             )
-            .on_click(cx.listener(|this, _, window, cx| {
+            .press(cx.listener(|this, _, window, cx| {
                 go(this, Go::Screen(Screen::Review), window, cx);
             })),
         ),
@@ -645,7 +646,7 @@ fn leaks(ui: &Ui, pal: &Pal, list: &[Leak], w: f32, cx: &mut Context<Shell>) -> 
                         Btn::Small,
                         pal,
                     )
-                    .on_click(cx.listener(move |this, _, window, cx| {
+                    .press(cx.listener(move |this, _, window, cx| {
                         let b = bucket.clone();
                         this.table.update(cx, |t, cx| t.start_drill(b, cx));
                         this.select(Screen::Table, window, cx);
@@ -731,7 +732,7 @@ fn tracks(
         Btn::Amber,
         pal,
     )
-    .on_click(cx.listener(|this, _, window, cx| {
+    .press(cx.listener(|this, _, window, cx| {
         go(this, Go::NextStep, window, cx);
     }));
     // The label and the line run the strip's whole width, so the button
@@ -1048,7 +1049,7 @@ fn shortcuts(ui: &Ui, pal: &Pal, d: &Dashboard, w: f32, cx: &mut Context<Shell>)
                 .when(active, |d| {
                     d.cursor_pointer()
                         .hover(move |s| s.bg(hover))
-                        .on_click(cx.listener(move |this, _, window, cx| {
+                        .press(cx.listener(move |this, _, window, cx| {
                             go(this, to, window, cx);
                         }))
                 })

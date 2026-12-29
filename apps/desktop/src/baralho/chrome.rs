@@ -10,6 +10,7 @@ use gpui::{AnyElement, Context, Div, SharedString, Stateful, Window, div, prelud
 use super::kit::{self, Raised};
 use super::{Bx, CANVAS_W, bx, fit, paint, typo, u};
 use crate::Ui;
+use crate::focus::Press;
 use crate::screen::Screen;
 use crate::shell::Shell;
 use crate::theme::alpha;
@@ -93,7 +94,7 @@ fn tour_pill(shell: &Shell, bx: &Bx, cx: &mut Context<Shell>) -> Stateful<Div> {
         .cursor_pointer()
         .opacity(0.86)
         .hover(|s| s.opacity(1.))
-        .on_click(cx.listener(|this, _, _, cx| {
+        .press(cx.listener(|this, _, _, cx| {
             this.tour_start();
             cx.notify();
         }))
@@ -114,7 +115,7 @@ fn nav(shell: &mut Shell, bx: &Bx, cx: &mut Context<Shell>) -> Div {
                 .on(div())
                 .px(u(7.))
                 .rounded_full()
-                .bg(shell.palette.suit_hearts)
+                .bg(bx.hearts_ink)
                 .text_color(bx.paper)
                 .child(due.to_string())
         });
@@ -152,7 +153,7 @@ fn nav(shell: &mut Shell, bx: &Bx, cx: &mut Context<Shell>) -> Div {
         };
         link.id(("nav", i))
             .cursor_pointer()
-            .on_click(cx.listener(move |this, _, window, cx| this.select(screen, window, cx)))
+            .press(cx.listener(move |this, _, window, cx| this.select(screen, window, cx)))
     };
 
     let logo = div()
