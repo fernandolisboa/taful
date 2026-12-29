@@ -13,6 +13,7 @@ use super::table::Scene;
 use super::{eval, felt, line};
 use crate::screens::review::{Cmd, Frame, Item, Look, Mark, SpotParts, Strip, Tone};
 use crate::shell::Shell;
+use crate::text_fit::OneLine;
 use crate::theme::alpha;
 
 /// Between panels.
@@ -121,7 +122,7 @@ fn aside(shell: &Shell, label: Option<String>, text: String) -> Div {
             kit::mono(text)
                 .flex_1()
                 .min_w_0()
-                .overflow_hidden()
+                .one_line()
                 .text_size(px(11.))
                 .text_color(pal.muted),
         )

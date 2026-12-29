@@ -523,7 +523,7 @@ impl Shell {
                 .border_1()
                 .border_color(if on_button { p.on_accent } else { p.text_muted })
                 .when(!on_button, |d| d.text_color(p.text_muted))
-                .text_size(px(ui.theme.text_size.sm * 0.85))
+                .text_size(px(ui.small(ui.theme.text_size.sm * 0.85)))
                 .font_weight(FontWeight::SEMIBOLD)
                 .child(ui.i18n.tr("key-enter"))
         };

@@ -11,7 +11,7 @@ use taful_app::template::street_id;
 
 use super::kit::{self, CardSize, Raised};
 use super::paint::{self, Tex};
-use super::{Bx, Tone, typo, u, zoomed};
+use super::{Bx, Tone, hold, scale, text_px, typo, u, zoomed};
 use crate::Ui;
 use crate::felt::{SeatExtras, anim_id, bb};
 use crate::motion;
@@ -358,7 +358,7 @@ fn plate(
     let badge = typo::disp(14.5, 800, 20)
         .on(div())
         .flex_none()
-        .size(u(42.))
+        .size(u(hold(33., 14.5).max(42.)))
         .rounded(u(11.))
         .flex()
         .items_center()
@@ -373,6 +373,9 @@ fn plate(
             .border_color(bx.deep),
         Plate::Folded => badge.bg(bx.seat_fold_badge).text_color(bx.seat_fold_text),
     };
+    // Tall enough for the stack and the action over each other.
+    let words = text_px(19.) * 1.05 + text_px(12.5) * 1.4;
+    let h = (words / scale() + 2. * 3.5).max(58.);
     let body = div()
         .flex()
         .flex_col()
@@ -416,7 +419,7 @@ fn plate(
             .child(body),
     )
     .min_w(u(146.))
-    .h(u(58. + drop));
+    .h(u(h + drop));
     if kind != Plate::Hero {
         if !turn {
             return seat;

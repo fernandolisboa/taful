@@ -16,7 +16,7 @@ pub const SANS: &str = "Inter";
 /// The font of numbers, labels and codes.
 pub const MONO: &str = "JetBrains Mono";
 /// Advance of every glyph of [`MONO`], in ems.
-const MONO_ADVANCE: f32 = 0.6;
+pub const MONO_ADVANCE: f32 = 0.6;
 /// The base text size.
 pub const TEXT: f32 = 13.;
 /// The gap between panels and around them.
@@ -304,6 +304,11 @@ pub fn panel(pal: &Pal) -> Div {
         .border_color(pal.line)
         .bg(pal.panel)
 }
+
+/// A letter of a header's title, and what a header takes besides its title
+/// and its note's text: padding, border, square and the note's gap.
+pub const HEAD_LETTER: f32 = 10.5 * (MONO_ADVANCE + 0.09);
+pub const HEAD_FIXED: f32 = 2. * 12. + 2. + 14. + 10.;
 
 /// A panel's header: its title after a small square, and a note on the
 /// right. A `lit` header has the amber square; an unlit one is for content

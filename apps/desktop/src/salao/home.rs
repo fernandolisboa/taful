@@ -16,6 +16,7 @@ use crate::focus::Press;
 use crate::screen::Screen;
 use crate::screens::table::TableScreen;
 use crate::shell::Shell;
+use crate::text_fit::OneLine;
 use crate::theme::alpha;
 
 /// Minutes one review takes, for the "about N min" estimate.
@@ -199,11 +200,11 @@ pub fn home(shell: &mut Shell, cx: &mut Context<Shell>) -> AnyElement {
         kit::sans_wraps(14., FontWeight::NORMAL).child(words.paragraph())
     } else {
         kit::sans_text(14., FontWeight::NORMAL)
-            .when(!fit.full(), |d| d.truncate())
+            .when(!fit.full(), |d| d.one_line())
             .child(words.one_line(fit.inner, 6.9).to_owned())
     };
     let hero_left = div()
-        .child(kit::eyebrow(label, p.accent).when(!fit.full(), |d| d.truncate()))
+        .child(kit::eyebrow(label, p.accent).when(!fit.full(), |d| d.one_line()))
         .child(
             kit::HERO
                 .text(size, 1.02)
@@ -318,7 +319,7 @@ pub fn home(shell: &mut Shell, cx: &mut Context<Shell>) -> AnyElement {
                     d.h(px(162.)).px(px(24.)).py(px(20.))
                 }
             })
-            .child(kit::eyebrow(label, p.accent).when(stacked, |d| d.truncate()))
+            .child(kit::eyebrow(label, p.accent).when(stacked, |d| d.one_line()))
     };
     let corner = |button: gpui::Stateful<Div>| {
         if stacked {

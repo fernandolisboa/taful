@@ -6,7 +6,7 @@ use taful_app::model::Grade;
 use taful_app::preflop::Card;
 
 use super::kit::{self, Pip, Raised};
-use super::{Bx, Tone, typo, u};
+use super::{Bx, Tone, hold, typo, u};
 use crate::Ui;
 use crate::felt::{Explain, action_short, grade_key, num};
 use crate::theme::{Palette, alpha};
@@ -98,14 +98,16 @@ pub fn section(bx: &Bx, title: String, note: Option<String>) -> Div {
         .on(div())
         .flex()
         .flex_none()
+        // In a small window the note goes under the title.
+        .flex_wrap()
         .items_baseline()
         .justify_between()
-        .gap(u(10.))
+        .gap_x(u(10.))
         .mt(u(22.))
         .mb(u(8.))
         .text_color(bx.mut_ink)
         .child(div().flex_none().child(title.to_uppercase()))
-        .children(note.map(|n| typo::text(12.5, 600).on(div()).child(n)))
+        .children(note.map(|n| typo::text(12.5, 600).on(div()).min_w_0().child(n)))
 }
 
 /// A paragraph of the card.
@@ -196,7 +198,7 @@ fn option_row(
                 .flex()
                 .flex_col()
                 .flex_none()
-                .w(u(112.))
+                .w(u(hold(112., 14.5)))
                 .child(div().whitespace_nowrap().child(name))
                 .children(tag.map(|(text, tone)| {
                     typo::caps(11., 800, 60)
@@ -211,7 +213,7 @@ fn option_row(
                 .flex()
                 .flex_none()
                 .justify_end()
-                .w(u(42.))
+                .w(u(hold(42., 14.5)))
                 .text_color(bx.ink2)
                 .child(freq_text),
         )
@@ -222,7 +224,7 @@ fn option_row(
                 .flex()
                 .flex_none()
                 .justify_end()
-                .w(u(52.))
+                .w(u(hold(52., 17.)))
                 .child(ev),
         )
 }

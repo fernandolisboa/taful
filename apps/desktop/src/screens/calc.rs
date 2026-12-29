@@ -10,6 +10,7 @@ use crate::Ui;
 use crate::focus::Press;
 use crate::screen::Screen;
 use crate::shell::{KeyResult, Shell};
+use crate::text_fit::OneLine;
 use crate::theme::{Palette, alpha};
 use crate::widgets::{answer_box, button, card, chip, eyebrow, figure, muted};
 
@@ -790,14 +791,14 @@ impl Shell {
                                 .text_size(px(t.text_size.md))
                                 .font_weight(FontWeight::SEMIBOLD)
                                 .text_color(if selected { p.accent } else { p.text })
-                                .truncate()
+                                .one_line()
                                 .child(name(k)),
                         )
                         .child(
                             div()
                                 .text_size(px(t.text_size.sm))
                                 .text_color(p.text_muted)
-                                .truncate()
+                                .one_line()
                                 .child(short),
                         ),
                 )

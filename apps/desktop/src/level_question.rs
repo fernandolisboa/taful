@@ -19,6 +19,7 @@ use taful_app::lessons::LevelChoice;
 use crate::focus::Press;
 use crate::shell::Shell;
 use crate::style::by_style;
+use crate::text_fit::OneLine;
 use crate::theme::alpha;
 
 /// The card's width, before the window narrows it.
@@ -386,7 +387,7 @@ impl Shell {
                     )
                     .child(
                         (look.about)(self, i18n.tr(&format!("level-{}-about", choice.id)).into())
-                            .when(short, |d| d.flex_1().min_w_0().truncate()),
+                            .when(short, |d| d.flex_1().min_w_0().one_line()),
                     ),
             )
             .children(tag)

@@ -18,6 +18,7 @@ use super::pal::{Pal, TablePal, Tint};
 use crate::Ui;
 use crate::felt::{action_label, action_short, grade_key, num};
 use crate::screens::table::{Mode, TableScreen};
+use crate::text_fit::OneLine;
 use crate::theme::alpha;
 use crate::widgets::glossed;
 
@@ -301,7 +302,7 @@ fn verdict(shown: &Shown<'_>, s: f32, pal: &Pal, tp: &TablePal) -> Div {
                     div()
                         .text_size(px(15. * s))
                         .font_weight(STRONG)
-                        .truncate()
+                        .one_line()
                         .when(idle, |d| d.text_color(pal.dim))
                         .child(title),
                 )
@@ -309,7 +310,7 @@ fn verdict(shown: &Shown<'_>, s: f32, pal: &Pal, tp: &TablePal) -> Div {
                     div()
                         .text_size(px(12. * s))
                         .text_color(pal.muted)
-                        .truncate()
+                        .one_line()
                         .child(note_text(ui, i))
                 })),
         )

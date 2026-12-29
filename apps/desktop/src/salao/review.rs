@@ -10,6 +10,7 @@ use super::{felt, kit};
 use crate::Ui;
 use crate::screens::review::{Cmd, Look, Mark, Strip, Tone};
 use crate::shell::Shell;
+use crate::text_fit::OneLine;
 use crate::theme::{Palette, alpha};
 
 /// The seal at the panel's head.
@@ -120,7 +121,7 @@ fn aside(shell: &Shell, label: Option<String>, text: String) -> Div {
             kit::sans_text(12.5, FontWeight::NORMAL)
                 .flex_1()
                 .min_w_0()
-                .overflow_hidden()
+                .one_line()
                 .child(text),
         )
 }
@@ -210,6 +211,8 @@ fn row(shell: &Shell, who: String, what: String, tone: Tone) -> Div {
         )
         .child(
             kit::sans_text(12.5, weight)
+                .min_w_0()
+                .one_line()
                 .text_color(what_ink)
                 .child(what),
         )

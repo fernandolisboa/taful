@@ -691,7 +691,7 @@ impl Shell {
 
         // The table: fixed columns, and two that share what is left.
         let cols: Vec<Col> = [
-            Col::fixed("hand-col-hand", if small { 3.9 } else { 6.2 }),
+            Col::fixed("hand-col-hand", if small { 4.3 } else { 6.2 }),
             Col::fixed("hand-col-position", 5.4),
             Col::fixed("hand-col-board", 10.6).wide(),
             Col::flex("hand-col-reach", 1.3),

@@ -28,6 +28,7 @@ mod screens;
 mod shell;
 mod study;
 mod style;
+mod text_fit;
 mod text_input;
 mod theme;
 mod tour;
@@ -68,6 +69,9 @@ pub struct Ui {
     /// The style has colors of its own: `theme` is the style's, not the
     /// user's.
     pub own_colors: bool,
+    /// The smallest text a style that scales with the window allows
+    /// (0: the theme's sizes are the final ones). See [`Ui::small`].
+    pub min_text: f32,
 }
 
 impl Ui {
@@ -86,7 +90,14 @@ impl Ui {
             style,
             extra: Rc::new(extra),
             own_colors,
+            min_text: 0.,
         }
+    }
+
+    /// `size` for text smaller than the theme's smallest, kept readable
+    /// where the style scales with the window.
+    pub fn small(&self, size: f32) -> f32 {
+        size.max(self.min_text)
     }
 
     /// The same strings and style with other tokens (live theme preview).
@@ -98,6 +109,7 @@ impl Ui {
             style: self.style,
             extra: self.extra.clone(),
             own_colors: self.own_colors,
+            min_text: self.min_text,
         }
     }
 }
@@ -225,6 +237,7 @@ fn main() {
         {
             taful_app::log_error!("loading the embedded fonts failed: {e}");
         }
+        text_fit::init(cx);
         text_input::bind_keys(cx);
         cx.on_window_closed(|cx| {
             if cx.windows().is_empty() {

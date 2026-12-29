@@ -7,7 +7,7 @@ use gpui::{
 use taful_app::preflop::{Card, Suit};
 
 use super::paint::{self, Tex};
-use super::{Bx, Tone, typo, u};
+use super::{Bx, TEXT_FLOOR, Tone, hold, scale, small, typo, u, zoomed};
 use crate::theme::{Palette, alpha};
 
 /// The four suits and the marks of the lesson groups after them.
@@ -160,13 +160,15 @@ pub fn page_sheet(bx: &Bx, face: Div) -> Div {
 
 /// How far a sheet's hard drop reaches below its outline, in design pixels.
 pub const SHEET_DROP: f32 = 7.;
+/// A sheet's outline.
+pub const SHEET_BORDER: f32 = 2.5;
 
 fn sheet_with(bx: &Bx, face: Div, raise: fn(Raised, Div) -> Div) -> Div {
     let sheet = Raised {
         face: bx.cream,
         edge: bx.deep,
         radius: 20.,
-        border: 2.5,
+        border: SHEET_BORDER,
         drop: SHEET_DROP,
     };
     raise(
@@ -182,6 +184,9 @@ fn sheet_with(bx: &Bx, face: Div, raise: fn(Raised, Div) -> Div) -> Div {
     )
     .shadow(soft_shadow(bx, 22., 30., 0.25))
 }
+
+/// A button's height at the full size.
+pub const BTN_H: f32 = 46.;
 
 /// How a button is filled.
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -265,7 +270,7 @@ fn btn_with(
     let (h, radius, border, drop, ty) = if small {
         (36., 10., 2., 3., typo::disp(14., 700, 10))
     } else {
-        (46., 13., 2.5, 4., typo::disp(16.5, 700, 10))
+        (BTN_H, 13., 2.5, 4., typo::disp(16.5, 700, 10))
     };
     let face_box = ty
         .on(div())
@@ -354,11 +359,21 @@ impl CardSize {
 
 /// A playing card: rank over suit on cream, or its hatched back.
 pub fn playing_card(bx: &Bx, p: &Palette, c: Option<Card>, size: CardSize) -> Div {
+    // A face too small to read its rank is drawn larger.
+    let k = TEXT_FLOOR / (size.rank * scale());
+    if c.is_some() && small() && k > 1.001 {
+        return zoomed(k, || playing_card(bx, p, c, size));
+    }
     let raised = Raised {
         face: bx.cream,
         edge: bx.deep,
         radius: size.radius,
-        border: size.border,
+        // Under a pixel, a side of the outline would drop out.
+        border: if small() {
+            size.border.max(1. / scale())
+        } else {
+            size.border
+        },
         drop: size.drop,
     };
     let face = div().flex().flex_col().items_center().justify_center();
@@ -491,7 +506,7 @@ pub fn pill(bx: &Bx, label: impl Into<SharedString>) -> Div {
 pub fn words(text: &str, ty: typo::Ty) -> Div {
     // Figtree's space, in ems.
     const SPACE: f32 = 0.24;
-    let space = ty.size * SPACE;
+    let space = hold(ty.size * SPACE, ty.size);
     // Each word carries its trailing space; the box is that much wider (plus
     // a hair for rounding), so a line's last word may hang its space over
     // the edge, as browsers do.

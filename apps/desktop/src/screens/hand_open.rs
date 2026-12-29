@@ -554,6 +554,7 @@ impl Shell {
                         range_freqs: &d.range_freqs,
                         vs_profile: d.vs_profile.as_ref(),
                         to_call: None,
+                        narrow: false,
                     },
                 )));
             }

@@ -481,7 +481,7 @@ impl Shell {
                         window.focus(&this.focus);
                         cx.notify();
                     }))
-                    .child(cell_box(Look::Plain(a), 14., p))
+                    .child(cell_box(Look::Plain(a), 14., ui, p))
                     .child(ui.i18n.tr(key))
             }),
         )
@@ -771,7 +771,7 @@ impl Shell {
                             .items_center()
                             .gap(px(8.))
                             .text_size(px(t.text_size.sm))
-                            .child(cell_box(Look::Plain(a), 14., p))
+                            .child(cell_box(Look::Plain(a), 14., ui, p))
                             .child(div().flex_none().w(px(44.)).child(i18n.tr(key)))
                             .child(
                                 div().flex_1().h(px(6.)).rounded(px(3.)).bg(p.border).child(
@@ -988,7 +988,7 @@ impl Shell {
     ) -> Stateful<Div> {
         let r = &self.ranges;
         let graded = r.grade.as_ref();
-        let text_size = (cell * 0.32).clamp(8., 13.);
+        let text_size = self.ui.small((cell * 0.32).clamp(8., 13.));
         let labeled = cell >= 20.;
         let rows = (0..13).map(|row| {
             let cells = (0..13).map(|col| {
@@ -999,7 +999,7 @@ impl Shell {
                     Some(g) => Look::of(g.verdicts[i], painted, &spot.freqs[i]),
                     None => Look::Plain(painted),
                 };
-                cell_box(look, cell, p)
+                cell_box(look, cell, &self.ui, p)
                     .id(("range_cell", i))
                     .when(graded.is_none(), |d| {
                         d.cursor_pointer()
@@ -1379,7 +1379,7 @@ pub(crate) fn chart_legend(spot: &RangeSpot, ui: &Ui, p: &Palette) -> Div {
                 .flex()
                 .items_center()
                 .gap(px(8.))
-                .child(cell_box(look, SWATCH, p))
+                .child(cell_box(look, SWATCH, ui, p))
                 .child(muted(ui.i18n.tr(key), ui, p))
         }))
 }
@@ -1389,7 +1389,7 @@ fn legend_line(look: Look, text: String, ui: &Ui, p: &Palette) -> Div {
         .flex()
         .items_center()
         .gap(px(8.))
-        .child(cell_box(look, SWATCH, p))
+        .child(cell_box(look, SWATCH, ui, p))
         .child(muted(text, ui, p).flex_1().min_w_0())
 }
 
@@ -1417,7 +1417,7 @@ fn on_color(bg: Rgba, p: &Palette) -> Rgba {
 }
 
 /// A cell (or a legend swatch) drawn for `look`, `size` pixels square.
-pub(crate) fn cell_box(look: Look, size: f32, p: &Palette) -> Div {
+pub(crate) fn cell_box(look: Look, size: f32, ui: &Ui, p: &Palette) -> Div {
     let blank = paint_color(Answer::Fold, p);
     // A call is round, a raise square. A mix has each action's corners on
     // its own half (the second half is the lower right one).
@@ -1476,12 +1476,16 @@ pub(crate) fn cell_box(look: Look, size: f32, p: &Palette) -> Div {
         Look::Missed(a) => paint_color(a, p),
         _ => p.grade_mistake,
     };
-    d.when_some(look.mark(), |d, mark| d.child(corner(mark, size, badge, p)))
+    d.when_some(look.mark(), |d, mark| {
+        d.child(corner(mark, size, badge, ui, p))
+    })
 }
 
 /// A cell's mark, in its top right corner.
-pub(crate) fn corner(mark: &'static str, size: f32, color: Rgba, p: &Palette) -> Div {
+pub(crate) fn corner(mark: &'static str, size: f32, color: Rgba, ui: &Ui, p: &Palette) -> Div {
     let s = (size * 0.34).clamp(9., 13.).round();
+    // Too small to read: the corner's color says it, with the cell's outline.
+    let legible = s >= ui.min_text;
     div()
         .absolute()
         .top_0()
@@ -1496,7 +1500,7 @@ pub(crate) fn corner(mark: &'static str, size: f32, color: Rgba, p: &Palette) ->
         .line_height(px(s))
         .font_weight(FontWeight::BOLD)
         .text_color(on_color(color, p))
-        .child(mark)
+        .when(legible, |d| d.child(mark))
 }
 
 /// A hand's name over its cell; `marked` when the cell has a [`corner`].

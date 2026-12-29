@@ -1664,6 +1664,14 @@ impl TableScreen {
         }
     }
 
+    /// The explanation's panel is too narrow for its table's columns beside
+    /// the actions' names.
+    fn narrow_explanation(&self) -> bool {
+        const NARROW: f32 = 300.;
+        self.panel_rect(&self.shown_layout(), PanelId::Explanation, self.cell)
+            .is_some_and(|r| r.w < NARROW)
+    }
+
     /// A single-decision question (spot, postflop, drill).
     pub(crate) fn question_parts(&self, t: &Trainers, scale: f32, cx: &mut Context<Self>) -> Parts {
         let (p, i18n) = (&self.palette, &self.ui.i18n);
@@ -1685,6 +1693,7 @@ impl TableScreen {
                     p,
                     &Explain {
                         to_call: q.state().bounds().map(|b| b.to_call),
+                        narrow: self.narrow_explanation(),
                         ..Explain::of(d)
                     },
                 )),
@@ -1814,7 +1823,14 @@ impl TableScreen {
             panel = panel.child(self.message(line));
         }
         if let Some(d) = h.decisions.last() {
-            panel = panel.child(felt::explanation(&self.ui, p, &Explain::of(&d.graded)));
+            panel = panel.child(felt::explanation(
+                &self.ui,
+                p,
+                &Explain {
+                    narrow: self.narrow_explanation(),
+                    ..Explain::of(&d.graded)
+                },
+            ));
         }
         if !h.decisions.is_empty() {
             panel = panel
