@@ -1,6 +1,6 @@
 # Tela da mesa (spec §10, §15.1): modo spot e mãos completas no preflop (M3).
 
-table-subtitle = Preflop, cash 6-max 100bb. Cada decisão é avaliada pela perda de EV contra os charts de referência.
+table-subtitle = Pré-flop, cash 6-max 100bb. Cada decisão é avaliada pela perda de EV contra os charts de referência.
 table-mode-spot = Modo spot
 table-mode-hand = Mão completa
 table-mode-postflop = Pós-flop
@@ -15,7 +15,7 @@ table-pot = Pote { $amount } bb
 table-stack = { $amount } bb
 table-spot-prompt = Sua vez. Escolha uma ação abaixo.
 table-no-spot = Nenhum spot disponível.
-table-chart-error = Não deu para carregar o chart de preflop: { $error }
+table-chart-error = Não foi possível abrir os charts de pré-flop. Feche e abra o { -product }; se continuar, instale a versão mais nova.
 
 ## Ações (os botões mostram exatamente os tamanhos da árvore, D4)
 
@@ -48,22 +48,22 @@ table-next-spot = Próximo spot
 table-decisions = Suas decisões
 table-new-hand = Nova mão
 table-hand-over-settled = Fim da mão. Seu resultado: { $amount } bb.
-table-hand-over-only-fold = Neste ponto a única jogada da estratégia é o fold, então você deu fold sem pergunta. Seu resultado: { $amount } bb.
-table-hand-over-flop = O preflop acabou. O jogo pós-flop precisa da biblioteca pós-flop, que não está instalada.
+table-hand-over-only-fold = Neste ponto a única jogada da estratégia é foldar, então você foldou sem pergunta. Seu resultado: { $amount } bb.
+table-hand-over-flop = O pré-flop acabou. Para jogar o pós-flop, escolha a pasta da biblioteca pós-flop em Configurações › Dados.
 table-hand-over-left = A mão para aqui: esta sequência de ações não está na solução. O que você jogou até agora já tem nota. Siga para a próxima mão.
 table-hand-ev-loss = EV perdido nesta mão: { $amount } bb
 
 ## Postflop spot mode (M4, spec §7)
 
-table-subtitle-postflop = Pós-flop, cash 6-max 100bb. Decisões no flop e no turn, avaliadas contra a biblioteca resolvida.
+table-subtitle-postflop = Pós-flop, cash 6-max 100bb. Decisões no flop e no turn, avaliadas contra a biblioteca pós-flop.
 table-postflop-any = Todos os spots
 table-postflop-btn-bb-srp = BTN contra BB
 table-postflop-co-bb-srp = CO contra BB
 table-postflop-sb-bb-srp = SB contra BB
 table-postflop-btn-sb-3bp = BTN contra SB, 3-bet
 table-postflop-co-btn-3bp = CO contra BTN, 3-bet
-table-postflop-missing = A biblioteca pós-flop ainda não está neste computador. Ela é gerada pelo tools/library-build e lida de { $dir }.
-table-postflop-error = Não deu para carregar a biblioteca pós-flop: { $error }
+table-postflop-missing = A biblioteca pós-flop não está em { $dir }. Escolha a pasta dela em Configurações › Dados.
+table-postflop-error = Não foi possível ler a biblioteca pós-flop. Confira a pasta dela em Configurações › Dados.
 table-busy-dealing = Distribuindo…
 table-busy-acting = Os outros jogadores estão agindo…
 
@@ -79,7 +79,7 @@ layout-edit-refused-grid = Não cabe aí: os painéis ficam dentro da grade.
 layout-edit-refused-empty = Um painel não pode ficar vazio.
 layout-edit-refused-small = O painel { $panel } está pequeno demais: aumente-o antes de salvar.
 layout-edit-refused-invalid = Essa mudança quebraria o layout.
-layout-edit-save-failed = Não foi possível salvar o layout. Suas alterações continuam aqui.
+layout-edit-save-failed = Não foi possível salvar o layout. Suas alterações continuam aqui. Veja se há espaço livre no disco e tente de novo.
 layout-panel-controls = Controles
 layout-panel-table = Mesa
 layout-panel-actions = Ações
@@ -89,12 +89,12 @@ layout-panel-evaluation = Avaliação
 layout-panel-range = Range
 
 ## Opponent profiles (spec §9). Names and one-line descriptions.
-table-opponent = Oponente
+table-opponent = Adversário
 leak-vs-profile = contra { $profile }
 bot-profile-reference = Referência (GTO)
 bot-profile-reference-about = Joga a estratégia de referência.
 bot-profile-nit = Nit
-bot-profile-nit-about = Joga poucas mãos e larga demais contra agressão.
+bot-profile-nit-about = Joga poucas mãos e folda demais contra agressão.
 bot-profile-calling-station = Calling station
 bot-profile-calling-station-about = Paga demais e quase nunca aumenta.
 bot-profile-maniac = Maníaco
@@ -107,21 +107,21 @@ table-vs-profile = Avaliado contra { $profile }: EV contra este bot.
 table-exploit-line = Linha exploitativa: { $action }
 table-gto-line = Linha GTO: { $action }
 table-ev-gap = Diferença de EV: { $amount } bb
-table-vs-profile-prompt = Oponente: { $profile }. { $about } Avaliado pelo EV contra este bot.
-table-profile-fallback = Esta biblioteca ainda não tem dados de { $profile }, então este spot é contra o oponente de referência. Reconstrua a biblioteca com perfis para jogar o pós-flop contra { $profile }.
+table-vs-profile-prompt = Adversário: { $profile }. { $about } Avaliado pelo EV contra este bot.
+table-profile-fallback = A biblioteca pós-flop instalada ainda não tem { $profile }, então este spot é contra a referência.
 table-hand-vs-profile = Todos os bots jogam como { $profile }. { $about } Avaliado pelo EV contra esses bots.
-table-hand-profile-fallback = Esta biblioteca ainda não tem dados de { $profile }, então o pós-flop é contra o oponente de referência. Reconstrua a biblioteca com perfis para jogar o pós-flop contra { $profile }.
+table-hand-profile-fallback = A biblioteca pós-flop instalada ainda não tem { $profile }, então depois do flop você joga contra a referência.
 table-hand-next-table = A próxima mão é contra { $profile }.
 
 ## Mixed tables (#29): one profile per bot seat.
 bot-table = Mesa ({ $seats })
 table-vs-table = Avaliado contra { $table }: EV contra esses bots.
-table-vs-table-prompt = Oponentes: { $table }. Avaliado pelo EV contra esses bots.
+table-vs-table-prompt = Adversários: { $table }. Avaliado pelo EV contra esses bots.
 table-seats-same = Igual para todos
 table-seats-each = Por assento
 table-seat-left = { $n }º
 table-seats-from-left = À sua esquerda:
-table-hand-vs-mixed = Mesa mista: cada bot joga o próprio perfil. O pré-flop é avaliado contra os oponentes ainda na mão, o pós-flop contra o bot que sobrou.
+table-hand-vs-mixed = Mesa mista: cada bot joga o próprio perfil. O pré-flop é avaliado contra os adversários ainda na mão, o pós-flop contra o bot que sobrou.
 table-hand-next-mixed = A próxima mão é na mesa mista.
 
 table-row-mode = Modo
@@ -135,7 +135,6 @@ table-replay-auto = Replay automático
 table-replay-playing = Repassando a mão…
 table-replay-skip = Pular replay
 table-replay-again = Rever a ação
-table-tl-folds = { $positions } fold
 table-tl-open = Open { $amount }
 table-tl-nbet = { $n }-bet { $amount }
 table-replay-earlier = Você está vendo um momento anterior da mão.

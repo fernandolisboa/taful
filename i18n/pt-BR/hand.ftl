@@ -2,19 +2,19 @@
 
 ## Table screen
 
-table-mode-drill = Drill
-table-subtitle-hand = Mãos completas contra bots (a referência ou o perfil escolhido), cash 6-max 100bb: preflop pelos charts, flop e turn pela biblioteca resolvida, river resolvido na hora.
-table-subtitle-drill = Treinando um vazamento: { $bucket }
+table-mode-drill = Treino
+table-subtitle-hand = Mãos completas contra bots (a referência ou o perfil escolhido), cash 6-max 100bb: pré-flop pelos charts, flop e turn pela biblioteca pós-flop, river resolvido na hora.
+table-subtitle-drill = Treinando um leak: { $bucket }
 table-hand-over-unsolved = A mão para aqui: o app ainda não tem a solução do flop para esta sequência de ações. O que você jogou até agora já tem nota. Siga para a próxima mão.
 table-hand-over-range = A mão para aqui: pelas ações anteriores, a solução não chega a este ponto com as suas cartas. O que você jogou até agora já tem nota. Siga para a próxima mão.
 table-hand-over-bot-range = A mão para aqui: { $profile } chegou aqui com cartas que a biblioteca não cobre. O que você jogou até agora já tem nota. Siga para a próxima mão.
 table-river-solved = River resolvido neste computador para esta mão.
 table-review-hand = Revisar a mão
-table-postflop-preflop = Preflop
+table-postflop-preflop = Pré-flop
 
 ## Streets, node types and board families
 
-street-preflop = Preflop
+street-preflop = Pré-flop
 street-flop = Flop
 street-turn = Turn
 street-river = River
@@ -44,11 +44,14 @@ texture-connected-2 = muito conectado
 
 ## Home: leaks
 
-home-leak-stats = { $mistakes } erros em { $decisions } decisões, { $loss } bb perdidos
+home-leak-stats = { $mistakes ->
+    [1] 1 erro
+   *[other] { $mistakes } erros
+} em { $decisions ->
+    [1] 1 decisão
+   *[other] { $decisions } decisões
+}, { $loss } bb perdidos
 home-leak-drill = Treinar isso
-
-## Review session
-
 
 ## Hand review
 
@@ -71,13 +74,33 @@ hand-review-empty-title = Nenhuma mão ainda
 
 hand-import-button = Importar mãos (PokerStars, GG)
 hand-import-running = Importando…
-hand-import-hint = Escolha arquivos de histórico de mãos do PokerStars ou do GG (cash, No Limit Hold'em): cada decisão que a biblioteca cobre ganha nota, e os erros vão para as suas revisões.
-hand-import-report = { $imported } mãos importadas · { $skipped } já estavam aqui, puladas · { $failed } não importadas
-hand-import-graded = { $graded } decisões com nota, { $mistakes } delas erros (agora nas suas revisões).
+hand-import-hint = Escolha arquivos de histórico de mãos do PokerStars ou do GG (cash, No Limit Hold'em): cada decisão que os charts e a biblioteca pós-flop cobrem ganha nota, e os erros vão para as suas revisões.
+hand-import-report = { $imported ->
+    [1] 1 mão importada
+   *[other] { $imported } mãos importadas
+} · { $skipped ->
+    [1] 1 já estava aqui, pulada
+   *[other] { $skipped } já estavam aqui, puladas
+} · { $failed ->
+    [1] 1 não importada
+   *[other] { $failed } não importadas
+}
+hand-import-graded = { $graded ->
+    [0] Nenhuma decisão com nota
+    [1] 1 decisão com nota
+   *[other] { $graded } decisões com nota
+}{ $mistakes ->
+    [0] , nenhum erro.
+    [1] , 1 erro (agora nas suas revisões).
+   *[other] , { $mistakes } erros (agora nas suas revisões).
+}
 hand-import-failed = Mão { $id } do { $site }: { $why }
-hand-import-more = …e mais { $n } não importadas.
-hand-import-unreadable = Não deu para ler { $file }: { $error }
-hand-import-error = A importação não começou: { $error }
+hand-import-more = { $n ->
+    [1] …e mais 1 não importada.
+   *[other] …e mais { $n } não importadas.
+}
+hand-import-unreadable = Não foi possível ler { $file }. Veja se o arquivo ainda está lá e se outro programa não o está usando.
+hand-import-error = A importação falhou, e nenhuma mão foi guardada. Veja se há espaço livre no disco e tente de novo.
 import-site-pokerstars = PokerStars
 import-site-gg = GG
 import-why-game = outro jogo ({ $detail })
@@ -88,13 +111,13 @@ import-why-blinds = blinds fora do normal (blind morto ou faltando)
 import-why-extra-money = dinheiro extra no pote (Cash Drop)
 import-why-no-hero = suas cartas não estão na mão
 import-why-players = menos de 2 ou mais de 9 jogadores
-import-why-malformed = texto que o importador não conseguiu seguir ({ $detail })
-import-ungraded-table-size = Sem nota daqui em diante: a mesa não tinha 6 jogadores, e a biblioteca é de 6-max.
-import-ungraded-stacks = Sem nota daqui em diante: as fichas estavam longe de 100 bb, e a biblioteca é de 100 bb.
-import-ungraded-off-tree = Sem nota daqui em diante: um tamanho de aposta ou linha que a biblioteca não tem (um limp, por exemplo).
-import-ungraded-unsolved = Sem nota daqui em diante: essa linha de preflop ainda não tem flop resolvido.
+import-why-malformed = o texto está incompleto ou num formato que o app não conhece
+import-ungraded-table-size = Sem nota daqui em diante: a mesa não tinha 6 jogadores, e as soluções são para 6-max.
+import-ungraded-stacks = Sem nota daqui em diante: as fichas estavam longe de 100 bb, e as soluções são para 100 bb.
+import-ungraded-off-tree = Sem nota daqui em diante: um tamanho de aposta ou linha que as soluções não têm (um limp, por exemplo).
+import-ungraded-unsolved = Sem nota daqui em diante: essa linha de pré-flop ainda não tem flop resolvido.
 import-ungraded-unsolved-flop = Sem nota daqui em diante: esse flop (ou turn) ainda não foi resolvido.
-import-ungraded-no-library = Sem nota daqui em diante: a biblioteca de pós-flop não está instalada.
+import-ungraded-no-library = Sem nota daqui em diante: a biblioteca pós-flop não está instalada. Escolha a pasta dela em Configurações › Dados.
 import-ungraded-not-in-range = Sem nota daqui em diante: sua mão saiu dos ranges resolvidos.
 
 ## Live hand logger (D31, #107)
@@ -102,12 +125,14 @@ import-ungraded-not-in-range = Sem nota daqui em diante: sua mão saiu dos range
 import-site-live = Ao vivo
 hand-review-logged = Registrada por você numa mesa ao vivo. As cartas dos outros jogadores só aparecem se você anotou.
 live-open = Registrar mão ao vivo
-live-saved = { $graded ->
-    [one] Mão registrada: 1 decisão com nota
-   *[other] Mão registrada: { $graded } decisões com nota
+live-save-failed = A mão não foi salva. Ela continua aqui: veja se há espaço livre no disco e tente de novo.
+live-saved = Mão registrada: { $graded ->
+    [0] nenhuma decisão com nota
+    [1] 1 decisão com nota
+   *[other] { $graded } decisões com nota
 }{ $mistakes ->
     [0] , nenhum erro.
-    [one] , 1 erro (agora nas suas revisões).
+    [1] , 1 erro (agora nas suas revisões).
    *[other] , { $mistakes } erros (agora nas suas revisões).
 }
 live-title = Registrar mão ao vivo
@@ -126,16 +151,16 @@ live-cancel = Cancelar
 live-undo = Desfazer
 live-to-act = Vez do { $position }
 live-to-act-hero = Sua vez ({ $position })
-live-call = Pagar { $amount }
-live-bet = Apostar
-live-raise = Aumentar para
+live-call = Call { $amount }
+live-bet = Bet
+live-raise = Raise para
 live-allin = All-in { $amount }
 live-bet-range = Valor total na rua: mínimo { $min } ({ $min_bb } bb), máximo { $max } ({ $max_bb } bb).
 live-pick-flop = Quais cartas saíram no flop?
 live-pick-turn = Qual carta saiu no turn?
 live-pick-river = Qual carta saiu no river?
 live-pick-hint = { $n ->
-    [one] Falta 1 carta.
+    [1] Falta 1 carta.
    *[other] Faltam { $n } cartas.
 }
 live-over = Mão terminada
@@ -150,13 +175,13 @@ live-error-stack = Confira as fichas do { $position }.
 live-error-card-taken = Essa carta já está na mão.
 live-error-card-count = Escolha o número certo de cartas para essa rua.
 live-error-engine = Essa ação não vale aqui.
-live-error-below-minimum = Abaixo do mínimo para apostar ou aumentar nessa hora.
+live-error-below-minimum = Abaixo do mínimo para um bet ou raise nessa hora.
 live-error-hero-cards = Escolha as suas duas cartas.
 live-error-amount = Digite o valor total da aposta, por exemplo 15 ou 7,50.
 
 # The hand list (#153).
 hand-list-tally = { $hands ->
-    [one] 1 mão guardada
+    [1] 1 mão guardada
    *[other] { $hands } mãos guardadas
 } · { $mistakes } com erro · { $loss } bb de EV perdido
 hand-filter-all = Todas
@@ -169,7 +194,7 @@ hand-filter-source-live = Ao vivo
 hand-filter-position = Posição
 hand-sort = Ordenar
 hand-sort-recent = Mais recentes
-hand-sort-ev-loss = Perda de EV
+hand-sort-ev-loss = EV perdido
 hand-col-hand = Mão
 hand-col-position = Posição
 hand-col-board = Mesa
@@ -196,7 +221,10 @@ hand-ending-hero-folded = { $street } · você foldou
 hand-ending-others-folded = { $street } · todos foldaram
 hand-ending-unfinished = { $street } · saiu antes do fim
 hand-ending-left-library = { $street } · fora da biblioteca
-hand-list-tally-short = { $hands } mãos · { $mistakes } com erro
+hand-list-tally-short = { $hands ->
+    [1] 1 mão
+   *[other] { $hands } mãos
+} · { $mistakes } com erro
 hand-import-short = Importar mãos
 hand-filter-source-any = Qualquer origem
 hand-filter-position-any = Qualquer posição

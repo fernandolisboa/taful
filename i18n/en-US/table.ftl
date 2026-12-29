@@ -15,7 +15,7 @@ table-pot = Pot { $amount } bb
 table-stack = { $amount } bb
 table-spot-prompt = Your move. Pick an action below.
 table-no-spot = No spot available.
-table-chart-error = Could not load the preflop chart: { $error }
+table-chart-error = The preflop charts could not be opened. Close and reopen { -product }; if it keeps failing, install the newest version.
 
 ## Actions (hero buttons show exactly the sizes in the tree, D4)
 
@@ -49,21 +49,21 @@ table-decisions = Your decisions
 table-new-hand = New hand
 table-hand-over-settled = Hand over. Your result: { $amount } bb.
 table-hand-over-only-fold = At this point folding is the only play the strategy has, so you folded without a question. Your result: { $amount } bb.
-table-hand-over-flop = Preflop is done. Postflop play needs the postflop library, which is not installed.
+table-hand-over-flop = Preflop is done. To play postflop, pick the postflop library folder in Settings › Data.
 table-hand-over-left = The hand stops here: this sequence of actions is not in the solution. What you played so far is graded. Go on to the next hand.
 table-hand-ev-loss = EV lost this hand: { $amount } bb
 
 ## Postflop spot mode (M4, spec §7)
 
-table-subtitle-postflop = Postflop, cash 6-max 100bb. Flop and turn decisions graded against the solved library.
+table-subtitle-postflop = Postflop, cash 6-max 100bb. Flop and turn decisions graded against the postflop library.
 table-postflop-any = All spots
 table-postflop-btn-bb-srp = BTN vs BB
 table-postflop-co-bb-srp = CO vs BB
 table-postflop-sb-bb-srp = SB vs BB
 table-postflop-btn-sb-3bp = BTN vs SB 3-bet
 table-postflop-co-btn-3bp = CO vs BTN 3-bet
-table-postflop-missing = The postflop library is not on this computer yet. It is built by tools/library-build and read from { $dir }.
-table-postflop-error = Could not load the postflop library: { $error }
+table-postflop-missing = The postflop library is not in { $dir }. Pick its folder in Settings › Data.
+table-postflop-error = The postflop library could not be read. Check its folder in Settings › Data.
 table-busy-dealing = Dealing…
 table-busy-acting = The other players are acting…
 
@@ -79,7 +79,7 @@ layout-edit-refused-grid = It can't go there: panels stay inside the grid.
 layout-edit-refused-empty = A panel can't be empty.
 layout-edit-refused-small = The { $panel } panel is too small: make it larger before saving.
 layout-edit-refused-invalid = That change would break the layout.
-layout-edit-save-failed = Could not save the layout. Your changes are still here.
+layout-edit-save-failed = Could not save the layout. Your changes are still here. Check that the disk has free space and try again.
 layout-panel-controls = Controls
 layout-panel-table = Table
 layout-panel-actions = Actions
@@ -108,9 +108,9 @@ table-exploit-line = Exploitative line: { $action }
 table-gto-line = GTO line: { $action }
 table-ev-gap = EV gap: { $amount } bb
 table-vs-profile-prompt = Opponent: { $profile }. { $about } Graded by EV against this bot.
-table-profile-fallback = This library has no { $profile } data yet, so this spot is against the reference opponent. Rebuild the library with profiles to play postflop against { $profile }.
+table-profile-fallback = The installed postflop library does not have { $profile } yet, so this spot is against the reference.
 table-hand-vs-profile = Every bot plays { $profile }. { $about } Graded by EV against these bots.
-table-hand-profile-fallback = This library has no { $profile } data yet, so postflop is against the reference opponent. Rebuild the library with profiles to play postflop against { $profile }.
+table-hand-profile-fallback = The installed postflop library does not have { $profile } yet, so after the flop you play against the reference.
 table-hand-next-table = The next hand is against { $profile }.
 
 ## Mixed tables (#29): one profile per bot seat.
@@ -135,7 +135,6 @@ table-replay-auto = Auto replay
 table-replay-playing = Replaying the hand…
 table-replay-skip = Skip replay
 table-replay-again = Replay the action
-table-tl-folds = { $positions } fold
 table-tl-open = Open { $amount }
 table-tl-nbet = { $n }-bet { $amount }
 table-replay-earlier = You are looking at an earlier moment of the hand.

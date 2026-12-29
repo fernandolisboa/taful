@@ -113,7 +113,7 @@ impl Shell {
             let entries = self
                 .app
                 .glossary_entries(&self.ui.glossary, locale)
-                .map_err(|e| e.to_string())?;
+                .map_err(|e| crate::failure::read_failed(&self.ui, &e))?;
             self.lesson.glossary = Some(Cache {
                 locale,
                 // Read after: reading may record nothing, but never trust

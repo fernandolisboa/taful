@@ -94,7 +94,7 @@ Em casa, abra **Revisão de mãos** (no Cockpit, "Mãos") e use "Registrar mão 
 2. Clique cada ação na ordem e escolha as cartas quando saírem.
 3. As cartas dos adversários são opcionais. Se a mão foi ao showdown e você não as viu, o resultado fica em branco, mas as notas valem igual.
 
-**O que recebe nota** é o mesmo das mãos importadas: seis jogadores na mão, stack perto de 100 bb, sem limp, no máximo dois no flop, um flop já resolvido e apostas de tamanho parecido com as da biblioteca. Esse último ponto pesa ao vivo: um raise de abertura acima de uns 4 bb já fica fora. Do ponto em que a mão sai disso em diante, não há mais notas, mas ela continua guardada para você rever.
+**O que recebe nota** é o mesmo das mãos importadas: seis jogadores na mão, stack perto de 100 bb, sem limp, no máximo dois no flop, um flop já resolvido e apostas de tamanho parecido com as da biblioteca. Esse último ponto pesa ao vivo: um open acima de uns 4 bb já fica fora. Do ponto em que a mão sai disso em diante, não há mais notas, mas ela continua guardada para você rever.
 
 Dá para aproveitar mais mãos com o que você viu na lição de full ring: se os três primeiros de uma mesa de nove foldaram, registre com seis jogadores, a partir do LJ, que entra como UTG. Mãos com straddle ou ante não têm como ser registradas fielmente: guarde essas nas suas anotações.
 

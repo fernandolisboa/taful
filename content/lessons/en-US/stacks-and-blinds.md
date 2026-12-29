@@ -21,4 +21,4 @@ The blinds start the pot: 0.5 bb from the SB and 1 bb from the BB, 1.5 bb in tot
 
 You can never win more from a player than the smaller of your two stacks. That smaller stack is the [effective stack](term:effective-stack). If you have 150 bb and your opponent has 80 bb, the effective stack is 80 bb: the extra 70 bb you hold do not matter in this hand.
 
-The first slice of Taful plays **100 bb** cash games, the most common format online. Stack depth changes strategy a lot: the deeper the stacks, the more room there is to bet on later streets.
+Taful trains **100 bb** cash games, the most common format online. Stack depth changes strategy a lot: the deeper the stacks, the more room there is to bet on later streets.

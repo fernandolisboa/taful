@@ -95,8 +95,8 @@ pub struct RangesView {
     /// Hands the last grading sent to the review queue (its mistakes).
     pub new_reviews: usize,
     /// No spot could be dealt (the chart did not open).
-    pub error: Option<String>,
-    /// The screen visit that last saw `error` (a new visit retries).
+    pub failed: bool,
+    /// The screen visit that last saw `failed` (a new visit retries).
     pub error_visit: usize,
     /// The last grading could not be stored.
     pub grade_failed: bool,
@@ -125,7 +125,7 @@ impl Default for RangesView {
             drag: None,
             grade: None,
             new_reviews: 0,
-            error: None,
+            failed: false,
             error_visit: 0,
             grade_failed: false,
             history: Vec::new(),
@@ -197,11 +197,11 @@ impl Shell {
         match fixed.map_or_else(|| self.app.next_range_spot(&filter, avoid), Ok) {
             Ok(s) => {
                 self.ranges.spot = Some(s);
-                self.ranges.error = None;
+                self.ranges.failed = false;
             }
             Err(e) => {
                 taful_app::log_error!("range trainer: {e}");
-                self.ranges.error = Some(e.to_string());
+                self.ranges.failed = true;
             }
         }
         self.ranges_clear();
@@ -506,12 +506,12 @@ impl Shell {
         );
         // The first visit deals a spot (also when the app opens here); a
         // failed deal is tried again on the next visit.
-        if self.ranges.spot.is_none() && self.ranges.error.is_none() {
+        if self.ranges.spot.is_none() && !self.ranges.failed {
             self.ranges_next();
         }
         if self.screen_visit != self.ranges.error_visit {
             self.ranges.error_visit = self.screen_visit;
-            if self.ranges.spot.is_none() && self.ranges.error.take().is_some() {
+            if self.ranges.spot.is_none() && self.ranges.failed {
                 self.ranges_next();
             }
         }

@@ -32,7 +32,7 @@ Five days of this make {{ calc: mul(a=25, b=5) | int }} minutes per week, a litt
 - **Pick the theme** at the start, from the biggest leak that repeats or from the next lesson.
 - **Read the lesson** on the first day and reread it on the last. The second reading usually shows what you thought you had understood.
 - **Play** with the theme in mind. One goal per session: "today I pay attention to the size of my river bets".
-- **Import your hands** after each session and review right away the ones that cost the most EV. Hand review ("Hands" in Cockpit) lists only the 30 most recent.
+- **Import your hands** after each session and review right away the ones that cost the most EV. In Hand review ("Hands" in Cockpit), sort by "EV lost".
 
 ## Before and after playing
 

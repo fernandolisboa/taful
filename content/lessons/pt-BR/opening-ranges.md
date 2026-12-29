@@ -1,7 +1,7 @@
 +++
 id = "opening-ranges"
 version = 1
-title = "Ranges de abertura por posição"
+title = "Ranges de open por posição"
 prerequisites = ["ranges-101"]
 tags = ["preflop"]
 glossary = ["rfi", "position", "range"]
@@ -9,7 +9,7 @@ unlock = { quiz = "opening-ranges-quiz" }
 minutes = 7
 +++
 
-# Ranges de abertura por posição
+# Ranges de open por posição
 
 Quando todos antes de você foldam, você pode ser o primeiro a aumentar: um [open raise](term:rfi) (também chamado de RFI, raise first in). No 6-max com 100 bb os charts do Taful abrem para 2,5 bb, e para 3 bb no small blind.
 

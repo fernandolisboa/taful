@@ -34,7 +34,7 @@ salao-home-calc-pace = average time · { $percent }% right
 salao-home-calc-none = no answers yet
 salao-home-table-week = Table · this week
 salao-home-decisions = { $count ->
-    [one] decision
+    [1] decision
    *[other] decisions
 }
 salao-home-table-good = { $percent }% best or correct
@@ -42,10 +42,10 @@ salao-home-table-none = no decisions this week
 salao-home-play = Play
 salao-home-leaks-sub = where your graded decisions lose the most EV
 salao-leak-stats = { $mistakes ->
-    [one] { $mistakes } mistake
+    [1] { $mistakes } mistake
    *[other] { $mistakes } mistakes
 } in { $decisions ->
-    [one] { $decisions } decision
+    [1] { $decisions } decision
    *[other] { $decisions } decisions
 }
 salao-bb = bb
@@ -53,20 +53,20 @@ salao-bb = bb
 ## Lessons
 
 salao-lessons-of = of { $total ->
-    [one] 1 lesson
+    [1] 1 lesson
    *[other] { $total } lessons
 }
 salao-of = of { $total }
 salao-track-current = In progress
 salao-track-locked = { $count ->
-    [one] 1 lesson
+    [1] 1 lesson
    *[other] { $count } lessons
 } · locked for now.
 salao-lesson-next = next
 salao-lesson-continue = Continue
 salao-lesson-quiz = quiz { $score }
 salao-track-open = { $count ->
-    [one] 1 lesson
+    [1] 1 lesson
    *[other] { $count } lessons
 }
 
@@ -84,7 +84,7 @@ salao-option-best = best EV
 salao-verdict-with = { $action } with
 salao-repeat-spot = Repeat this spot
 salao-session = Session · { $count ->
-    [one] 1 decision
+    [1] 1 decision
    *[other] { $count } decisions
 }
 salao-session-ev = EV lost { $amount } bb

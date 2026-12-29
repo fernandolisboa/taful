@@ -19,7 +19,7 @@ id = "leaks"
 kind = "choice"
 prompt = { en-US = "Leaks on the home screen group spots by…", pt-BR = "Os leaks na tela inicial agrupam spots por…" }
 choices = [
-    { en-US = "Configuration, street, node type and texture", pt-BR = "Configuração, rodada, tipo de nó e textura" },
+    { en-US = "Configuration, street, kind of decision and texture", pt-BR = "Configuração, rodada, tipo de decisão e textura" },
     { en-US = "Day of the week", pt-BR = "Dia da semana" },
     { en-US = "Opponent name", pt-BR = "Nome do adversário" },
 ]

@@ -144,6 +144,21 @@ impl Rejected {
             _ => "",
         }
     }
+
+    /// Where the importer stopped following a malformed hand, for the error
+    /// log: never the hand's own text, which the log promises not to hold.
+    pub fn place(&self) -> Option<&str> {
+        let Rejected::Malformed(s) = self else {
+            return None;
+        };
+        Some(if s.starts_with("line ") {
+            s
+        } else if s.starts_with("header") {
+            "header"
+        } else {
+            "the actions do not follow the rules"
+        })
+    }
 }
 
 impl std::fmt::Display for Rejected {
@@ -685,6 +700,15 @@ fn cash_out(act: &str) -> Option<Amount> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_malformed_hand_is_logged_without_its_text() {
+        let place = |s: &str| Rejected::Malformed(s.into()).place().map(str::to_owned);
+        assert_eq!(place("line 12: board").as_deref(), Some("line 12: board"));
+        assert_eq!(place("header: Hand #1 AhKd").as_deref(), Some("header"));
+        assert!(!place("Ana bets 5").unwrap().contains("Ana"));
+        assert_eq!(Rejected::NoHero.place(), None);
+    }
 
     #[test]
     fn amounts() {

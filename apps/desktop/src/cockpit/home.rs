@@ -294,7 +294,7 @@ fn accuracy(ui: &Ui, pal: &Pal, t: &Trend, w: f32) -> Div {
         ),
         None => dash(ui, pal),
     };
-    let points = t.delta.map(|d| format!("{:.0}", (d * 100.).abs()));
+    let points = t.delta.map(|d| (d * 100.).abs().round() as i64);
     let detail = match t.value {
         Some(_) => change(
             ui,

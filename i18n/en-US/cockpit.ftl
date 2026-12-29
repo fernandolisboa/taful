@@ -66,7 +66,10 @@ cockpit-day-4 = F
 cockpit-day-5 = S
 cockpit-day-6 = S
 cockpit-kpi-accuracy = Accuracy · 7 days
-cockpit-kpi-points = { $points } pts
+cockpit-kpi-points = { $points ->
+    [1] 1 pt
+   *[other] { $points } pts
+}
 cockpit-kpi-vs-last-week = vs. the week before
 cockpit-kpi-no-trend = no earlier week to compare with
 cockpit-kpi-ev = EV lost per decision
@@ -116,7 +119,7 @@ cockpit-shortcuts-title = Shortcuts
 cockpit-sc-spot = Table · Spot mode
 cockpit-sc-spot-body = Preflop decisions from the charts
 cockpit-sc-postflop = Table · Postflop
-cockpit-sc-postflop-body = Flop and turn from the solved library
+cockpit-sc-postflop-body = Flop and turn from the postflop library
 cockpit-sc-hand = Table · Full hand
 cockpit-sc-hand-body = Preflop to river against the bots
 cockpit-sc-calc = Mental math
@@ -157,7 +160,7 @@ cockpit-table-crumb-spot = spot { $n }
 cockpit-table-crumb-hand = hand { $n }
 cockpit-sel-stack = Stack
 cockpit-key-space = Space
-cockpit-repeat = Replay
+cockpit-repeat = Repeat
 cockpit-table-turn = { $street } · your turn on the { $position }
 cockpit-table-replay = { $street } · replay
 cockpit-table-wait = { $street } · waiting

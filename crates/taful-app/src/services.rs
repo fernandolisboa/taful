@@ -414,7 +414,10 @@ impl App {
             self.store.now()
         ));
         std::fs::copy(src, &copy)?;
-        let result = self.backup_now().map(|_| ()).and_then(|()| {
+        let backup = self
+            .backup_now()
+            .map_err(|e| crate::Error::SafetyBackup(Box::new(e)));
+        let result = backup.and_then(|_| {
             self.store.import_from(&copy)?;
             Ok(())
         });
@@ -519,6 +522,14 @@ pub(crate) mod tests {
         let other = tempfile::tempdir().unwrap();
         let mut b = App::open(other.path()).unwrap();
         assert_eq!(b.locale(), Locale::PtBr);
+        // Without the backup made first, nothing is replaced.
+        b.set_backup_dir(&export.join("no-folder")).unwrap();
+        assert!(matches!(
+            b.import_from(&export),
+            Err(crate::Error::SafetyBackup(_))
+        ));
+        assert_eq!(b.locale(), Locale::PtBr);
+        b.set_backup_dir(&other.path().join("backups")).unwrap();
         b.import_from(&export).unwrap();
         assert_eq!(b.locale(), Locale::EnUs);
     }

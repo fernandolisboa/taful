@@ -1,6 +1,6 @@
 # Mental-math trainer (spec §11).
 
-calc-intro = Answer fast: right within the target time rates Good, within half of it Easy. Wrong or slow answers go to your review queue.
+calc-intro = Answer fast: right within the target time rates Good, within half of it Easy. Wrong or slow answers go to your reviews.
 calc-mixed = Mixed
 calc-kind-outs = Outs
 calc-kind-rule_of_2_and_4 = Rule of 2 and 4
@@ -12,14 +12,14 @@ calc-kind-equity_vs_range = Equity vs range
 
 calc-prompt-outs = You hold { $hero } against { $villain } on { $board }. How many outs do you have?
 calc-prompt-rule_of_2_and_4 = { $outs } outs, { $cards ->
-    [one] one card
+    [1] one card
    *[other] two cards
 } to come. Chance to hit, in %?
-calc-prompt-pot_odds = Pot { $pot } bb, villain bets { $bet } bb. Equity needed to call, in %?
-calc-prompt-mdf = Villain bets { $pct }% of the pot. Minimum defense frequency, in %?
+calc-prompt-pot_odds = Pot { $pot } bb, your opponent bets { $bet } bb. Equity needed to call, in %?
+calc-prompt-mdf = Your opponent bets { $pct }% of the pot. Minimum defense frequency, in %?
 calc-prompt-alpha = You bluff { $pct }% of the pot. Folds needed to break even, in %?
 calc-prompt-spr = Effective stack { $stack } bb, pot { $pot } bb. SPR?
-calc-prompt-equity_vs_range = You hold { $hero } on { $board }. Villain's range: { $range }. Your equity, in %?
+calc-prompt-equity_vs_range = You hold { $hero } on { $board }. Your opponent's range: { $range }. Your equity, in %?
 
 calc-shortcut-outs = Shortcut: count by draw type (flush 9, open-ender 8, gutshot 4, overcards 3 each), drop cards that pair the board.
 calc-shortcut-rule_of_2_and_4 = Shortcut: outs × 2 with one card to come, outs × 4 with two (minus one per out above 8).
@@ -39,7 +39,7 @@ calc-result-right = Right
 calc-result-wrong = Wrong
 calc-result-skipped = Skipped
 calc-your-answer = Your answer: { $value }
-calc-queued = { $kind } is in your review queue.
+calc-queued = { $kind } is in your reviews.
 
 rating-again = Again
 rating-hard = Hard
@@ -66,10 +66,10 @@ drills-textures-title = Flop textures
 drills-textures-body = Read the flop, then guess what the solver does.
 drills-textures-example = Dry · rainbow · BTN's advantage
 drills-textures-flops = { $count ->
-    [one] { $count } flop
+    [1] { $count } flop
    *[other] { $count } flops
 }
-drills-textures-no-library = Needs the solver library
+drills-textures-no-library = Needs the postflop library
 calc-back = ← Back to drills
 
 ## Range trainer, paint the grid (D29, #103).
@@ -84,7 +84,7 @@ ranges-brush-call = Call (C)
 ranges-situation = Situation
 ranges-situation-any = Random
 ranges-situation-open = Open the pot
-ranges-situation-vs = Against an open
+ranges-situation-vs = Vs open
 ranges-position = Your position
 ranges-position-any = Random
 ranges-opener = Who opened
@@ -115,18 +115,18 @@ ranges-chart-open = opens
 ranges-chart-raise = raise
 ranges-chart-call = call
 ranges-reviews = { $count ->
-    [one] 1 wrong hand became a review.
+    [1] 1 wrong hand became a review.
    *[other] { $count } wrong hands became reviews.
 }
 ranges-perfect = All right. No new reviews.
-ranges-grade-failed = The grade could not be saved. Try again.
-ranges-unavailable = The preflop chart could not be opened.
+ranges-grade-failed = The grade could not be saved. Check that the disk has free space and try again.
+ranges-unavailable = The preflop chart could not be opened. Close and reopen { -product }; if it keeps failing, install the newest version.
 ## Range trainer, hand by hand (D29, #104).
 
 ranges-mode-paint = Paint the grid
 ranges-mode-hands = Hand by hand
 ranges-hand-prompt = What do you do with this hand?
-ranges-hand-failed = The next hand could not be dealt. Try restarting.
+ranges-hand-failed = The next hand could not be dealt. Click Restart.
 ranges-session = Session
 ranges-session-right = { $right } of { $count } right so far
 ranges-timer = Time per hand
@@ -136,10 +136,13 @@ ranges-hands-hint = Answer with the buttons or the key next to each one. If time
 ranges-restart = Restart
 ranges-again = New session
 ranges-hands-grid = The spot's chart. Outlined with an ×: the hands you missed.
-ranges-hands-score = { $right } of { $count } hands right
+ranges-hands-score = { $count ->
+    [1] { $right } of 1 hand right
+   *[other] { $right } of { $count } hands right
+}
 ranges-hands-ev = Mean EV loss: { $amount } bb per hand
 ranges-hands-timeouts = { $count ->
-    [one] 1 hand not answered in time.
+    [1] 1 hand not answered in time.
    *[other] { $count } hands not answered in time.
 }
 ranges-hands-more = and { $count } more
@@ -149,8 +152,8 @@ ranges-line-timeout = { $hand }: out of time · best { $best }
 
 ## Texture drills (D30)
 textures-intro = Dry or wet: wet is two points or more, adding suits (two-tone 1, monotone 2) and connection (connected 1, very connected 2), minus 1 on a paired flop. Advantage: whoever is 8 equity points ahead; when closer, whoever has 5 points more very strong hands (the best 10% on this flop).
-textures-no-library = Needs the solver library
-textures-no-library-body = This drill uses the solved flops of the postflop library, which is not on this computer yet. Pick its folder in Settings.
+textures-no-library = Needs the postflop library
+textures-no-library-body = This drill uses the flops of the postflop library, which is not on this computer. Pick its folder in Settings › Data.
 textures-deal-failed = Could not deal a flop right now. Try another spot.
 textures-who = { $aggressor } made the last bet before the flop; { $defender } called.
 textures-step-read = 1. Read the flop
@@ -203,10 +206,12 @@ calc-detail-skipped = No answer.
 calc-detail-off =
     { $side ->
         [below] { $unit ->
+            [point] { $diff } point too low.
             [percent] { $diff } points too low.
            *[other] { $diff } too low.
         }
        *[above] { $unit ->
+            [point] { $diff } point too high.
             [percent] { $diff } points too high.
            *[other] { $diff } too high.
         }
@@ -247,7 +252,7 @@ calc-session-of = of { $count } right
 calc-session-empty = No answers yet in this session.
 calc-session-mean = Mean time
 calc-session-target = Target
-calc-session-queued = In the review queue
+calc-session-queued = In your reviews
 calc-yes = yes
 calc-no = no
 calc-rule-title = How the rating works
@@ -300,14 +305,17 @@ ranges-before = This spot before
 ranges-before-none = First time on this spot.
 ranges-before-today = Today
 ranges-before-yesterday = Yesterday
-ranges-before-days = { $count } days ago
+ranges-before-days = { $count ->
+    [1] 1 day ago
+   *[other] { $count } days ago
+}
 ranges-before-score = { $pct }% of combos
 ranges-before-mistakes = { $count ->
     [0] no mistakes
-    [one] { $count } wrong hand
+    [1] { $count } wrong hand
    *[other] { $count } wrong hands
 }
 ranges-before-queued = { $count ->
-    [one] { $count } hand of this spot is in reviews.
+    [1] { $count } hand of this spot is in reviews.
    *[other] { $count } hands of this spot are in reviews.
 }

@@ -10,7 +10,7 @@ tour-reset-done = The tours will show again on each screen.
 tour-reset-title = Guided tours
 
 tour-home-nav-title = Everything starts here
-tour-home-nav-body = Learn has the lessons, Practice has the table, mental math and your reviews, Analyze has the hands you played.
+tour-home-nav-body = Learn has the lessons, Practice has the table, the drills and your reviews, Analyze has the hands you played.
 tour-home-continue-title = Your next step
 tour-home-continue-body = What to do now: today's reviews, the lesson that is up, or table practice on your last lesson. One click takes you there.
 tour-home-stats-title = Your daily routine
@@ -51,10 +51,10 @@ tour-ranges-side-body = Once graded, the grid shows the chart: what you played t
 
 tour-drills-title = Short drills
 tour-drills-body = Each card opens a drill of a few minutes. What you miss comes back in your reviews.
-tour-review-title = Your review queue
-tour-review-body = Spots you missed, wrong quiz answers and slow calcs come back here when you are about to forget them. A few minutes a day keeps them fresh.
+tour-review-title = Your reviews
+tour-review-body = Spots you missed, wrong quiz answers and slow mental math come back here when you are about to forget them. A few minutes a day keeps them fresh.
 tour-hand-review-title = Your hands
-tour-hand-review-body = Every full hand you play lands here, with a grade for each decision and a step-by-step replay.
+tour-hand-review-body = Every full hand you play, import or log lands here, with a grade for each decision and a step-by-step replay.
 tour-settings-title = Make it yours
 tour-settings-body = Settings are grouped in tabs: General, Appearance, Study, Data and Updates.
 

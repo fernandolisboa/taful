@@ -428,8 +428,8 @@ mod tests {
     #[test]
     fn arguments_are_formatted() {
         let l = Localizer::new(Locale::PtBr).unwrap();
-        let text = l.tr_args("screen-coming-in", &[("milestone", "M2".into())]);
-        assert!(text.contains("M2"), "{text}");
+        let text = l.tr_args("footer-version", &[("version", "9.8.7".into())]);
+        assert!(text.contains("9.8.7"), "{text}");
     }
 
     #[test]

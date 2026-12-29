@@ -37,4 +37,4 @@ you: CO
 order: SB BB UTG HJ CO BTN
 ```
 
-In Fundamentos you will see how your seat changes which hands are worth playing. For now, the names and the order are enough.
+In Fundamentals you will see how your seat changes which hands are worth playing. For now, the names and the order are enough.
