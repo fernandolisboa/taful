@@ -18,6 +18,9 @@ use crate::preflop::{GradedDecision, argmax};
 const PURE_FREQ: f32 = 0.99;
 /// The next action is further behind than this (bb): not a close choice.
 const CLOSE_GAP_BB: f32 = 0.1;
+/// Against a profile the reference's mixing says little about the exploit:
+/// this far ahead (bb), what the reference plays most is obvious too.
+const WIDE_GAP_BB: f32 = 1.0;
 
 /// How often each difficulty is dealt, when hero's range has hands of it.
 /// Clear hands stay in, or "it must be close" would give the answer away.
@@ -68,7 +71,8 @@ impl Options<'_> {
         // Against a profile too: where the exploit is not what the reference
         // always plays, there is something to think about.
         let pure = self.freqs.get(best).is_none_or(|&f| f > PURE_FREQ);
-        if pure && self.gap() > CLOSE_GAP_BB {
+        let usual = self.vs_profile && best == argmax(self.freqs);
+        if (pure && self.gap() > CLOSE_GAP_BB) || (usual && self.gap() > WIDE_GAP_BB) {
             return Difficulty::Clear;
         }
         let missable = (0..self.evs.len()).any(|a| {

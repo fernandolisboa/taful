@@ -1145,6 +1145,11 @@ mod tests {
                     folds += u64::from(d.actions[d.best()] == Action::Fold);
                 }
                 let pct = |n: u64| 100 * n / deals;
+                println!(
+                    "{vs:?} {kind:?}: {}% clear, {}% folds",
+                    pct(clear),
+                    pct(folds)
+                );
                 assert!(
                     (10..=35).contains(&pct(clear)),
                     "{vs:?} {kind:?}: {clear} clear"

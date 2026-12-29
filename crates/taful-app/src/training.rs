@@ -601,12 +601,12 @@ impl App {
         })?)
     }
 
-    /// The hand class of the latest mistake on spot template `key` (what its
-    /// review asks about, D35).
-    pub(crate) fn last_missed_class(&self, key: &str) -> Result<Option<HandClass>> {
+    /// The hand class of the latest mistake that reviewed the
+    /// item (what its next review asks about, D35).
+    pub(crate) fn last_missed_class(&self, item_id: &str) -> Result<Option<HandClass>> {
         Ok(self
             .store
-            .last_missed_hand(key)?
+            .last_missed_hand(item_id)?
             .and_then(|h| h.parse().ok())
             .map(HandClass::of))
     }
@@ -1563,6 +1563,53 @@ mod tests {
         println!("{clear} of {reviews} clear, {same} the same class");
         assert!(clear * 5 <= reviews, "{clear} of {reviews} clear");
         assert!(same < reviews, "neighbours come up too");
+    }
+
+    /// #147: leak drills deal like spot mode, and a mistake on the same
+    /// template that did not review the item (a range trainer review) does
+    /// not change what the item asks.
+    #[test]
+    fn drills_favour_close_hands_and_items_keep_their_own_mistake() {
+        use crate::preflop::SpotKind;
+
+        let (mut a, _) = app_at(1_000_000);
+        let t = a.trainers().unwrap();
+        let bucket = LeakBucket {
+            spot: PREFLOP.into(),
+            street: Street::Preflop,
+            node_type: NodeType::Preflop(SpotKind::Vs3Bet),
+            texture: None,
+            opponent: None,
+        };
+        let clear = (0..200)
+            .filter(|&seed| {
+                let s = t.spot_for_bucket(&bucket, seed).unwrap();
+                let d = t.answer(&s, s.actions(&t)[0]).unwrap();
+                d.difficulty(t.preflop.thresholds()) == Difficulty::Clear
+            })
+            .count();
+        assert!(clear <= 70, "{clear} of 200 clear");
+
+        let (spot, d) = (0..)
+            .map(|seed| t.spot_for_bucket(&bucket, seed).unwrap())
+            .find_map(|s| miss(&t, &s).map(|d| (s, d)))
+            .unwrap();
+        let ctx = spot.context(&t);
+        a.record_spot_decision(&d, &ctx, None).unwrap();
+        let item = a
+            .store
+            .review_item("spot_template", &ctx.template.key())
+            .unwrap()
+            .unwrap();
+        let class = HandClass::of(spot.hand());
+        let (other, d) = (0..)
+            .map(|seed| t.spot_for_template(&ctx.template, seed).unwrap())
+            .filter(|s| HandClass::of(s.hand()) != class)
+            .find_map(|s| miss(&t, &s).map(|d| (s, d)))
+            .unwrap();
+        a.store_decision(None, &d, &other.context(&t), None)
+            .unwrap();
+        assert_eq!(a.last_missed_class(&item.id).unwrap(), Some(class));
     }
 
     /// #147: in free play a right answer leaves a mistake's item alone when

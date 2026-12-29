@@ -248,7 +248,7 @@ impl App {
                         continue;
                     };
                     let pick = self
-                        .last_missed_class(&item.key)?
+                        .last_missed_class(&item.id)?
                         .map_or(HandPick::Any, HandPick::Near);
                     let trainers = self.trainers()?;
                     // A few fresh seeds: a deal can miss by bad luck.

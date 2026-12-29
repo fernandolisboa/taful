@@ -962,17 +962,17 @@ impl Store {
         Ok(rows.collect::<rusqlite::Result<_>>()?)
     }
 
-    /// The hand of the latest decision on spot template `key` graded below
-    /// `correct`, if any.
-    pub fn last_missed_hand(&self, key: &str) -> Result<Option<String>> {
+    /// The hand of the latest mistake that reviewed `item_id`, if any.
+    pub fn last_missed_hand(&self, item_id: &str) -> Result<Option<String>> {
         Ok(self
             .conn()
             .query_row(
-                "SELECT hero_combo FROM decisions
-                 WHERE template_key = ?1 AND deleted_at IS NULL
-                     AND grade IN ('inaccuracy', 'mistake', 'blunder')
-                 ORDER BY created_at DESC, id DESC LIMIT 1",
-                params![key],
+                "SELECT d.hero_combo FROM review_log l
+                 JOIN decisions d ON d.id = l.source_id
+                 WHERE l.item_id = ?1 AND l.source_kind = 'decision'
+                     AND d.grade IN ('inaccuracy', 'mistake', 'blunder')
+                 ORDER BY l.reviewed_at DESC, l.rowid DESC LIMIT 1",
+                params![item_id],
                 |r| r.get(0),
             )
             .optional()?)
@@ -1447,9 +1447,6 @@ mod tests {
         assert!((b[0].total_ev_loss - 4.25).abs() < 1e-9);
         assert_eq!(s.bucket_stats(1).unwrap()[0].decisions, 1, "window");
         assert_eq!(b[0].opponent, "reference");
-        assert_eq!(s.last_missed_hand("nothing").unwrap(), None);
-        let key = "v2|k|btn-bb-srp||A-r-u-0|BB|reference";
-        assert_eq!(s.last_missed_hand(key).unwrap().as_deref(), Some("AsKs"));
         assert_eq!(ds[0].opponent.as_deref(), Some("reference"));
 
         // Grades since a moment: everything so far, nothing after now.
