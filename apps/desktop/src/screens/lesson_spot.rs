@@ -4,15 +4,17 @@
 //! be solved); without the library the lesson says so in their place.
 //!
 //! The table's letters answer a spot too (#176). The page scrolls and may
-//! hold several, so they go to the first open spot whose buttons are whole
-//! on screen; any other spot shows its keys faint.
+//! hold several, so they go to one open spot in view ([`takes_letters`]);
+//! any other shows its keys faint.
 
 use std::cell::Cell;
 use std::collections::HashMap;
 use std::rc::Rc;
 use std::sync::Arc;
 
-use gpui::{AnyElement, Context, KeyDownEvent, Task, Window, canvas, div, prelude::*, px};
+use gpui::{
+    AnyElement, Bounds, Context, KeyDownEvent, Pixels, Task, Window, canvas, div, prelude::*, px,
+};
 use taful_app::lesson_spot::{NoSpot, SpotDraft, solves_river};
 use taful_app::model::{DrillSpot, OpenLesson, Trainers};
 use taful_app::preflop::{Action, GradedDecision};
@@ -24,6 +26,43 @@ use crate::focus::Press;
 use crate::screens::table::{spot_prompt, story_columns};
 use crate::shell::Shell;
 use crate::widgets::{button, button_keyed, card, glossed, muted, subhead, title};
+
+/// How much of a spot is on screen.
+#[derive(Clone, Copy, Default, PartialEq)]
+struct Seen {
+    /// The row of buttons is whole, not cut by the page's edge.
+    row: bool,
+    /// The share of the table in view.
+    table: f32,
+    /// Tab is on one of the buttons.
+    focused: bool,
+}
+
+/// The table's share that has the board and hero's cards in view, in every
+/// style (its top has only the far seats).
+const TABLE_IN_VIEW: f32 = 0.7;
+
+/// The spot, of the open ones in the text's order, that the letters answer:
+/// the one Tab is on, or else the one most in view. A spot counts only with
+/// its cards and all its buttons on screen: the answer is recorded.
+fn takes_letters(open: &[Seen]) -> Option<usize> {
+    if let Some(i) = open.iter().position(|s| s.row && s.focused) {
+        return Some(i);
+    }
+    let mut best: Option<usize> = None;
+    for (i, s) in open.iter().enumerate() {
+        if s.row && s.table >= TABLE_IN_VIEW && best.is_none_or(|b| s.table > open[b].table) {
+            best = Some(i);
+        }
+    }
+    best
+}
+
+/// The share of `at.0..at.1` inside `clip.0..clip.1`.
+fn share(at: (f32, f32), clip: (f32, f32)) -> f32 {
+    let shown = at.1.min(clip.1) - at.0.max(clip.0);
+    (shown / (at.1 - at.0).max(1.)).clamp(0., 1.)
+}
 
 /// The open lesson's spots, by [`SpotDraft::key`].
 #[derive(Default)]
@@ -39,9 +78,8 @@ struct SpotRun {
     found: Option<Result<Box<DrillSpot>, NoSpot>>,
     /// The answer on screen, and whether it was the one recorded.
     answer: Option<(Box<GradedDecision>, bool)>,
-    /// Whether the last frame painted the row of buttons whole, not cut by
-    /// the page's edge.
-    on_screen: Rc<Cell<bool>>,
+    /// How the last frame painted the spot.
+    seen: Rc<Cell<Seen>>,
     _task: Task<()>,
 }
 
@@ -99,24 +137,26 @@ impl Shell {
                 SpotRun {
                     found: None,
                     answer: None,
-                    on_screen: Rc::default(),
+                    seen: Rc::default(),
                     _task: task,
                 },
             );
         }
     }
 
-    /// The open spot the letters answer now: the first with its buttons
-    /// whole on screen.
+    /// The open spot the letters answer now.
     fn live_spot(&self) -> Option<&SpotDraft> {
         let Some(Ok(open)) = &self.lesson.open else {
             return None;
         };
-        open.doc.spots().find(|d| {
-            self.lesson.spots.runs.get(&d.key()).is_some_and(|r| {
-                matches!(r.found, Some(Ok(_))) && r.answer.is_none() && r.on_screen.get()
+        let (drafts, seen): (Vec<_>, Vec<_>) = (open.doc.spots())
+            .filter_map(|d| {
+                let run = self.lesson.spots.runs.get(&d.key())?;
+                let waits = matches!(run.found, Some(Ok(_))) && run.answer.is_none();
+                waits.then(|| (d, run.seen.get()))
             })
-        })
+            .unzip();
+        takes_letters(&seen).map(|i| drafts[i])
     }
 
     /// A quiz question that takes a typed number is waiting: the digits
@@ -236,27 +276,9 @@ impl Shell {
         };
         let keys = spot_keys(&actions, self.quiz_takes_digits());
         let live = self.live_spot().is_some_and(|d| d.key() == key);
-        let mut row = div().relative().flex().flex_wrap().gap(px(t.spacing.sm));
-        if let Some(run) = run {
-            let seen = run.on_screen.clone();
-            row = row.child(
-                canvas(
-                    |_, _, _| (),
-                    move |at, _, window, _| {
-                        let clip = window.content_mask().bounds;
-                        let whole = at.top() >= clip.top() && at.bottom() <= clip.bottom();
-                        // The caps follow in the next frame.
-                        if seen.replace(whole) != whole {
-                            window.request_animation_frame();
-                        }
-                    },
-                )
-                .absolute()
-                .top_0()
-                .left_0()
-                .size_full(),
-            );
-        }
+        // Where this frame paints the buttons.
+        let row_at = Rc::<Cell<Bounds<Pixels>>>::default();
+        let row = div().relative().flex().flex_wrap().gap(px(t.spacing.sm));
         let mut row = row.children(actions.into_iter().enumerate().map(|(i, a)| {
             let draft = draft.clone();
             button_keyed(
@@ -345,6 +367,7 @@ impl Shell {
                     .gap(px(t.spacing.xl))
                     .child(
                         div()
+                            .relative()
                             .flex()
                             .flex_col()
                             .gap(px(t.spacing.lg))
@@ -356,7 +379,8 @@ impl Shell {
                                 false,
                                 felt::room_scale(&ui, self.room_w, t.spacing.xl),
                             ))
-                            .child(row),
+                            .child(row.child(span(&row_at)))
+                            .children(run.map(|r| watch(&r.seen, row_at))),
                     )
                     .child(panel),
             )
@@ -425,6 +449,43 @@ impl Shell {
     }
 }
 
+/// A child that reports where its parent is painted.
+fn span(at: &Rc<Cell<Bounds<Pixels>>>) -> impl IntoElement + use<> {
+    let at = at.clone();
+    canvas(|_, _, _| (), move |b, _, _, _| at.set(b))
+        .absolute()
+        .top_0()
+        .left_0()
+        .size_full()
+}
+
+/// The last child of the column with the table and, under it, the buttons
+/// painted at `row`: keeps in `seen` how much of them is on screen.
+fn watch(seen: &Rc<Cell<Seen>>, row: Rc<Cell<Bounds<Pixels>>>) -> impl IntoElement + use<> {
+    let seen = seen.clone();
+    canvas(
+        |_, _, _| (),
+        move |column, _, window, _| {
+            let clip = window.content_mask().bounds;
+            let clip = (f32::from(clip.top()), f32::from(clip.bottom()));
+            let row = row.get();
+            let now = Seen {
+                row: f32::from(row.top()) >= clip.0 && f32::from(row.bottom()) <= clip.1,
+                table: share((column.top().into(), row.top().into()), clip),
+                focused: crate::focus::mark_within(&row),
+            };
+            // The keys on the buttons follow in the next frame.
+            if seen.replace(now) != now {
+                window.request_animation_frame();
+            }
+        },
+    )
+    .absolute()
+    .top_0()
+    .left_0()
+    .size_full()
+}
+
 /// The key of each action's button. The sizes lose their digits while a
 /// quiz question takes them.
 fn spot_keys(actions: &[Action], digits_taken: bool) -> Vec<&'static str> {
@@ -463,6 +524,34 @@ mod tests {
             assert_eq!(key_hit(&keys, k), Some(i));
         }
         assert_eq!(key_hit(&keys, "x"), None);
+    }
+
+    #[test]
+    fn letters_go_to_the_spot_in_view() {
+        let spot = |row, table, focused| Seen {
+            row,
+            table,
+            focused,
+        };
+        assert_eq!(takes_letters(&[]), None);
+        // Only the buttons are left at the page's top: the next spot, whole,
+        // takes them; alone, it takes none.
+        let left = spot(true, 0., false);
+        assert_eq!(takes_letters(&[left, spot(true, 1., false)]), Some(1));
+        assert_eq!(takes_letters(&[left]), None);
+        // Buttons cut by the edge.
+        assert_eq!(takes_letters(&[spot(false, 1., false)]), None);
+        // Two whole spots: the first, unless Tab is on the second.
+        let whole = spot(true, 1., false);
+        assert_eq!(takes_letters(&[whole, whole]), Some(0));
+        assert_eq!(takes_letters(&[whole, spot(true, 1., true)]), Some(1));
+    }
+
+    #[test]
+    fn the_share_in_view() {
+        assert_eq!(share((100., 200.), (0., 400.)), 1.);
+        assert_eq!(share((-50., 50.), (0., 400.)), 0.5);
+        assert_eq!(share((-300., -100.), (0., 400.)), 0.);
     }
 
     #[test]

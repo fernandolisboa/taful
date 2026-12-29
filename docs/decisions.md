@@ -1084,7 +1084,7 @@ Issue #156, from the app review (#146).
 **Date:** 2026-12-29. Issue #176, from the final scoring (#159) of the app review (#146). Replaces D38's rule that a lesson's spot has no letters.
 
 ### Decision
-- **F, C, R (or 1–6) and A answer a spot inside a lesson,** with the keys on the buttons as on the table. D38 left them out because the page scrolls and may hold several spots, and the first answer is recorded. So the letters go to one spot only: the first open one whose row of buttons is whole on screen. Its keys are drawn normally and any other spot's are faint. With no such row on screen a letter does nothing.
+- **F, C, R (or 1–6) and A answer a spot inside a lesson,** with the keys on the buttons as on the table. D38 left them out because the page scrolls and may hold several spots, and the first answer is recorded. So the letters go to one spot only: the open one Tab is on, or else the one most in view. Its cards and all its buttons must be on screen. Its keys are drawn normally and any other spot's are faint. With no such spot a letter does nothing.
 - **A quiz question that takes a typed number keeps the digits** while it waits: a spot with several sizes then shows no key on them.
 - **Screen readers: not now.** They need GPUI 0.3.0, and upgrading is the author's decision. The finding is below.
 
