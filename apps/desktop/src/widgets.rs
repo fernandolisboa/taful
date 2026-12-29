@@ -31,21 +31,28 @@ pub fn button(
     by_style!(ui.style, button(id, label, primary, ui, p))
 }
 
-/// A [`button`] that shows the key that presses it too.
+/// A [`button`] that shows the key that presses it too. The key is faint
+/// while it presses another button (`live` is false).
 pub fn button_keyed(
     id: impl Into<ElementId>,
     label: impl Into<SharedString>,
     key: &str,
+    live: bool,
     primary: bool,
     ui: &Ui,
     p: &Palette,
 ) -> Stateful<Div> {
-    let b = button(id, label, primary, ui, p);
     if key.is_empty() {
-        return b;
+        return button(id, label, primary, ui, p);
     }
+    let (id, label): (ElementId, SharedString) = (id.into(), label.into());
     let key = SharedString::from(key.to_owned());
-    b.child(by_style!(ui.style, key_cap(ui, p, key, primary)))
+    by_style!(ui.style, button_keyed(id, label, key, live, primary, ui, p))
+}
+
+/// How faint a key's cap is while the key presses another button.
+pub fn cap_opacity(live: bool) -> f32 {
+    if live { 1. } else { 0.3 }
 }
 
 /// The tooltip of a button too small to show its key.
