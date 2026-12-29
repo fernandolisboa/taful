@@ -778,7 +778,8 @@ impl PreflopTrainer {
 
     /// A spot at `node` that asks again about a hand missed there (D35):
     /// `missed` itself or a neighbour in hero's range, whichever are a close
-    /// choice; `missed` when none is.
+    /// choice; the close hand most like it when none is, and `missed` when
+    /// hero has no close hand there.
     pub fn spot_near(
         &self,
         node: NodeId,
@@ -789,8 +790,9 @@ impl PreflopTrainer {
         let kind = self.kind_at(node)?;
         let mut rng = ChaCha8Rng::seed_from_u64(seed);
         let all = self.candidates(node, opponent)?;
-        let class =
-            difficulty::draw_near(&all, missed, |h| *h, &mut rng).map_or(missed, |c| c.item);
+        let class = difficulty::draw_near(&all, missed, |h| *h, &mut rng)
+            .or_else(|| difficulty::draw_closest(&all, missed, |h| *h, &mut rng))
+            .map_or(missed, |c| c.item);
         self.deal_class(kind, node, class, &mut rng)
     }
 

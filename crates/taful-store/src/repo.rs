@@ -424,7 +424,8 @@ pub struct ReviewRecord<'a> {
     pub lapse: bool,
     /// Version to move the item to (§12.4), if it changes.
     pub content_version: Option<u32>,
-    /// What produced the review: `decision`, `calc_attempt` or `quiz_attempt`.
+    /// What produced the review: `decision` (in play),
+    /// `review_decision` (inside a review), `calc_attempt` or `quiz_attempt`.
     pub source_kind: Option<&'a str>,
     pub source_id: Option<&'a str>,
 }
@@ -1000,7 +1001,7 @@ impl Store {
         Ok(rows.collect::<rusqlite::Result<_>>()?)
     }
 
-    /// The hand of the latest mistake that reviewed `item_id`, if any.
+    /// The hand of the latest mistake in play that reviewed `item_id`, if any.
     pub fn last_missed_hand(&self, item_id: &str) -> Result<Option<String>> {
         Ok(self
             .conn()

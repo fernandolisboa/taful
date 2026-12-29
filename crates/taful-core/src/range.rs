@@ -82,6 +82,19 @@ impl HandClass {
             }
     }
 
+    /// How far `other` is: the ranks each card moves, plus one for another
+    /// shape (pair, suited, offsuit).
+    pub fn distance(self, other: HandClass) -> u8 {
+        use HandClass::{Offsuit, Pair, Suited};
+        let parts = |h| match h {
+            Pair(a) => (a, a, 0),
+            Suited(a, b) => (a, b, 1),
+            Offsuit(a, b) => (a, b, 2),
+        };
+        let ((a, b, s), (c, d, z)) = (parts(self), parts(other));
+        a.index().abs_diff(c.index()) + b.index().abs_diff(d.index()) + u8::from(s != z)
+    }
+
     /// Number of hand classes (13 pairs + 78 suited + 78 offsuit).
     pub const COUNT: usize = 169;
 
@@ -443,6 +456,25 @@ mod tests {
         ] {
             assert_eq!(c(a).is_neighbour(c(b)), near, "{a} {b}");
             assert_eq!(c(b).is_neighbour(c(a)), near, "{b} {a}");
+        }
+    }
+
+    #[test]
+    fn distance_counts_ranks_and_shape() {
+        let c = |s: &str| {
+            HandClass::all()
+                .find(|h| h.to_string() == s)
+                .expect("a hand class")
+        };
+        for (a, b, d) in [
+            ("AKs", "AKs", 0),
+            ("AKs", "AKo", 1),
+            ("AKs", "AQs", 1),
+            ("77", "99", 4),
+            ("T9s", "97o", 4),
+        ] {
+            assert_eq!(c(a).distance(c(b)), d, "{a} {b}");
+            assert_eq!(c(b).distance(c(a)), d, "{b} {a}");
         }
     }
 

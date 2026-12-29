@@ -116,7 +116,13 @@ pub fn blocks(ui: &Ui, story: &Story, hero: Seat, merge: bool) -> Vec<Block> {
             continue;
         };
         let is_hero = a.seat == hero;
-        if merge && block.street == Street::Preflop && !opened && a.action == Action::Fold {
+        // Hero's own fold keeps its line.
+        if merge
+            && block.street == Street::Preflop
+            && !opened
+            && a.action == Action::Fold
+            && !is_hero
+        {
             openers.push(a.position.label());
             if let Some(l) = block.lines.last_mut().filter(|_| openers.len() > 1) {
                 l.who = openers.join(", ");
@@ -124,7 +130,8 @@ pub fn blocks(ui: &Ui, story: &Story, hero: Seat, merge: bool) -> Vec<Block> {
                 continue;
             }
         } else {
-            opened = true;
+            opened |= a.action != Action::Fold;
+            openers.clear();
         }
         if a.street == Street::Preflop && matches!(a.action, Action::Raise(_)) {
             raises += 1;

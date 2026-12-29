@@ -108,6 +108,7 @@ table-vs-profile = Avaliado contra { $profile }: EV contra este bot.
 table-exploit-line = Linha exploitativa: { $action }
 table-gto-line = Linha GTO: { $action }
 table-ev-gap = Diferença de EV: { $amount } bb
+table-off-range = A referência não chega aqui com esta mão: a frequência não vale, a nota usa só a perda de EV.
 table-vs-profile-prompt = Adversário: { $profile }. { $about } Avaliado pelo EV contra este bot.
 table-profile-fallback = A biblioteca pós-flop instalada ainda não tem { $profile }, então este spot é contra a referência.
 table-hand-vs-profile = Todos os bots jogam como { $profile }. { $about } Avaliado pelo EV contra esses bots.

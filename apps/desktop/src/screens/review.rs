@@ -27,7 +27,7 @@ use crate::shell::{KeyResult, Shell};
 use crate::style::by_style;
 use crate::text_fit::OneLine;
 use crate::theme::Palette;
-use crate::widgets::{button, muted};
+use crate::widgets::{button, muted, title};
 
 /// Calc and quiz review cards keep a definite width (wrapped text measures
 /// at it) that still fits the default window; a narrower pane gives them
@@ -1338,11 +1338,14 @@ impl Shell {
             return by_style!(ui.style, review(self, frame, cx));
         }
         if !self.review.loaded && due > 0 {
+            let queue = self.review_queue(due);
             return lone(
                 self,
-                div()
-                    .child(ui.i18n.tr_args("review-due", &[("count", due.into())]))
-                    .child(self.review_next_button("review-start", cx)),
+                queue.child(
+                    div()
+                        .flex()
+                        .child(self.review_next_button("review-start", cx)),
+                ),
             );
         }
         // The queue is empty (or a session ended with items it could not
@@ -1405,6 +1408,45 @@ impl Shell {
                 ),
         );
         lone(self, div().child(empty))
+    }
+
+    /// What waits in the queue: how many items, the time they take and how
+    /// many of each kind.
+    fn review_queue(&mut self, due: u32) -> Div {
+        let kinds = self.app.due_by_kind().unwrap_or_else(|e| {
+            taful_app::log_error!("counting the reviews by kind failed: {e}");
+            Vec::new()
+        });
+        let (ui, p) = (&self.ui, &self.palette);
+        let (t, i18n) = (&ui.theme, &ui.i18n);
+        let minutes = taful_app::today::review_minutes(due);
+        let rows = kinds.into_iter().map(|(kind, n)| {
+            div()
+                .flex()
+                .items_center()
+                .justify_between()
+                .gap(px(t.spacing.md))
+                .py(px(t.spacing.sm))
+                .border_t_1()
+                .border_color(p.border)
+                .child(i18n.tr(&format!("review-queue-{}", kind.id())))
+                .child(div().font_weight(FontWeight::SEMIBOLD).child(fmt::number(
+                    f64::from(n),
+                    0,
+                    i18n.locale(),
+                )))
+        });
+        div()
+            .child(title(
+                i18n.tr_args("review-due", &[("count", due.into())]),
+                ui,
+            ))
+            .child(muted(
+                i18n.tr_args("next-step-review-body", &[("minutes", minutes.into())]),
+                ui,
+                p,
+            ))
+            .child(div().flex().flex_col().children(rows))
     }
 
     /// Whether the review's frame is on screen in a window too narrow for

@@ -549,6 +549,9 @@ pub struct Explain<'a> {
     /// What a call costs at the decision, when the table is at hand (a
     /// style may name the call's amount).
     pub to_call: Option<Chips>,
+    /// The reference brings the hand here. Off, its frequencies are noise
+    /// and the grade ignores them (D39).
+    pub in_range: bool,
     /// A narrow panel (a small window): what helps most, the actions,
     /// comes before the lines against a profile.
     pub narrow: bool,
@@ -567,8 +570,14 @@ impl<'a> Explain<'a> {
             range_freqs: &d.range_freqs,
             vs_profile: d.vs_profile.as_ref(),
             to_call: None,
+            in_range: d.in_range,
             narrow: false,
         }
+    }
+
+    /// The line under the actions of a hand outside the reference's range.
+    pub fn off_range(&self, ui: &Ui) -> Option<String> {
+        (!self.in_range).then(|| ui.i18n.tr("table-off-range"))
     }
 
     pub fn best(&self) -> usize {
@@ -765,6 +774,12 @@ pub fn explanation_classic(ui: &Ui, p: &Palette, d: &Explain<'_>) -> Div {
         .children(above)
         .child(head)
         .children(rows)
+        .children(d.off_range(ui).map(|s| {
+            div()
+                .text_size(px(t.text_size.sm))
+                .text_color(p.text_muted)
+                .child(s)
+        }))
         .children(below)
 }
 

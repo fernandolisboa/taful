@@ -777,14 +777,18 @@ fn row(
 ) -> gpui::Stateful<Div> {
     let i18n = &ui.i18n;
     let locked = lesson.state == LessonState::Locked;
-    let minutes = lesson.minutes.map(|m| {
-        let key = if is_next {
-            "cockpit-lesson-minutes-next"
-        } else {
-            "cockpit-lesson-minutes"
-        };
-        i18n.tr_args(key, &[("minutes", m.into())])
-    });
+    // The reading is over once only the hand is left.
+    let minutes = lesson
+        .minutes
+        .filter(|_| lesson.guided_pending.is_none())
+        .map(|m| {
+            let key = if is_next {
+                "cockpit-lesson-minutes-next"
+            } else {
+                "cockpit-lesson-minutes"
+            };
+            i18n.tr_args(key, &[("minutes", m.into())])
+        });
     let state = div()
         .flex()
         .flex_none()
@@ -796,10 +800,25 @@ fn row(
     let hand = lesson.guided_pending.clone();
     let half = hand.is_some();
     let lit = is_next || half;
-    let state = match lesson.state {
-        _ if half => {
-            let (lesson_id, hand) = (lesson.id.clone(), hand.unwrap_or_default());
-            state.child(
+    // What is left goes under the title, with its button: beside it, the
+    // button would squeeze the title into a few letters per line.
+    let left = hand.map(|hand| {
+        let lesson_id = lesson.id.clone();
+        div()
+            .mt(px(4.))
+            .flex()
+            .flex_wrap()
+            .items_center()
+            .gap_x(px(8.))
+            .gap_y(px(4.))
+            .child(
+                div()
+                    .font_family(MONO)
+                    .text_size(px(10.))
+                    .text_color(pal.amber)
+                    .child(i18n.tr("tree-half")),
+            )
+            .child(
                 btn(
                     ("cockpit_hand", k * 100 + i),
                     i18n.tr("tree-half-play"),
@@ -812,7 +831,9 @@ fn row(
                     this.play_lesson_hand(&lesson_id, &hand, window, cx);
                 })),
             )
-        }
+    });
+    let state = match lesson.state {
+        _ if half => state,
         LessonState::Done => state
             .text_color(pal.teal)
             .child(icon("check", 12., pal.teal))
@@ -842,7 +863,7 @@ fn row(
         .gap(px(8.))
         .min_h(px(ROW_H))
         .px(px(12.))
-        .py(px(ROW_PAD))
+        .py(px(if half { 7. } else { ROW_PAD }))
         .when(lit, |d| {
             d.bg(linear_gradient(
                 90.,
@@ -897,16 +918,7 @@ fn row(
                         .text_color(if lit { pal.muted } else { pal.dim })
                         .child(m)
                 }))
-                .when(half, |d| {
-                    d.child(
-                        div()
-                            .mt(px(2.))
-                            .font_family(MONO)
-                            .text_size(px(10.))
-                            .text_color(pal.amber)
-                            .child(i18n.tr("tree-half")),
-                    )
-                }),
+                .children(left),
         )
         .child(state)
 }

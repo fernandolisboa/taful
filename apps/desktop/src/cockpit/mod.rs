@@ -21,7 +21,7 @@ mod review;
 mod state;
 mod table;
 
-pub use frame::{frame, lesson_head_in_body};
+pub use frame::{BAR, frame, lesson_head_in_body};
 pub use hands::{hand_ink, hand_list_foot, hand_open, hand_scrub_ink, log_table, log_table_min};
 pub use home::home;
 pub use lessons::{lessons, level_look};

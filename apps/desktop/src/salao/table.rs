@@ -9,7 +9,6 @@ use std::rc::Rc;
 use gpui::{AnyElement, Context, Div, FontWeight, Stateful, Window, div, prelude::*, px};
 use taful_app::model::{Grade, Street, Trainers};
 use taful_app::preflop::{Action, Seat};
-use taful_app::story::StoryEvent;
 use taful_app::template::street_id;
 
 use super::colors::colors;
@@ -19,7 +18,7 @@ use super::kit::{self, CardSize};
 use crate::felt::{SeatExtras, TABLE_H, bb, num};
 use crate::focus::Press;
 use crate::screen::Screen;
-use crate::screens::table::{Mode, StoryTag, TableScreen, measure_height, places_like_default};
+use crate::screens::table::{Mode, TableScreen, measure_height, places_like_default};
 use crate::theme::alpha;
 use crate::tour;
 use crate::widgets::key_tip;
@@ -533,63 +532,12 @@ fn split(w: f32, h: f32) -> (f32, f32, bool) {
     (panel_w, room_w, fits)
 }
 
-/// Hero's answer as the story's last line (the spot modes grade one
-/// decision; the story the screen keeps ends before it).
-fn answer_tag(screen: &TableScreen, hero: Seat) -> Option<StoryTag> {
-    if matches!(screen.mode, Mode::Hand | Mode::Guided) {
-        return None;
-    }
-    let (q, d) = (screen.question.as_ref()?, screen.answer.as_ref()?);
-    let pb = screen.playback.as_ref()?;
-    let i18n = &screen.ui.i18n;
-    let state = q.state();
-    let a = *d.actions.get(d.chosen)?;
-    let amount = |chips| bb(&screen.ui, chips).into();
-    let what = match a {
-        // A preflop raise is an open or an n-bet, as in the story's lines.
-        Action::Raise(to) if state.street() == Street::Preflop => {
-            let raises = pb
-                .story
-                .events
-                .iter()
-                .filter(|e| {
-                    matches!(e, StoryEvent::Action(x)
-                        if x.street == Street::Preflop && matches!(x.action, Action::Raise(_)))
-                })
-                .count();
-            if raises == 0 {
-                i18n.tr_args("table-tl-open", &[("amount", amount(to))])
-            } else {
-                i18n.tr_args(
-                    "table-tl-nbet",
-                    &[("n", (raises + 2).into()), ("amount", amount(to))],
-                )
-            }
-        }
-        _ => crate::felt::action_label(&screen.ui, state, a),
-    };
-    Some(StoryTag {
-        who: i18n.tr_args(
-            "table-story-you",
-            &[("position", state.position(hero).label().into())],
-        ),
-        what,
-        step: pb.last(),
-        hero: true,
-        fold: a == Action::Fold,
-        aggressive: a.is_aggressive(),
-    })
-}
-
 /// How the hand got here: a block per street with a line per action (a
 /// line shows the felt at that moment), and the replay's controls at the
 /// panel's bottom.
 pub fn story(screen: &TableScreen, hero: Seat, cx: &mut Context<TableScreen>) -> Option<Div> {
     let pb = screen.playback.as_ref()?;
-    let mut cols = screen.story_columns(hero)?;
-    if let (Some(tag), Some(col)) = (answer_tag(screen, hero), cols.last_mut()) {
-        col.tags.push(tag);
-    }
+    let cols = screen.story_columns(hero)?;
     let (c, p) = (colors(), screen.palette);
     let ui = screen.ui.clone();
     let i18n = &ui.i18n;

@@ -82,7 +82,7 @@ pub fn words(ui: &Ui, step: &NextStep) -> Words {
             body: i18n.tr_args("next-step-review-body", &[("minutes", (*minutes).into())]),
             line: i18n.tr_args("next-step-review-line", &[("minutes", (*minutes).into())]),
             note: None,
-            button: i18n.tr("next-step-review-go"),
+            button: i18n.tr("review-start"),
         },
         NextStep::Lesson(l) => Words {
             about: i18n.tr(&format!("level-{}", l.level)),

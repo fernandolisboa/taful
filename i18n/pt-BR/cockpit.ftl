@@ -56,7 +56,6 @@ cockpit-lessons-crumb = { $view ->
 cockpit-kpi-reviews = Revisões hoje
 cockpit-kpi-reviews-minutes = ~{ $minutes } min
 cockpit-kpi-reviews-ahead = amanhã { $tomorrow } · 7 dias { $week }
-cockpit-review-go = Revisar
 cockpit-day-today = H
 cockpit-day-0 = S
 cockpit-day-1 = T

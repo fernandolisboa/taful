@@ -14,7 +14,13 @@ use crate::training::LEAK_WINDOW;
 use crate::{App, Result};
 
 /// Seconds one review takes, for the "about N minutes" estimate.
-pub const REVIEW_SECS: u32 = 30;
+const REVIEW_SECS: u32 = 30;
+
+/// Minutes `due` reviews take, at least one.
+pub fn review_minutes(due: u32) -> u32 {
+    (due * REVIEW_SECS).div_ceil(60).max(1)
+}
+
 /// Calc answers the pace is measured over.
 const CALC_RECENT: u32 = 50;
 /// The kinds suggested before there is anything to measure.
@@ -84,7 +90,7 @@ impl Today {
 
     /// Minutes the due reviews take, at least one.
     pub fn review_minutes(&self) -> u32 {
-        (self.due_now * REVIEW_SECS).div_ceil(60).max(1)
+        review_minutes(self.due_now)
     }
 }
 

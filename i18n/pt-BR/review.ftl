@@ -5,7 +5,12 @@ review-due = { $count ->
     [1] 1 item para revisar.
    *[other] { $count } itens para revisar.
 }
-review-start = Começar a revisão
+review-start = Revisar agora
+review-queue-spot_template = Spots da mesa
+review-queue-range_hand = Mãos do treino de ranges
+review-queue-lesson_quiz = Perguntas dos quizzes
+review-queue-calc_exercise = Contas de cálculo mental
+review-queue-texture_drill = Flops do treino de texturas
 review-next-at = Próxima revisão: { $when }
 review-empty = Tudo em dia.
 review-from-lesson = Da lição “{ $lesson }”
@@ -46,7 +51,6 @@ next-step-review-title = { $count ->
 }
 next-step-review-body = Cerca de { $minutes } min. O que você errou volta antes de você esquecer.
 next-step-review-line = Cerca de { $minutes } min
-next-step-review-go = Revisar agora
 next-step-lesson-place = Lição { $n } de { $total }
 next-step-lesson-minutes = { $minutes } min de leitura e um quiz
 next-step-lesson-go = Começar lição

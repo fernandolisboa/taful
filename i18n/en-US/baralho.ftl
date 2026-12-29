@@ -42,7 +42,6 @@ baralho-home-review-title =
     }
 baralho-home-review-body = About { $minutes } min to keep what you have learned.
 baralho-home-review-tomorrow = Tomorrow brings { $count }.
-baralho-home-review-go = Start review
 baralho-home-review-none-title = Nothing to review
 baralho-home-review-none-body = Your queue is up to date.
 baralho-home-practice = Practice · your biggest leak

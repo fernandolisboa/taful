@@ -178,6 +178,8 @@ pub fn toggle(
             div()
                 .flex()
                 .flex_col()
+                .flex_1()
+                .min_w_0()
                 .gap(px(t.spacing.xs))
                 .child(kit::sans_text(t.text_size.md, FontWeight::NORMAL).child(label))
                 .children(body.map(|b| muted(b, ui, p))),
