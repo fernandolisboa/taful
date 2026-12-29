@@ -249,7 +249,7 @@ note: Shown after the answer. Everything from here to the end of the block.
 
 On a first run (no `lessons.start_level` stored, no row in `lesson_progress`, no level test passed) the app asks "Qual é o seu nível no poker?" before the screen's tour: `App::level_question_due`, drawn by `apps/desktop/src/level_question.rs` over every style. A data dir with lesson progress from before is never asked; that call stores the level its progress opens instead. Picking a level stores it with `App::set_start_level`; "Pular" (or Escape) stores the first level (`App::skip_level_question`); 1–6 pick from the keyboard. The same card opens from the lessons screen's gear and Settings › Estudo ("Mudar"), with "Cancelar" and the current level tagged. The layout is shared; each style dresses it through its `level_look` hook (panel, type, row colors, level marks). `TAFUL_LEVEL_QUESTION=0` never asks (CI screenshots), `=1` always does (screenshots of the card).
 
-## Keyboard and focus (D38, D39)
+## Keyboard and focus (D38, D40)
 
 `apps/desktop/src/focus.rs` documents the rules; in short:
 
