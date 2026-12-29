@@ -52,7 +52,7 @@ pub const TOP_LEAKS: usize = 3;
 pub(crate) enum HandPick {
     /// By difficulty, from hero's range.
     Any,
-    /// The missed class or a neighbour.
+    /// The missed class or a neighbour, else the close hand most like it.
     Near(HandClass),
     /// This class (preflop only).
     Exactly(HandClass),
@@ -123,7 +123,7 @@ impl Trainers {
 
     /// As [`Self::spot_for_template`], asking again about a hand missed
     /// there: the same hand class or a neighbour (D35). On a fresh board
-    /// where none of them is a close choice, another close hand.
+    /// or a line where none of them is a close choice, another close hand.
     pub fn spot_near_miss(
         &self,
         t: &SpotTemplate,
@@ -1982,10 +1982,11 @@ mod tests {
             .filter(|d| d.grade > Grade::Correct)
     }
 
-    /// #147: a review asks about the missed hand class or a neighbour, and
-    /// at most 20% of the reviews have an obvious answer.
+    /// #147, #178: a review asks about the missed hand class, a neighbour or,
+    /// when none of those is a close choice, another hand that is. At most
+    /// 5% of the reviews have an obvious answer.
     #[test]
-    fn reviews_ask_about_the_missed_hand_or_a_neighbour() {
+    fn reviews_ask_about_the_missed_hand_or_one_like_it() {
         use std::sync::atomic::Ordering;
 
         use crate::i18n::Locale;
@@ -1993,7 +1994,7 @@ mod tests {
         use crate::review::DAY_MS;
         use crate::review_session::ReviewPrompt;
 
-        let (mut reviews, mut clear, mut same) = (0, 0, 0);
+        let (mut reviews, mut clear, mut same, mut far) = (0, 0, 0, 0);
         let (mut a, clock) = app_at(1_000_000);
         let t = a.trainers().unwrap();
         let mut last_missed = std::collections::HashMap::new();
@@ -2022,19 +2023,28 @@ mod tests {
             };
             let missed = last_missed[&template.key()];
             let asked = HandClass::of(again.hand());
-            assert!(
-                asked == missed || asked.is_neighbour(missed),
-                "{missed} missed, {asked} asked"
-            );
             let acts = again.actions(&t);
             let best = acts[t.answer(&again, acts[0]).unwrap().best()];
             let d = a.answer_spot_review(&item_id, &again, best).unwrap();
             reviews += 1;
             same += u32::from(asked == missed);
-            clear += u32::from(d.difficulty(t.preflop.thresholds()) == Difficulty::Clear);
+            let difficulty = d.difficulty(t.preflop.thresholds());
+            clear += u32::from(difficulty == Difficulty::Clear);
+            if asked != missed && !asked.is_neighbour(missed) {
+                far += 1;
+                assert_eq!(
+                    difficulty,
+                    Difficulty::Close,
+                    "{missed} missed, {asked} asked"
+                );
+            }
         }
-        println!("{clear} of {reviews} clear, {same} the same class");
-        assert!(clear * 5 <= reviews, "{clear} of {reviews} clear");
+        println!("{clear} of {reviews} clear, {same} the same class, {far} further away");
+        assert!(clear * 20 <= reviews, "{clear} of {reviews} clear");
+        assert!(
+            far * 4 <= reviews,
+            "{far} of {reviews} far from the mistake"
+        );
         assert!(same < reviews, "neighbours come up too");
     }
 

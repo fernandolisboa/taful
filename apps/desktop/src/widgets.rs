@@ -729,6 +729,8 @@ pub fn toggle_classic(
             div()
                 .flex()
                 .flex_col()
+                .flex_1()
+                .min_w_0()
                 .gap(px(t.spacing.xs))
                 .child(div().child(label.into()))
                 .children(body.map(|b| muted(b, ui, p))),

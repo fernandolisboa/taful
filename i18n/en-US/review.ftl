@@ -5,7 +5,12 @@ review-due = { $count ->
     [1] 1 item due.
    *[other] { $count } items due.
 }
-review-start = Start reviewing
+review-start = Review now
+review-queue-spot_template = Table spots
+review-queue-range_hand = Hands from the range drill
+review-queue-lesson_quiz = Quiz questions
+review-queue-calc_exercise = Mental math problems
+review-queue-texture_drill = Flops from the texture drill
 review-next-at = Next review: { $when }
 review-empty = All caught up.
 review-from-lesson = From the lesson “{ $lesson }”
@@ -46,7 +51,6 @@ next-step-review-title = { $count ->
 }
 next-step-review-body = About { $minutes } min. What you missed comes back before you forget it.
 next-step-review-line = About { $minutes } min
-next-step-review-go = Review now
 next-step-lesson-place = Lesson { $n } of { $total }
 next-step-lesson-minutes = { $minutes } min of reading and a quiz
 next-step-lesson-go = Start lesson

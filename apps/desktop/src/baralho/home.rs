@@ -59,7 +59,7 @@ struct Big {
     visual: Option<Div>,
     /// Small controls in the card's top right corner.
     corner: Option<Div>,
-    button: Stateful<Div>,
+    button: Option<Stateful<Div>>,
 }
 
 fn big(card: Big, slot: usize, bx: &Bx, p: &Palette) -> Div {
@@ -125,7 +125,7 @@ fn big(card: Big, slot: usize, bx: &Bx, p: &Palette) -> Div {
         .children(card.visual.map(|v| v.mt(u(14.))))
         .children(card.corner.map(|c| c.absolute().top(u(22.)).right(u(22.))))
         .child(div().flex_1())
-        .child(card.button.w_full());
+        .children(card.button.map(|b| b.w_full()));
     kit::sheet(bx, face)
         .absolute()
         .left(u(MARGIN + slot as f32 * CARD_STEP))
@@ -409,63 +409,70 @@ pub fn view(shell: &mut Shell, cx: &mut Context<Shell>) -> AnyElement {
             body,
             visual: Some(strip),
             corner: None,
-            button: kit::btn(
-                "home_lesson",
-                if hero {
-                    words.button.clone()
-                } else if l.started {
-                    i18n.tr("baralho-home-lesson-go")
-                } else {
-                    i18n.tr("next-step-lesson-go")
-                },
-                if hero { Fill::Amber } else { Fill::Ink },
-                false,
-                &bx,
-            )
-            .press(cx.listener(move |this, _, window, cx| {
-                this.open_lesson(&id);
-                this.select(Screen::Lesson, window, cx);
-            })),
-        }
-    };
-    let lesson = match step {
-        NextStep::Lesson(l) => lesson_card(l, true, cx),
-        // Nothing left to read: the spade deals the table practice.
-        NextStep::Table { .. } => Big {
-            pip: Pip::Spade,
-            index: today.lessons_done().to_string(),
-            eyebrow: hero_eyebrow.clone(),
-            title: words.title.clone(),
-            body: words.paragraph(),
-            visual: None,
-            corner: None,
-            button: kit::btn("home_lesson", words.button.clone(), Fill::Amber, false, &bx)
-                .press(crate::next_step::on_click(step.clone(), cx)),
-        },
-        // Reviews lead; the lesson stays at hand.
-        NextStep::Review { lesson, .. } => match lesson {
-            Some(next) => lesson_card(next, false, cx),
-            None => Big {
-                pip: Pip::Spade,
-                index: today.lessons_done().to_string(),
-                eyebrow: i18n.tr("baralho-home-lessons-done"),
-                title: i18n.tr("baralho-home-lessons-done-title"),
-                body: crate::study::idle_text(&shell.ui, today.next_test.as_deref()),
-                visual: None,
-                corner: None,
-                button: kit::btn(
+            button: Some(
+                kit::btn(
                     "home_lesson",
-                    i18n.tr("baralho-home-all-lessons"),
-                    Fill::Ink,
+                    if hero {
+                        words.button.clone()
+                    } else if l.started {
+                        i18n.tr("baralho-home-lesson-go")
+                    } else {
+                        i18n.tr("next-step-lesson-go")
+                    },
+                    if hero { Fill::Amber } else { Fill::Ink },
                     false,
                     &bx,
                 )
-                .press(
-                    cx.listener(|this, _, window, cx| this.select(Screen::SkillTree, window, cx)),
+                .press(cx.listener(move |this, _, window, cx| {
+                    this.open_lesson(&id);
+                    this.select(Screen::Lesson, window, cx);
+                })),
+            ),
+        }
+    };
+    let lesson =
+        match step {
+            NextStep::Lesson(l) => lesson_card(l, true, cx),
+            // Nothing left to read: the spade deals the table practice.
+            NextStep::Table { .. } => Big {
+                pip: Pip::Spade,
+                index: today.lessons_done().to_string(),
+                eyebrow: hero_eyebrow.clone(),
+                title: words.title.clone(),
+                body: words.paragraph(),
+                visual: None,
+                corner: None,
+                button: Some(
+                    kit::btn("home_lesson", words.button.clone(), Fill::Amber, false, &bx)
+                        .press(crate::next_step::on_click(step.clone(), cx)),
                 ),
             },
-        },
-    };
+            // Reviews lead; the lesson stays at hand.
+            NextStep::Review { lesson, .. } => match lesson {
+                Some(next) => lesson_card(next, false, cx),
+                None => Big {
+                    pip: Pip::Spade,
+                    index: today.lessons_done().to_string(),
+                    eyebrow: i18n.tr("baralho-home-lessons-done"),
+                    title: i18n.tr("baralho-home-lessons-done-title"),
+                    body: crate::study::idle_text(&shell.ui, today.next_test.as_deref()),
+                    visual: None,
+                    corner: None,
+                    button: Some(
+                        kit::btn(
+                            "home_lesson",
+                            i18n.tr("baralho-home-all-lessons"),
+                            Fill::Ink,
+                            false,
+                            &bx,
+                        )
+                        .press(cx.listener(|this, _, window, cx| {
+                            this.select(Screen::SkillTree, window, cx)
+                        })),
+                    ),
+                },
+            },
+        };
 
     // ---- hearts: reviews ---------------------------------------------------
     let due = today.due_now;
@@ -523,18 +530,17 @@ pub fn view(shell: &mut Shell, cx: &mut Context<Shell>) -> AnyElement {
         body: review_body,
         visual: pips,
         corner: None,
-        button: kit::btn(
-            "home_review",
-            if review_leads {
-                words.button.clone()
-            } else {
-                i18n.tr("baralho-home-review-go")
-            },
-            if review_leads { Fill::Amber } else { Fill::Ink },
-            false,
-            &bx,
-        )
-        .press(cx.listener(|this, _, window, cx| this.select(Screen::Review, window, cx))),
+        // Nothing due: nothing to start.
+        button: (due > 0).then(|| {
+            kit::btn(
+                "home_review",
+                i18n.tr("review-start"),
+                if review_leads { Fill::Amber } else { Fill::Ink },
+                false,
+                &bx,
+            )
+            .press(cx.listener(|this, _, window, cx| this.select(Screen::Review, window, cx)))
+        }),
     };
 
     // ---- clubs: the biggest leak ---------------------------------------------
@@ -615,18 +621,20 @@ pub fn view(shell: &mut Shell, cx: &mut Context<Shell>) -> AnyElement {
                 body,
                 visual: Some(dots),
                 corner: picker,
-                button: kit::btn(
-                    "home_drill",
-                    i18n.tr("home-leak-drill"),
-                    Fill::Ink,
-                    false,
-                    &bx,
-                )
-                .press(cx.listener(move |this, _, window, cx| {
-                    let b = bucket.clone();
-                    this.table.update(cx, |t, cx| t.start_drill(b, cx));
-                    this.select(Screen::Table, window, cx);
-                })),
+                button: Some(
+                    kit::btn(
+                        "home_drill",
+                        i18n.tr("home-leak-drill"),
+                        Fill::Ink,
+                        false,
+                        &bx,
+                    )
+                    .press(cx.listener(move |this, _, window, cx| {
+                        let b = bucket.clone();
+                        this.table.update(cx, |t, cx| t.start_drill(b, cx));
+                        this.select(Screen::Table, window, cx);
+                    })),
+                ),
             }
         }
         None => Big {
@@ -637,14 +645,16 @@ pub fn view(shell: &mut Shell, cx: &mut Context<Shell>) -> AnyElement {
             body: i18n.tr("home-leaks-body"),
             visual: None,
             corner: None,
-            button: kit::btn(
-                "home_drill",
-                i18n.tr("baralho-home-practice-none-go"),
-                Fill::Ink,
-                false,
-                &bx,
-            )
-            .press(cx.listener(|this, _, window, cx| this.select(Screen::Table, window, cx))),
+            button: Some(
+                kit::btn(
+                    "home_drill",
+                    i18n.tr("baralho-home-practice-none-go"),
+                    Fill::Ink,
+                    false,
+                    &bx,
+                )
+                .press(cx.listener(|this, _, window, cx| this.select(Screen::Table, window, cx))),
+            ),
         },
     };
 
@@ -675,14 +685,16 @@ pub fn view(shell: &mut Shell, cx: &mut Context<Shell>) -> AnyElement {
         },
         visual: Some(pills),
         corner: None,
-        button: kit::btn(
-            "home_calc",
-            i18n.tr("home-calc-start"),
-            Fill::Ink,
-            false,
-            &bx,
-        )
-        .press(cx.listener(|this, _, window, cx| this.select(Screen::Calc, window, cx))),
+        button: Some(
+            kit::btn(
+                "home_calc",
+                i18n.tr("home-calc-start"),
+                Fill::Ink,
+                false,
+                &bx,
+            )
+            .press(cx.listener(|this, _, window, cx| this.select(Screen::Calc, window, cx))),
+        ),
     };
 
     // Due reviews deal the heart first (D27).

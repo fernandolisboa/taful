@@ -1215,7 +1215,12 @@ fn table_head(screen: &TableScreen, scene: Option<&Scene<'_>>, pal: &Pal) -> Div
         i18n.tr("cockpit-table-over")
     } else if sc.playing {
         i18n.tr_args("cockpit-table-replay", &[("street", street.into())])
-    } else if sc.hero_turn || screen.answer.is_some() {
+    } else if screen.answer.is_some() {
+        // The answer may have closed the street: name the one it was on.
+        let asked = &sc.story.states[decision_index(screen, sc)];
+        let street = i18n.tr(&format!("street-{}", street_id(asked.street())));
+        i18n.tr_args("review-table-answered", &[("street", street.into())])
+    } else if sc.hero_turn {
         i18n.tr_args(
             "cockpit-table-turn",
             &[

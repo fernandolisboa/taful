@@ -28,7 +28,6 @@ salao-month-12 = December
 salao-home-lessons-total = { $done } of { $total } lessons in all
 salao-home-due-today = for today · about { $minutes } min
 salao-home-due-none = nothing for today
-salao-home-review-start = Start review
 salao-seconds = s
 salao-home-calc-pace = average time · { $percent }% right
 salao-home-calc-none = no answers yet

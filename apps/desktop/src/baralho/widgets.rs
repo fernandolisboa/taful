@@ -261,6 +261,8 @@ pub fn toggle(
             div()
                 .flex()
                 .flex_col()
+                .flex_1()
+                .min_w_0()
                 .gap(u(4.))
                 .child(typo::text(15., 600).on(div()).child(label))
                 .children(body.map(|b| muted(b, ui, p))),

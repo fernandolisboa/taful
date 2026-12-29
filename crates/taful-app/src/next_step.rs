@@ -15,7 +15,7 @@ use taful_store::{LessonState, Millis};
 
 use crate::lessons::LessonList;
 use crate::preflop::SpotKind;
-use crate::today::REVIEW_SECS;
+use crate::today::review_minutes;
 use crate::{App, Result};
 
 /// What the table is opened on for practice.
@@ -144,7 +144,7 @@ impl App {
         if due > 0 {
             return Ok(NextStep::Review {
                 due,
-                minutes: (due * REVIEW_SECS).div_ceil(60).max(1),
+                minutes: review_minutes(due),
                 lesson,
             });
         }

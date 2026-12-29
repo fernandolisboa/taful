@@ -1003,13 +1003,13 @@ The author: "quero o mais completo". Theory does not depend on the table; holdin
 - Every hand at a decision is one of three (`taful-app::difficulty`): **clear** (the best action is one the reference plays more than 99% of the time, and the next is over 0.1 bb behind; against a profile also when it is the reference's usual action and the next is over 1 bb behind), **close** (not clear, and some answer grades below `Correct`) or **free** (no answer can be wrong).
 - **Dealing:** 65% close, 25% clear, 10% free. Clear hands stay so that "it must be close" does not give the answer away, and the less clear ones come up more. Preflop, folding is the best answer in half of the deals where the kind allows it. Within that, hands follow hero's range; hands hero brings there less than 1% as often as the most common one stay out. When a line has no hand like that, another line of the same kind is drawn, so lines no longer follow their real frequency exactly.
 - Difficulty is measured against the opponent the answer is graded on.
-- **Reviews** ask about the hand class of the latest mistake on the template, or a neighbour (same shape with each card at most one rank away, or the same ranks suited against offsuit), whichever are close. If none is, preflop asks the missed class again: someone who got an obvious hand wrong is asked that hand. Postflop the board is new, so it asks another close hand.
+- **Reviews** ask about the hand class of the latest mistake on the template, or a neighbour (same shape with each card at most one rank away, or the same ranks suited against offsuit), whichever are close. If none is, preflop asks the close hand of the line most like the missed one, and the missed class only where the line has no close hand at all (#178; before, it asked the missed class at once, and up to 21 of 120 reviews were obvious; now none in the 120 of the test). Postflop the board is new, so it asks another close hand.
 - **Free play and full hands:** a right answer reviews an existing item only when the item is due, as in the range and texture trainers, and only when the hand was close. A mistake always counts.
 - The range trainer's hand-by-hand mode and full hands still deal from the whole range.
 
 ### Measured
 - Preflop, 1,000 deals per kind against the reference: 24% clear and folding best in 51%, in every kind. Against the profiles (250 deals per kind), 24–28% clear.
-- 120 reviews of a mistake: 12 clear, 65 on the same class and the rest on neighbours. The mistakes came from hands dealt this way. A mistake with an obvious hand in a full hand often has no close neighbour, so its review is obvious too.
+- 120 reviews of a mistake: 12 clear, 65 on the same class and the rest on neighbours. The mistakes came from hands dealt this way.
 - Postflop on the two-flop test library, 120 deals: 25% clear. Not measured on the full library.
 
 ### Implications
@@ -1100,4 +1100,4 @@ Issue #156, from the app review (#146).
 
 ### Implications
 - Decisions stored before this keep their grade. The thresholds did not change, so neither did their version.
-- The frequencies on screen for such a hand are still the chart's, next to a grade that ignores them.
+- The frequencies on screen for such a hand are still the chart's, next to a grade that ignores them. A line under the actions says so (#178).

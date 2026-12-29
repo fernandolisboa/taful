@@ -92,7 +92,8 @@ pub fn head_line(bx: &Bx, text: impl IntoElement) -> Div {
         .child(text)
 }
 
-/// A section's label, with an optional note at the right.
+/// A section's label, with an optional note at the right (it wraps where
+/// the label leaves it too little room).
 pub fn section(bx: &Bx, title: String, note: Option<String>) -> Div {
     typo::caps(11.5, 800, 120)
         .on(div())
@@ -105,7 +106,14 @@ pub fn section(bx: &Bx, title: String, note: Option<String>) -> Div {
         .mb(u(8.))
         .text_color(bx.mut_ink)
         .child(div().flex_none().child(title.to_uppercase()))
-        .children(note.map(|n| typo::text(12.5, 600).on(div()).child(n)))
+        .children(note.map(|n| {
+            typo::text(12.5, 600)
+                .on(div())
+                .flex_1()
+                .min_w_0()
+                .text_right()
+                .child(n)
+        }))
 }
 
 /// A paragraph of the card.
@@ -333,6 +341,15 @@ pub fn graded(ui: &Ui, p: &Palette, bx: &Bx, d: &Explain<'_>, labels: Option<&[S
         ))
         .child(section(bx, i18n.tr("baralho-actions-here"), Some(note)))
         .children(rows)
+        .children(d.off_range(ui).map(|s| {
+            typo::text(12.5, 600)
+                .on(div())
+                .flex_none()
+                .mt(u(8.))
+                .px(u(12.))
+                .text_color(bx.mut_ink)
+                .child(s)
+        }))
         .children(lines)
 }
 

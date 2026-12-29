@@ -1120,5 +1120,12 @@ pub fn explanation(ui: &Ui, p: &Palette, d: &Explain<'_>) -> Div {
             .mb(px(8.)),
         )
         .children(rows)
+        .children(d.off_range(ui).map(|s| {
+            kit::sans_lines(12.5, FontWeight::NORMAL)
+                .mt(px(8.))
+                .px(px(10.))
+                .text_color(p.text_muted)
+                .child(s)
+        }))
         .children(versus)
 }

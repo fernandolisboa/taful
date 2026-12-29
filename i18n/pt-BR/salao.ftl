@@ -28,7 +28,6 @@ salao-month-12 = dezembro
 salao-home-lessons-total = { $done } de { $total } lições no total
 salao-home-due-today = para hoje · cerca de { $minutes } min
 salao-home-due-none = nada para hoje
-salao-home-review-start = Começar revisão
 salao-seconds = s
 salao-home-calc-pace = tempo médio · { $percent }% de acerto
 salao-home-calc-none = nenhuma resposta ainda

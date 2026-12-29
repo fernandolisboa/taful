@@ -108,6 +108,7 @@ table-vs-profile = Graded against { $profile }: EV against this bot.
 table-exploit-line = Exploitative line: { $action }
 table-gto-line = GTO line: { $action }
 table-ev-gap = EV gap: { $amount } bb
+table-off-range = The reference never gets here with this hand: its frequency means nothing, and the grade uses EV loss alone.
 table-vs-profile-prompt = Opponent: { $profile }. { $about } Graded by EV against this bot.
 table-profile-fallback = The installed postflop library does not have { $profile } yet, so this spot is against the reference.
 table-hand-vs-profile = Every bot plays { $profile }. { $about } Graded by EV against these bots.

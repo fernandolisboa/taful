@@ -172,13 +172,10 @@ fn dash(ui: &Ui, pal: &Pal) -> Div {
 
 fn reviews(ui: &Ui, pal: &Pal, d: &Dashboard, w: f32, cx: &mut Context<Shell>) -> Div {
     let (i18n, r) = (&ui.i18n, &d.reviews);
-    // A narrow panel has smaller bars, clear of the detail line and of the
-    // button over them.
-    let (bar_w, bar_gap, bars_h) = if w < 320. {
-        (11., 3., 38.)
-    } else {
-        (13., 5., 46.)
-    };
+    // Clear of the button over them; a narrow panel has thinner bars, clear
+    // of the detail line too.
+    let bars_h = 38.;
+    let (bar_w, bar_gap) = if w < 320. { (11., 3.) } else { (13., 5.) };
     let most = r.forecast.iter().copied().max().unwrap_or(0).max(1);
     let bars = r
         .forecast
@@ -234,20 +231,23 @@ fn reviews(ui: &Ui, pal: &Pal, d: &Dashboard, w: f32, cx: &mut Context<Shell>) -
             &[("tomorrow", r.tomorrow.into()), ("week", r.week.into())],
         )),
     )
-    .child(
-        div().absolute().right(px(12.)).top(px(10.)).child(
-            btn(
-                "cockpit_review",
-                i18n.tr("cockpit-review-go"),
-                Some("R"),
-                Btn::SmallAmber,
-                pal,
-            )
-            .press(cx.listener(|this, _, window, cx| {
-                go(this, Go::Screen(Screen::Review), window, cx);
-            })),
-        ),
-    )
+    // Nothing due: nothing to start.
+    .when(r.due_now > 0, |d| {
+        d.child(
+            div().absolute().right(px(12.)).top(px(10.)).child(
+                btn(
+                    "cockpit_review",
+                    i18n.tr("review-start"),
+                    Some("R"),
+                    Btn::SmallAmber,
+                    pal,
+                )
+                .press(cx.listener(|this, _, window, cx| {
+                    go(this, Go::Screen(Screen::Review), window, cx);
+                })),
+            ),
+        )
+    })
     .child(
         div()
             .absolute()

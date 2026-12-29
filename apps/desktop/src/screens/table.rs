@@ -267,8 +267,13 @@ pub(crate) fn story_columns(ui: &Ui, story: &Story, hero: Seat) -> Vec<StoryColu
             }),
             StoryEvent::Action(a) => {
                 let col = cols.last_mut().expect("preflop column");
-                // Folds before the first voluntary action: one tag.
-                if col.street == Street::Preflop && !opened && a.action == Action::Fold {
+                // Folds before the first voluntary action: one tag, but
+                // hero's own fold keeps its line.
+                if col.street == Street::Preflop
+                    && !opened
+                    && a.action == Action::Fold
+                    && a.seat != hero
+                {
                     openers.push(a.position.label());
                     let who = openers.join(", ");
                     match col.tags.last_mut() {
@@ -280,14 +285,15 @@ pub(crate) fn story_columns(ui: &Ui, story: &Story, hero: Seat) -> Vec<StoryColu
                             who,
                             what: i18n.tr("table-action-fold"),
                             step: a.step,
-                            hero: a.seat == hero,
+                            hero: false,
                             fold: true,
                             aggressive: false,
                         }),
                     }
                     continue;
                 }
-                opened = true;
+                opened |= a.action != Action::Fold;
+                openers.clear();
                 if a.street == Street::Preflop && matches!(a.action, Action::Raise(_)) {
                     raises += 1;
                 }
@@ -792,7 +798,59 @@ impl TableScreen {
     /// openers' folds in one tag.
     pub(crate) fn story_columns(&self, hero: taful_app::preflop::Seat) -> Option<Vec<StoryColumn>> {
         let pb = self.playback.as_ref()?;
-        Some(story_columns(&self.ui, &pb.story, hero))
+        let mut cols = story_columns(&self.ui, &pb.story, hero);
+        if let (Some(tag), Some(col)) = (self.answer_tag(hero), cols.last_mut()) {
+            col.tags.push(tag);
+        }
+        Some(cols)
+    }
+
+    /// Hero's answer as the story's last line (the spot modes grade one
+    /// decision; the story the screen keeps ends before it).
+    fn answer_tag(&self, hero: Seat) -> Option<StoryTag> {
+        if matches!(self.mode, Mode::Hand | Mode::Guided) {
+            return None;
+        }
+        let (q, d) = (self.question.as_ref()?, self.answer.as_ref()?);
+        let pb = self.playback.as_ref()?;
+        let i18n = &self.ui.i18n;
+        let state = q.state();
+        let a = *d.actions.get(d.chosen)?;
+        let amount = |chips| felt::bb(&self.ui, chips).into();
+        let what = match a {
+            // A preflop raise is an open or an n-bet, as in the story's lines.
+            Action::Raise(to) if state.street() == Street::Preflop => {
+                let raises = pb
+                    .story
+                    .events
+                    .iter()
+                    .filter(|e| {
+                        matches!(e, StoryEvent::Action(x)
+                            if x.street == Street::Preflop && matches!(x.action, Action::Raise(_)))
+                    })
+                    .count();
+                if raises == 0 {
+                    i18n.tr_args("table-tl-open", &[("amount", amount(to))])
+                } else {
+                    i18n.tr_args(
+                        "table-tl-nbet",
+                        &[("n", (raises + 2).into()), ("amount", amount(to))],
+                    )
+                }
+            }
+            _ => felt::action_label(&self.ui, state, a),
+        };
+        Some(StoryTag {
+            who: i18n.tr_args(
+                "table-story-you",
+                &[("position", state.position(hero).label().into())],
+            ),
+            what,
+            step: pb.last(),
+            hero: true,
+            fold: a == Action::Fold,
+            aggressive: a.is_aggressive(),
+        })
     }
 
     /// How the hand got here (#53), for the side panel, in the active
@@ -867,12 +925,14 @@ impl TableScreen {
                 let rows = col
                     .tags
                     .into_iter()
-                    .filter(|t| !playing || t.step <= at)
-                    .map(|t| {
+                    .enumerate()
+                    .filter(|(_, t)| !playing || t.step <= at)
+                    .map(|(ri, t)| {
                         let step = t.step;
                         let current = playing && step == at;
                         div()
-                            .id(("story", step))
+                            // The answer shares its step with the line before it.
+                            .id(("story", ci * 100 + ri))
                             .flex()
                             .gap(px(th.spacing.md))
                             .px(px(th.spacing.xs))

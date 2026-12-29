@@ -498,6 +498,20 @@ fn actions_table(shown: &Shown<'_>, s: f32, pal: &Pal, tp: &TablePal) -> Div {
         .flex_none()
         .child(header)
         .children(rows)
+        .when(graded.is_some_and(|d| !d.in_range), |d| {
+            d.child(
+                div()
+                    .flex_none()
+                    .py(px(9. * s))
+                    .px(px(PAD * s))
+                    .border_b_1()
+                    .border_color(pal.line)
+                    .text_size(px(11.5 * s))
+                    .line_height(px(16. * s))
+                    .text_color(pal.muted)
+                    .child(i18n.tr("table-off-range")),
+            )
+        })
 }
 
 /// The 13 × 13 matrix: every hand class with the reference mix as its

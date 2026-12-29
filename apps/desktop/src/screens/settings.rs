@@ -1160,22 +1160,41 @@ impl Shell {
                     }))
                 }),
             ));
-        // Appearance uses the whole pane; the other tabs keep a reading
-        // column.
-        let column = div()
-            .flex()
-            .flex_col()
-            .gap(px(t.spacing.lg))
-            .when(tab != Tab::Appearance, |d| {
-                d.max_w(px(crate::shell::CONTENT_MAX_WIDTH))
-            })
-            .child(tabs);
+        let gap = t.spacing.lg;
+        // Two columns of cards where both fit, each as wide as the other.
+        let beside = self.room_w >= BESIDE_MIN;
+        let half = ((self.room_w - gap) / 2.).floor();
+        let columns = move |left: Vec<AnyElement>, right: Vec<AnyElement>| {
+            let side = |cards: Vec<AnyElement>| {
+                div()
+                    .flex()
+                    .flex_col()
+                    .gap(px(gap))
+                    .when(beside, |d| d.flex_none().w(px(half)))
+                    .children(cards)
+            };
+            div()
+                .flex()
+                .gap(px(gap))
+                .map(|d| {
+                    if beside {
+                        d.items_start()
+                    } else {
+                        d.flex_col()
+                    }
+                })
+                .child(side(left))
+                .child(side(right))
+        };
+        let column = div().flex().flex_col().gap(px(gap)).child(tabs);
         match tab {
-            Tab::General => column
-                .child(language)
-                .child(animations)
-                .child(animation_speed)
-                .child(tours),
+            Tab::General => column.child(columns(
+                vec![language.into_any_element(), tours.into_any_element()],
+                vec![
+                    animations.into_any_element(),
+                    animation_speed.into_any_element(),
+                ],
+            )),
             Tab::Appearance => {
                 let appearance = self.appearance_card(cx);
                 let theme_editor = self.theme_editor_card(cx);
@@ -1198,19 +1217,33 @@ impl Shell {
                             .max_w(px(560.)),
                     );
                 let optimizer = self.optimizer_card(cx);
-                column
-                    .child(study_mode)
-                    .child(start_level)
-                    .child(retention_card)
-                    .child(optimizer)
-                    .child(grading)
+                column.child(columns(
+                    vec![
+                        study_mode.into_any_element(),
+                        start_level.into_any_element(),
+                    ],
+                    vec![
+                        retention_card.into_any_element(),
+                        optimizer.into_any_element(),
+                        grading.into_any_element(),
+                    ],
+                ))
             }
             Tab::Data => {
                 let library = self.library_card(cx);
                 let log = self.log_card(cx);
-                column.child(backups).child(library).children(log)
+                column.child(columns(
+                    vec![backups.into_any_element()],
+                    std::iter::once(library.into_any_element())
+                        .chain(log.map(IntoElement::into_any_element))
+                        .collect(),
+                ))
             }
-            Tab::Updates => column.children(self.updates_tab(cx)),
+            Tab::Updates => {
+                let mut left = self.updates_tab(cx);
+                let right = left.split_off(left.len().div_ceil(2));
+                column.child(columns(left, right))
+            }
         }
         .into_any_element()
     }

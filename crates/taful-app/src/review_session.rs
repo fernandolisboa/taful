@@ -149,6 +149,22 @@ impl App {
         Ok(self.store.count_due_held(now, kinds, hold.as_ref())?)
     }
 
+    /// The items [`Self::due_count`] counts, by kind: the kinds with any,
+    /// the most common first.
+    pub fn due_by_kind(&mut self) -> Result<Vec<(ItemKind, u32)>> {
+        let now = self.now();
+        let hold = self.postflop_hold();
+        let mut out = Vec::new();
+        for kind in self.presentable() {
+            let n = self.store.count_due_held(now, &[*kind], hold.as_ref())?;
+            if let (Some(kind), true) = (ItemKind::parse(kind), n > 0) {
+                out.push((kind, n));
+            }
+        }
+        out.sort_by_key(|(_, n)| std::cmp::Reverse(*n));
+        Ok(out)
+    }
+
     /// The item kinds this build can present now (texture drills need the
     /// postflop library).
     pub(crate) fn presentable(&mut self) -> &'static [&'static str] {
@@ -458,6 +474,12 @@ mod tests {
         assert_eq!(app.due_count().unwrap(), 0);
         t.fetch_add(RELEARN_MS, Ordering::SeqCst);
         assert_eq!(app.due_count().unwrap(), 2);
+        let mut kinds = app.due_by_kind().unwrap();
+        kinds.sort_by_key(|(k, _)| k.id());
+        assert_eq!(
+            kinds,
+            [(ItemKind::CalcExercise, 1), (ItemKind::LessonQuiz, 1)]
+        );
 
         let mut seen = Vec::new();
         while let Some(p) = app.next_review(Locale::PtBr).unwrap() {

@@ -349,16 +349,19 @@ pub fn home(shell: &mut Shell, cx: &mut Context<Shell>) -> AnyElement {
                 None => i18n.tr("salao-home-due-none"),
             }
         }))
-        .child(corner(
-            kit::btn(
-                "salao_home_review",
-                i18n.tr("salao-home-review-start"),
-                false,
-                true,
-                &p,
-            )
-            .press(cx.listener(|this, _, window, cx| this.select(Screen::Review, window, cx))),
-        ));
+        // Nothing due: nothing to start.
+        .when(due > 0, |d| {
+            d.child(corner(
+                kit::btn(
+                    "salao_home_review",
+                    i18n.tr("review-start"),
+                    false,
+                    true,
+                    &p,
+                )
+                .press(cx.listener(|this, _, window, cx| this.select(Screen::Review, window, cx))),
+            ))
+        });
 
     let (right, answered) = o.home.calc_recent;
     let calc = stat(i18n.tr("home-calc-title"))

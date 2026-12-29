@@ -42,7 +42,6 @@ baralho-home-review-title =
     }
 baralho-home-review-body = Cerca de { $minutes } min pra não esquecer o que já aprendeu.
 baralho-home-review-tomorrow = Amanhã tem { $count }.
-baralho-home-review-go = Começar revisão
 baralho-home-review-none-title = Nada pra revisar
 baralho-home-review-none-body = Sua fila está em dia.
 baralho-home-practice = Praticar · seu maior leak

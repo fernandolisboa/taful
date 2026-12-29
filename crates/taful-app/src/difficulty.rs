@@ -178,6 +178,27 @@ pub(crate) fn draw_near<'a, T>(
     near.choose_weighted(rng, |(_, w)| *w).ok().map(|(c, _)| *c)
 }
 
+/// The close choice most like `missed` ([`HandClass::distance`]), for a hand
+/// without one next to it. `None` when the range has no close choice.
+pub(crate) fn draw_closest<'a, T>(
+    all: &'a [Candidate<T>],
+    missed: HandClass,
+    class: impl Fn(&T) -> HandClass,
+    rng: &mut ChaCha8Rng,
+) -> Option<&'a Candidate<T>> {
+    let close = || {
+        all.iter()
+            .filter(|c| c.difficulty == Difficulty::Close)
+            .map(|c| (c, missed.distance(class(&c.item))))
+    };
+    let least = close().map(|(_, d)| d).min()?;
+    let ties: Vec<_> = close()
+        .filter(|(_, d)| *d == least)
+        .map(|(c, _)| c)
+        .collect();
+    ties.choose(rng).copied()
+}
+
 /// The kind of question to look for.
 #[derive(Debug, Clone, Copy)]
 pub(crate) struct Aim {
