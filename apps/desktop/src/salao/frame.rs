@@ -1,13 +1,14 @@
 //! Salão's frame: the lit background, the sidebar and the content column.
 
 use gpui::{
-    AnyElement, Context, Div, FontWeight, SharedString, Window, div, prelude::*, px, relative,
+    AnyElement, Context, Div, ElementId, FontWeight, SharedString, Window, div, prelude::*, px,
+    relative,
 };
 
 use super::colors::colors;
 use super::kit;
 use crate::screen::{NAV_BOTTOM, NAV_GROUPS, Screen};
-use crate::shell::Shell;
+use crate::shell::{Shell, WORKBENCH_MAX_WIDTH};
 use crate::theme::alpha;
 
 /// The sidebar's width, as mocked.
@@ -105,11 +106,11 @@ fn sidebar(shell: &mut Shell, vw: f32, vh: f32, cx: &mut Context<Shell>) -> Div 
     let due = shell.app.due_count().unwrap_or(0);
     // The lesson reader and the trainers live under another item.
     let current = shell.screen.nav_item();
-    let item = |i: usize, screen: Screen, cx: &mut Context<Shell>| {
+    let item = |id: ElementId, screen: Screen, cx: &mut Context<Shell>| {
         let on = screen == current;
         let label: SharedString = i18n.tr(screen.nav_key()).into();
         div()
-            .id(("salao_nav", i))
+            .id(id)
             .relative()
             .flex()
             .items_center()
@@ -155,7 +156,7 @@ fn sidebar(shell: &mut Shell, vw: f32, vh: f32, cx: &mut Context<Shell>) -> Div 
                 )
             })
     };
-    let mut n = 0;
+    let mut n = 0usize;
     let mut nav = div().mt(px(26.)).flex().flex_col().gap(px(2.));
     for (heading, screens) in NAV_GROUPS {
         if let Some(h) = heading {
@@ -167,22 +168,33 @@ fn sidebar(shell: &mut Shell, vw: f32, vh: f32, cx: &mut Context<Shell>) -> Div 
             )));
         }
         for &screen in screens {
-            nav = nav.child(item(n, screen, cx));
+            nav = nav.child(item(("salao_nav", n).into(), screen, cx));
             n += 1;
         }
     }
-    let settings_on = current == NAV_BOTTOM;
-    let settings = div()
-        .id("salao_nav_settings")
-        .mb(px(14.))
+    // Settings is highlighted like any other item (#154).
+    let settings = item("salao_nav_settings".into(), NAV_BOTTOM, cx).mb(px(8.));
+    // The current screen's tour, one click away on every screen (#154).
+    let tour = div()
+        .id("tour_replay")
+        .flex_none()
+        .flex()
+        .items_center()
+        .h(px(24.))
+        .px(px(10.))
+        .rounded(px(99.))
+        .bg(alpha(c.black, 0.25))
+        .text_color(p.text_muted)
         .cursor_pointer()
-        .text_color(if settings_on { p.text } else { p.text_muted })
         .hover(|s| s.text_color(p.text))
-        .on_click(cx.listener(|this, _, window, cx| this.select(NAV_BOTTOM, window, cx)))
+        .on_click(cx.listener(|this, _, _, cx| {
+            this.tour_start();
+            cx.notify();
+        }))
+        .child(kit::ring(99., alpha(p.text, 0.14)))
         .child(
-            kit::SANS
-                .text(14., 1.5)
-                .child(i18n.tr(NAV_BOTTOM.nav_key())),
+            kit::sans_text(12., FontWeight::SEMIBOLD)
+                .child(format!("? {}", i18n.tr("tour-replay"))),
         );
     let version = crate::updater::current_version().to_string();
     div()
@@ -199,7 +211,14 @@ fn sidebar(shell: &mut Shell, vw: f32, vh: f32, cx: &mut Context<Shell>) -> Div 
         .border_r_1()
         .border_color(alpha(p.accent, 0.16))
         .shadow(vec![kit::shadow(alpha(c.black, 0.35), 8., 0., 30., 0.)])
-        .child(brand(shell))
+        .child(
+            div()
+                .flex()
+                .items_center()
+                .justify_between()
+                .child(brand(shell))
+                .child(tour.relative()),
+        )
         // A short window keeps the navigation and drops the tagline.
         .when(vh >= SHORT_VH, |d| {
             d.child(
@@ -219,9 +238,10 @@ fn sidebar(shell: &mut Shell, vw: f32, vh: f32, cx: &mut Context<Shell>) -> Div 
         )
         .child(div().flex_1())
         .child(
-            div().px(px(12.)).child(settings).child(
+            div().child(settings).child(
                 kit::SANS
                     .lines(11.5, 1.5)
+                    .px(px(12.))
                     .text_color(c.dim)
                     .child(div().child(i18n.tr("footer-offline")))
                     .child(
@@ -289,8 +309,10 @@ fn main(shell: &mut Shell, vw: f32, window: &mut Window, cx: &mut Context<Shell>
     let column = COLUMN_W.min(main_w - 2. * pad).max(0.);
     shell.salao.column = column;
     // A screen with a table gets the pane's width, the others the column.
+    let wide_w = main_w.min(WORKBENCH_MAX_WIDTH + 2. * pad);
     shell.room_w = match shell.screen {
         Screen::HandReview | Screen::Review => (main_w - 2. * pad).max(0.),
+        s if s.workbench() => (wide_w - 2. * pad).max(0.),
         _ => column,
     };
     match shell.screen {
@@ -303,8 +325,28 @@ fn main(shell: &mut Shell, vw: f32, window: &mut Window, cx: &mut Context<Shell>
             .child(shell.screen_body(window, cx))
             .into_any_element(),
         // Screens with a table take the pane's width.
-        Screen::HandReview | Screen::Review => {
-            let title = h1(shell, 34.);
+        screen if screen.workbench() || matches!(screen, Screen::HandReview | Screen::Review) => {
+            let main_w = if screen.workbench() { wide_w } else { main_w };
+            let title = if screen.workbench() {
+                // Title and description share a line (#154).
+                let p = shell.palette;
+                div()
+                    .flex()
+                    .items_end()
+                    .gap(px(16.))
+                    .child(h1(shell, 34.).flex_none())
+                    .child(
+                        kit::sans_text(14., FontWeight::NORMAL)
+                            .flex_1()
+                            .min_w_0()
+                            .mb(px(6.))
+                            .truncate()
+                            .text_color(p.text_muted)
+                            .child(shell.ui.i18n.tr(shell.screen.body_key())),
+                    )
+            } else {
+                h1(shell, 34.)
+            };
             let body = shell.screen_body(window, cx);
             div()
                 .id("salao_wide")

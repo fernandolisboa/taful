@@ -39,33 +39,12 @@ calc-result-right = Right
 calc-result-wrong = Wrong
 calc-result-skipped = Skipped
 calc-your-answer = Your answer: { $value }
-calc-exact = Exact: { $value }
-calc-shortcut-value = Shortcut gives: { $value }
-calc-tolerance =
-    { $unit ->
-        [percent] Accepted within ± { $value } pp
-       *[other] Accepted within ± { $value }
-    }
-calc-rating = Rated { $rating }
-calc-queued = This skill is in your review queue.
-calc-stats = { $correct } of { $attempts } right · average { $secs } s
+calc-queued = { $kind } is in your review queue.
 
 rating-again = Again
 rating-hard = Hard
 rating-good = Good
 rating-easy = Easy
-
-## Exercise picker cards (#57)
-
-calc-desc-mixed = A bit of everything, drawn each round.
-calc-desc-outs = How many cards improve your hand.
-calc-desc-rule_of_2_and_4 = Turn outs into rough equity.
-calc-desc-pot_odds = How much equity you need to call.
-calc-desc-mdf = How often to defend against a bet.
-calc-desc-alpha = How many folds a bluff needs.
-calc-desc-spr = Effective stack divided by the pot.
-calc-desc-equity_vs_range = Your equity against a range on the board.
-calc-how-title = Pick an exercise and start
 
 ## Treinos (D29): one card per trainer.
 
@@ -102,8 +81,6 @@ ranges-prompt-open = Mark the hands you open.
 ranges-prompt-play = Paint what raises and what calls.
 ranges-brush-raise = Raise (R)
 ranges-brush-call = Call (C)
-ranges-share-raise = raises { $pct }
-ranges-share-call = calls { $pct }
 ranges-situation = Situation
 ranges-situation-any = Random
 ranges-situation-open = Open the pot
@@ -114,8 +91,6 @@ ranges-opener = Who opened
 ranges-opener-any = Random
 ranges-yours = Your range
 ranges-painted = of hands marked
-ranges-hint = Click a hand to mark or unmark it, or drag to paint several. Mixed hands count either way.
-ranges-hint-play = Pick raise or call, then click or drag on the grid. Click again to erase. Blank is a fold.
 ranges-grade = Grade
 ranges-clear = Clear
 ranges-other = Another spot
@@ -177,10 +152,6 @@ textures-intro = Dry or wet: wet is two points or more, adding suits (two-tone 1
 textures-no-library = Needs the solver library
 textures-no-library-body = This drill uses the solved flops of the postflop library, which is not on this computer yet. Pick its folder in Settings.
 textures-deal-failed = Could not deal a flop right now. Try another spot.
-textures-session = { $done ->
-    [one] { $done } flop this session, { $clean } without a miss
-   *[other] { $done } flops this session, { $clean } without a miss
-}
 textures-who = { $aggressor } made the last bet before the flop; { $defender } called.
 textures-step-read = 1. Read the flop
 textures-step-solver = 2. Guess the solver
@@ -203,9 +174,6 @@ textures-even = Even
 textures-check = Check
 textures-mark-right = Right
 textures-mark-wrong = It was: { $answer }
-textures-advantage-right = Advantage right.
-textures-advantage-wrong = Advantage wrong.
-textures-advantage-numbers = { $aggressor }: { $aeq }% equity, { $astrong }% very strong hands. { $defender }: { $deq }% and { $dstrong }%.
 textures-q-bucket = How often does { $aggressor } bet?
 textures-q-bucket-after-check = After { $defender } checks, how often does { $aggressor } bet?
 textures-q-size = Most used size
@@ -224,9 +192,122 @@ textures-why-behind = This flop favors { $defender }: { $aggressor } checks more
 textures-why-dry = Dry flop: { $defender }'s hands hardly improve on later cards, so small bets do.
 textures-why-wet = Wet flop: hands change a lot on later cards, so bigger bets protect and charge the draws.
 textures-why-exception = On this flop the solver breaks that rule of thumb: compare the numbers above with what it predicted.
-textures-strategy = The solver bets { $pct }% of the time with { $aggressor }.
-textures-strategy-sizes = By size: { $sizes }.
-textures-size-share = { $size }: { $pct }% of hands
 textures-all-right = All right.
 textures-queued = Goes to your reviews ({ $rating }).
 textures-next = Another flop
+
+## Answer screen, exercise list and session (#154).
+
+calc-detail-right = Within the margin.
+calc-detail-skipped = No answer.
+calc-detail-off =
+    { $side ->
+        [below] { $unit ->
+            [percent] { $diff } points too low.
+           *[other] { $diff } too low.
+        }
+       *[above] { $unit ->
+            [percent] { $diff } points too high.
+           *[other] { $diff } too high.
+        }
+    }
+calc-worth = Rated
+calc-time = Your time
+calc-secs = { $secs } s
+calc-time-target = · target { $secs } s
+calc-tile-given = Your answer
+calc-tile-exact = Exact value
+calc-tile-shortcut = By the shortcut
+calc-accepted = Accepted from { $from } to { $to }
+calc-accepted-exact = Only the exact value is accepted
+calc-pin-you = you { $value }
+calc-pin-exact = exact { $value }
+calc-work-title = How to get there
+calc-work-pot_odds = bet ÷ (pot + 2 × bet) = { $bet } ÷ ({ $pot } + { $twice })
+calc-work-mdf = pot ÷ (pot + bet) = 100 ÷ (100 + { $bet })
+calc-work-alpha = bet ÷ (pot + bet) = { $bet } ÷ (100 + { $bet })
+calc-work-spr = stack ÷ pot = { $stack } ÷ { $pot }
+calc-work-rule-one = outs × 2 = { $outs } × 2
+calc-work-rule-two = outs × 4 = { $outs } × 4
+calc-work-rule-two-many = outs × 4 − (outs − 8) = { $outs } × 4 − { $extra }
+calc-list-title = Exercise
+calc-list-right = Right
+calc-short-mixed = A bit of everything
+calc-short-outs = Cards that improve the hand
+calc-short-rule_of_2_and_4 = Outs become equity
+calc-short-pot_odds = Equity to call
+calc-short-mdf = How much to defend
+calc-short-alpha = Folds the bluff needs
+calc-short-spr = Stack divided by the pot
+calc-short-equity_vs_range = Your hand against a range
+calc-number = exercise { $n }
+calc-session = Session
+calc-session-so-far = so far
+calc-session-of = of { $count } right
+calc-session-empty = No answers yet in this session.
+calc-session-mean = Mean time
+calc-session-target = Target
+calc-session-queued = In the review queue
+calc-yes = yes
+calc-no = no
+calc-rule-title = How the rating works
+calc-rule-within = right within { $secs } s
+calc-rule-slow = right, but over { $secs } s. Comes back in reviews.
+calc-rule-again = wrong or skipped. Comes back in reviews.
+
+## Three cards: reading, solver, rules (#154).
+
+textures-score = { $right } of { $of } right
+textures-locked = Check the flop reading to unlock this step.
+textures-q-advantage-short = Advantage
+textures-bars-side = Why the advantage is the { $side }'s
+textures-bars-even = Why it is even
+textures-bar-equity = Equity · { $side }
+textures-bar-strong = Strong hands · { $side }
+textures-strategy-title = What the solver does
+textures-strategy-check = Check
+textures-cola = Cheat sheet
+textures-cola-rules = the rules
+textures-cola-wet = Wet is { $points } points or more
+textures-cola-paired = Paired flop
+textures-cola-this = This flop: { $sum } = { $points }. { $verdict }.
+textures-cola-this-none = This flop: nothing adds up. Dry.
+textures-cola-advantage = Range advantage
+textures-cola-equity = More equity
+textures-cola-strong = or more strong hands
+textures-cola-points = { $n } points
+textures-cola-strong-note = Strong hands are the best { $pct }% on this flop. Less than that, it is even.
+textures-cola-session = Session
+textures-cola-done = Flops done
+textures-cola-clean = With no mistake
+
+## Paint mode side card (#154).
+
+ranges-brush-name-raise = Raise
+ranges-brush-name-call = Call
+ranges-how = How to paint
+ranges-key-click = click
+ranges-key-drag = drag
+ranges-how-click = marks or clears a hand
+ranges-how-drag = paints several at once
+ranges-how-raise = raise brush
+ranges-how-call = call brush
+ranges-how-blank = Blank is a fold.
+ranges-how-mixed = Mixed hands accept both answers.
+ranges-seats-vs = { $opener } opened to { $size } bb, you are in the { $position }
+ranges-seats-open = Nobody entered, you are in the { $position }
+ranges-before = This spot before
+ranges-before-none = First time on this spot.
+ranges-before-today = Today
+ranges-before-yesterday = Yesterday
+ranges-before-days = { $count } days ago
+ranges-before-score = { $pct }% of combos
+ranges-before-mistakes = { $count ->
+    [0] no mistakes
+    [one] { $count } wrong hand
+   *[other] { $count } wrong hands
+}
+ranges-before-queued = { $count ->
+    [one] { $count } hand of this spot is in reviews.
+   *[other] { $count } hands of this spot are in reviews.
+}

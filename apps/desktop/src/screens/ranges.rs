@@ -16,8 +16,8 @@ use taful_app::dashboard::HandClass;
 use taful_app::fmt;
 use taful_app::preflop::Position;
 use taful_app::ranges::{
-    Answer, Freqs, Grid, RangeChoice, RangeFilter, RangeGrade, RangeMode, RangeSpot, Situation,
-    Verdict, best_answer, combo_share, is_right,
+    Answer, Freqs, Grid, RangeAttempt, RangeChoice, RangeFilter, RangeGrade, RangeMode, RangeSpot,
+    Situation, Verdict, best_answer, combo_share, is_right,
 };
 
 use crate::Ui;
@@ -45,6 +45,25 @@ const PAINT_ROW_MIN: f32 = 560.;
 const PAINT_SIDE: (f32, f32) = (200., 300.);
 /// Its share of the room, between the two.
 const PAINT_SIDE_SHARE: f32 = 0.35;
+/// A side card this wide shows the spot as a small table.
+const SEATS_MIN: f32 = 470.;
+/// The small table's box.
+const SEATS: (f32, f32) = (268., 172.);
+/// Past gradings listed under "this spot before".
+const HISTORY_SHOWN: usize = 3;
+/// The grid's cells shrink so that it ends above the window's foot. Its
+/// top is read from where it was painted on the last frame; on the first
+/// frame, this much is taken as what stands above and below it.
+const GRID_OVERHEAD: f32 = 360.;
+/// What stands below the grid: its card's padding and the page's (Baralho's
+/// sheet has more, and scales with the window).
+const GRID_FOOT: f32 = 60.;
+const GRID_FOOT_BARALHO: f32 = 96.;
+/// A window shorter than this is compact: the spot's name and the brushes
+/// move to the side card, which drops "how to paint" and "this spot
+/// before", and the grid keeps its labels ([`CELL_LABELED`]).
+const TALL_MIN: f32 = 760.;
+const CELL_LABELED: f32 = 20.;
 /// The legend's swatches: room for a mark.
 const SWATCH: f32 = 22.;
 /// Hands named after each legend line, at most.
@@ -81,6 +100,10 @@ pub struct RangesView {
     pub error_visit: usize,
     /// The last grading could not be stored.
     pub grade_failed: bool,
+    /// The spot's last gradings, oldest first, and how many of its hands
+    /// are in the review queue (read when the spot is dealt and graded).
+    pub history: Vec<RangeAttempt>,
+    pub queued: usize,
     /// The hand-by-hand session on [`Self::spot`].
     pub hands: super::range_hands::HandsView,
 }
@@ -105,6 +128,8 @@ impl Default for RangesView {
             error: None,
             error_visit: 0,
             grade_failed: false,
+            history: Vec::new(),
+            queued: 0,
             hands: Default::default(),
         }
     }
@@ -214,11 +239,24 @@ impl Shell {
         }
     }
 
+    fn ranges_read_history(&mut self) {
+        let (history, queued) = match &self.ranges.spot {
+            Some(spot) => (
+                self.app.range_history(spot),
+                self.app.range_hands_queued(spot),
+            ),
+            None => Default::default(),
+        };
+        self.ranges.history = history;
+        self.ranges.queued = queued;
+    }
+
     fn ranges_clear(&mut self) {
         self.ranges.painted = [Answer::Fold; HandClass::COUNT];
         self.ranges.grade = None;
         self.ranges.drag = None;
         self.ranges.new_reviews = 0;
+        self.ranges_read_history();
         self.ranges.grade_failed = false;
     }
 
@@ -230,6 +268,10 @@ impl Shell {
             Ok(g) => {
                 self.ranges.new_reviews = g.verdicts.iter().filter(|v| v.is_mistake()).count();
                 self.ranges.grade = Some(g);
+                self.ranges_read_history();
+                // "This spot before" is about the earlier tries; this one
+                // is the result above it.
+                self.ranges.history.pop();
             }
             Err(e) => {
                 self.save_failed("grading the range", &e);
@@ -273,19 +315,20 @@ impl Shell {
         }
     }
 
-    /// A key in the paint mode: R and C pick the brush.
+    /// A key in the paint mode: Enter grades (then clears for another
+    /// try), R and C pick the brush.
     pub(crate) fn ranges_paint_key(&mut self, key: &str) {
-        let play = self
-            .ranges
-            .spot
-            .as_ref()
-            .is_some_and(|s| s.mode() == RangeMode::Play);
-        if !play || self.ranges.grade.is_some() {
+        let Some(mode) = self.ranges.spot.as_ref().map(RangeSpot::mode) else {
             return;
-        }
+        };
+        let graded = self.ranges.grade.is_some();
         match key {
-            "r" => self.ranges.brush = Answer::Raise,
-            "c" => self.ranges.brush = Answer::Call,
+            "enter" if graded => self.ranges_clear(),
+            // A second Enter clears the grid: a third must not grade it blank.
+            "enter" if self.ranges.painted.iter().all(|a| *a == Answer::Fold) => {}
+            "enter" => self.ranges_grade(),
+            "r" if mode == RangeMode::Play && !graded => self.ranges.brush = Answer::Raise,
+            "c" if mode == RangeMode::Play && !graded => self.ranges.brush = Answer::Call,
             _ => {}
         }
     }
@@ -446,7 +489,7 @@ impl Shell {
                 }))
             }),
         );
-        let column = div().flex().flex_col().gap(px(t.spacing.lg)).child(
+        let column = div().flex().flex_col().gap(px(t.spacing.md)).child(
             div()
                 .flex()
                 .flex_wrap()
@@ -487,7 +530,36 @@ impl Shell {
                 .into_any_element();
         }
         let (row, grid_w, side_w) = paint_columns(self.room_w);
-        let cell = cell_size(grid_w);
+        // The window's whole height: the anchor below is in window
+        // coordinates.
+        let view_h = self.view_h + crate::caption::HEIGHT;
+        let compact = row && view_h < TALL_MIN;
+        let foot = if ui.style == crate::Style::Baralho {
+            GRID_FOOT_BARALHO * crate::baralho::scale()
+        } else {
+            GRID_FOOT
+        };
+        // Where the grid starts with the page scrolled to its top.
+        let top = crate::tour::anchor_bounds("ranges_grid_top")
+            .map(|b| f32::from(b.origin.y) - f32::from(self.scroll.offset().y));
+        let room_h = match top {
+            Some(top) => view_h - top - foot,
+            None => view_h - GRID_OVERHEAD,
+        };
+        let cell = cell_size_in(grid_w, room_h).max(if compact { CELL_LABELED } else { CELL_MIN });
+        // The grid card is as wide as its grid needs; the side card takes
+        // the rest.
+        let grid_w = if row {
+            grid_w.min(13. * cell + 12. * CELL_GAP + CARD_PAD)
+        } else {
+            grid_w
+        };
+        let side_w = if row {
+            self.room_w - GAP - grid_w
+        } else {
+            side_w
+        };
+        let tall = row && !compact;
 
         let mode = spot.mode();
         let graded = self.ranges.grade.is_some();
@@ -503,24 +575,36 @@ impl Shell {
                     .text_color(p.text)
                     .child(spot_label(&spot, &ui)),
             )
-            .child(muted(
-                i18n.tr(match mode {
-                    RangeMode::Open => "ranges-prompt-open",
-                    RangeMode::Play => "ranges-prompt-play",
-                }),
-                &ui,
-                &p,
-            ));
-        let header = div()
-            .flex()
-            .flex_wrap()
-            .items_center()
-            .justify_between()
-            .gap(px(10.))
-            .child(title)
-            .when(mode == RangeMode::Play && !graded, |d| {
-                d.child(self.ranges_brushes(&ui, &p, cx))
+            .when(!compact, |d| {
+                d.child(muted(
+                    i18n.tr(match mode {
+                        RangeMode::Open => "ranges-prompt-open",
+                        RangeMode::Play => "ranges-prompt-play",
+                    }),
+                    &ui,
+                    &p,
+                ))
             });
+        let brushes =
+            (mode == RangeMode::Play && !graded).then(|| self.ranges_brushes(&ui, &p, cx));
+        // In a compact window the grid card holds the grid alone.
+        let (above, beside) = if compact {
+            (None, Some((title, brushes)))
+        } else {
+            (
+                Some(
+                    div()
+                        .flex()
+                        .flex_wrap()
+                        .items_center()
+                        .justify_between()
+                        .gap(px(10.))
+                        .child(title)
+                        .children(brushes),
+                ),
+                None,
+            )
+        };
         let grid = self.paint_grid(&spot, cell, &p, cx);
         let grid_card = card(&ui, &p)
             .relative()
@@ -528,16 +612,24 @@ impl Shell {
             .flex_none()
             .gap(px(16.))
             .child(crate::tour::anchor("ranges_grid"))
-            .child(header)
-            .child(div().flex().justify_center().child(grid));
+            .children(above)
+            .child(
+                div().flex().justify_center().child(
+                    div()
+                        .relative()
+                        .child(crate::tour::anchor("ranges_grid_top"))
+                        .child(grid),
+                ),
+            );
         let side = self
-            .ranges_side(&spot, &ui, &p, cx)
+            .ranges_side(&spot, side_w, tall, beside, &ui, &p, cx)
             .w(px(side_w))
             .flex_none();
         column
             .child(
                 div()
                     .flex()
+                    .items_start()
                     .gap(px(GAP))
                     .map(|d| if row { d.flex_row() } else { d.flex_col() })
                     .child(grid_card)
@@ -546,10 +638,24 @@ impl Shell {
             .into_any_element()
     }
 
-    /// The card beside the grid: the share painted and the actions, or
-    /// the score, the legend and what to do next.
-    fn ranges_side(&self, spot: &RangeSpot, ui: &Ui, p: &Palette, cx: &mut Context<Self>) -> Div {
+    /// The card beside the grid: the share painted (or the score and the
+    /// legend), the spot as a small table, the actions, how to paint and
+    /// how this spot went before. `width` is the card's; `tall` says there
+    /// is height for the last two; `heading` is the spot's name and the
+    /// brushes when the grid card has no room for them.
+    #[allow(clippy::too_many_arguments)]
+    fn ranges_side(
+        &self,
+        spot: &RangeSpot,
+        width: f32,
+        tall: bool,
+        heading: Option<(Div, Option<Div>)>,
+        ui: &Ui,
+        p: &Palette,
+        cx: &mut Context<Self>,
+    ) -> Div {
         let i18n = &ui.i18n;
+        let t = &ui.theme;
         let loc = i18n.locale();
         let r = &self.ranges;
         // Rounded down: one wrong hand must not read 100%.
@@ -567,11 +673,37 @@ impl Shell {
         });
         let base = card(ui, p)
             .relative()
-            .gap(px(14.))
-            .child(crate::tour::anchor("ranges_side"));
+            .gap(px(if tall { 14. } else { 10. }))
+            .child(crate::tour::anchor("ranges_side"))
+            .when_some(heading, |d, (title, brushes)| {
+                d.child(title).children(brushes)
+            });
+        let line = || div().h(px(1.)).bg(p.border);
+        let seats = (width >= SEATS_MIN).then(|| seat_picture(spot, ui, p));
+        // The number on the left, the spot's picture on the right.
+        let top = |left: Div| {
+            div()
+                .flex()
+                .items_start()
+                .gap(px(t.spacing.lg))
+                .child(left.flex_1().min_w_0().flex().flex_col().gap(px(10.)))
+                .children(seats)
+        };
         // Right under the number: at the card's foot a short window hides
         // them.
-        let actions = div().flex().flex_wrap().gap(px(10.)).my(px(4.));
+        let actions = div().flex().flex_wrap().items_center().gap(px(10.));
+        let enter = || {
+            div()
+                .flex_none()
+                .px(px(6.))
+                .rounded(px(4.))
+                .border_1()
+                .border_color(p.border)
+                .text_size(px(t.text_size.sm))
+                .text_color(p.text_muted)
+                .child("Enter")
+        };
+        let before = tall.then(|| self.ranges_before(ui, p));
         let Some(g) = &r.grade else {
             let share = |hit: &dyn Fn(Answer) -> bool| {
                 combo_share(|c| f32::from(u8::from(hit(r.painted[c.index()]))))
@@ -589,38 +721,107 @@ impl Shell {
                     cx.notify();
                 }),
             );
-            let actions = actions.child(grade).child(clear).children(other);
-            return base
-                .child(eyebrow(i18n.tr("ranges-yours"), ui, p))
-                .child(figure(pct(painted).into(), ui, p))
-                .child(muted(i18n.tr("ranges-painted"), ui, p))
-                .child(actions)
-                .when(spot.mode() == RangeMode::Play, |d| {
-                    d.child(
-                        div().flex().flex_col().gap(px(8.)).children(
-                            [
-                                (Answer::Raise, "ranges-share-raise"),
-                                (Answer::Call, "ranges-share-call"),
-                            ]
-                            .map(|(a, key)| {
-                                let text =
-                                    i18n.tr_args(key, &[("pct", pct(share(&|x| x == a)).into())]);
-                                legend_line(Look::Plain(a), text, ui, p)
-                            }),
+            let actions = actions
+                .child(grade)
+                .child(clear)
+                .children(other)
+                .when(tall, |d| d.child(enter()));
+            let play = spot.mode() == RangeMode::Play;
+            let bars = play.then(|| {
+                div().flex().flex_col().gap(px(8.)).children(
+                    [
+                        (Answer::Raise, "ranges-brush-name-raise"),
+                        (Answer::Call, "ranges-brush-name-call"),
+                    ]
+                    .map(|(a, key)| {
+                        let x = share(&|x| x == a);
+                        div()
+                            .flex()
+                            .items_center()
+                            .gap(px(8.))
+                            .text_size(px(t.text_size.sm))
+                            .child(cell_box(Look::Plain(a), 14., p))
+                            .child(div().flex_none().w(px(44.)).child(i18n.tr(key)))
+                            .child(
+                                div().flex_1().h(px(6.)).rounded(px(3.)).bg(p.border).child(
+                                    div()
+                                        .h_full()
+                                        .rounded(px(3.))
+                                        .w(relative(x.clamp(0., 1.)))
+                                        .bg(paint_color(a, p)),
+                                ),
+                            )
+                            .child(
+                                div()
+                                    .flex_none()
+                                    .w(px(40.))
+                                    .flex()
+                                    .justify_end()
+                                    .font_weight(FontWeight::BOLD)
+                                    .child(pct(x)),
+                            )
+                    }),
+                )
+            });
+            let key = |cap: String, text: String| {
+                div()
+                    .flex()
+                    .items_center()
+                    .gap(px(t.spacing.sm))
+                    .text_size(px(t.text_size.sm))
+                    .child(
+                        div().flex_none().w(px(64.)).flex().child(
+                            div()
+                                .px(px(6.))
+                                .rounded(px(4.))
+                                .border_1()
+                                .border_color(p.border)
+                                .text_color(p.text_muted)
+                                .child(cap),
                         ),
                     )
-                })
-                .child(muted(
-                    i18n.tr(match spot.mode() {
-                        RangeMode::Open => "ranges-hint",
-                        RangeMode::Play => "ranges-hint-play",
-                    }),
-                    ui,
-                    p,
-                ))
+                    .child(div().flex_1().min_w_0().child(text))
+            };
+            let how = tall.then(|| {
+                div()
+                    .flex()
+                    .flex_col()
+                    .gap(px(6.))
+                    .child(eyebrow(i18n.tr("ranges-how"), ui, p))
+                    .child(key(
+                        i18n.tr("ranges-key-click"),
+                        i18n.tr("ranges-how-click"),
+                    ))
+                    .child(key(i18n.tr("ranges-key-drag"), i18n.tr("ranges-how-drag")))
+                    .when(play, |d| {
+                        d.child(key("R".into(), i18n.tr("ranges-how-raise")))
+                            .child(key("C".into(), i18n.tr("ranges-how-call")))
+                    })
+                    .child(muted(
+                        i18n.tr(if play {
+                            "ranges-how-blank"
+                        } else {
+                            "ranges-how-mixed"
+                        }),
+                        ui,
+                        p,
+                    ))
+            });
+            return base
+                .child(top(self
+                    .ranges_number(
+                        i18n.tr("ranges-yours"),
+                        pct(painted),
+                        i18n.tr("ranges-painted"),
+                        tall,
+                    )
+                    .children(bars)))
+                .child(actions)
                 .when(r.grade_failed, |d| {
                     d.child(muted(i18n.tr("ranges-grade-failed"), ui, p))
-                });
+                })
+                .when_some(how, |d, how| d.child(line()).child(how))
+                .when_some(before, |d, b| d.child(line()).child(b));
         };
         let legend = legend(spot, g, &r.painted).into_iter().map(|line| {
             let mut text = i18n.tr(line.key);
@@ -649,12 +850,101 @@ impl Shell {
                 cx.notify();
             }),
         );
-        base.child(eyebrow(i18n.tr("ranges-result"), ui, p))
-            .child(figure(pct(g.score).into(), ui, p))
-            .child(muted(i18n.tr("ranges-score"), ui, p))
-            .child(actions.child(retry).children(other))
-            .child(div().flex().flex_col().gap(px(8.)).children(legend))
-            .child(muted(reviews, ui, p))
+        base.child(top(self.ranges_number(
+            i18n.tr("ranges-result"),
+            pct(g.score),
+            i18n.tr("ranges-score"),
+            tall,
+        )))
+        .child(
+            actions
+                .child(retry)
+                .children(other)
+                .when(tall, |d| d.child(enter())),
+        )
+        .child(div().flex().flex_col().gap(px(8.)).children(legend))
+        .child(muted(reviews, ui, p))
+        .when_some(before, |d, b| d.child(line()).child(b))
+    }
+
+    /// The side card's number with its label above and what it counts
+    /// below; in a short window, label and a smaller number on one row.
+    fn ranges_number(&self, label: String, number: String, counts: String, tall: bool) -> Div {
+        let (ui, p) = (&self.ui, &self.palette);
+        if tall {
+            return div()
+                .child(eyebrow(label, ui, p))
+                .child(figure(number.into(), ui, p))
+                .child(muted(counts, ui, p));
+        }
+        div().child(
+            div()
+                .flex()
+                .items_center()
+                .justify_between()
+                .gap(px(8.))
+                .child(eyebrow(label, ui, p))
+                .child(
+                    figure(number.into(), ui, p)
+                        .text_size(px(30.))
+                        .line_height(px(32.)),
+                ),
+        )
+    }
+
+    /// "This spot before": its last gradings, newest first, and how many of
+    /// its hands wait in the review queue.
+    fn ranges_before(&self, ui: &Ui, p: &Palette) -> Div {
+        let i18n = &ui.i18n;
+        let t = &ui.theme;
+        let loc = i18n.locale();
+        let r = &self.ranges;
+        let now = self.app.now();
+        let rows =
+            r.history.iter().rev().take(HISTORY_SHOWN).map(|a| {
+                let days = taful_app::ranges::days_since(a.at, now);
+                let when = match days {
+                    0 => i18n.tr("ranges-before-today"),
+                    1 => i18n.tr("ranges-before-yesterday"),
+                    n => i18n.tr_args("ranges-before-days", &[("count", n.into())]),
+                };
+                let score = (f64::from(a.score) * 100. + 1e-6).floor();
+                div()
+                    .flex()
+                    .items_center()
+                    .gap(px(t.spacing.md))
+                    .text_size(px(t.text_size.sm))
+                    .child(
+                        div()
+                            .flex_1()
+                            .min_w_0()
+                            .font_weight(FontWeight::SEMIBOLD)
+                            .child(when),
+                    )
+                    .child(div().flex_none().child(i18n.tr_args(
+                        "ranges-before-score",
+                        &[("pct", fmt::number(score, 0, loc).into())],
+                    )))
+                    .child(div().flex_none().text_color(p.text_muted).child(
+                        i18n.tr_args("ranges-before-mistakes", &[("count", a.mistakes.into())]),
+                    ))
+            });
+        div()
+            .flex()
+            .flex_col()
+            .gap(px(6.))
+            .child(eyebrow(i18n.tr("ranges-before"), ui, p))
+            .when(r.history.is_empty(), |d| {
+                d.child(muted(i18n.tr("ranges-before-none"), ui, p))
+            })
+            .children(rows)
+            .when(r.queued > 0, |d| {
+                d.child(muted(
+                    i18n.tr_args("ranges-before-queued", &[("count", r.queued.into())]),
+                    ui,
+                    p,
+                ))
+            })
     }
 
     /// The 13 × 13 grid: paintable until graded, then the graded view.
@@ -777,6 +1067,102 @@ pub(crate) fn cell_size(w: f32) -> f32 {
     ((w - CARD_PAD - 12. * CELL_GAP) / 13.)
         .clamp(CELL_MIN, CELL_MAX)
         .floor()
+}
+
+/// The grid's cell size for a card `w` pixels wide in a window with
+/// `room_h` pixels for the grid.
+fn cell_size_in(w: f32, room_h: f32) -> f32 {
+    let by_height = ((room_h - 12. * CELL_GAP) / 13.).floor();
+    cell_size(w).min(by_height.max(CELL_MIN))
+}
+
+/// The spot as a small table: the six seats around a felt, the opener and
+/// hero marked, and one line saying who did what.
+fn seat_picture(spot: &RangeSpot, ui: &Ui, p: &Palette) -> Div {
+    let (w, h) = SEATS;
+    let t = &ui.theme;
+    let loc = ui.i18n.locale();
+    // Centers, clockwise from the first seat to act.
+    let seats = [
+        (Position::Utg, 0.17, 0.10),
+        (Position::Hj, 0.50, 0.06),
+        (Position::Co, 0.83, 0.10),
+        (Position::Btn, 0.92, 0.72),
+        (Position::Sb, 0.50, 0.93),
+        (Position::Bb, 0.08, 0.72),
+    ];
+    let opener = spot.opener.map(|(o, _)| o);
+    let text = match spot.opener {
+        Some((o, size)) => ui.i18n.tr_args(
+            "ranges-seats-vs",
+            &[
+                ("opener", o.label().into()),
+                ("size", fmt::number_trim(size, 1, loc).into()),
+                ("position", spot.position.label().into()),
+            ],
+        ),
+        None => ui.i18n.tr_args(
+            "ranges-seats-open",
+            &[("position", spot.position.label().into())],
+        ),
+    };
+    const SEAT: (f32, f32) = (44., 22.);
+    div()
+        .relative()
+        .flex_none()
+        .w(px(w))
+        .h(px(h))
+        .child(
+            div()
+                .absolute()
+                .left(px(26.))
+                .top(px(24.))
+                .w(px(w - 52.))
+                .h(px(h - 56.))
+                .rounded(px((h - 56.) / 2.))
+                .bg(p.felt)
+                .border_2()
+                .border_color(p.rail)
+                .flex()
+                .items_center()
+                .justify_center()
+                .px(px(26.))
+                .text_size(px(t.text_size.sm))
+                .line_height(px(t.text_size.sm * 1.35))
+                .text_color(crate::theme::caption_glyph(p.text, p.felt))
+                .child(div().w_full().text_center().child(text)),
+        )
+        .children(seats.map(|(seat, x, y)| {
+            let hero = seat == spot.position;
+            let opened = Some(seat) == opener;
+            div()
+                .absolute()
+                .left(px((w * x - SEAT.0 / 2.).round()))
+                .top(px((h * y - SEAT.1 / 2.).round()))
+                .w(px(SEAT.0))
+                .h(px(SEAT.1))
+                .rounded(px(SEAT.1 / 2.))
+                .flex()
+                .items_center()
+                .justify_center()
+                .text_size(px(11.))
+                .font_weight(FontWeight::BOLD)
+                .border_2()
+                .map(|d| {
+                    if opened {
+                        d.bg(p.accent)
+                            .border_color(p.accent)
+                            .text_color(p.on_accent)
+                    } else if hero {
+                        d.bg(p.surface).border_color(p.accent).text_color(p.text)
+                    } else {
+                        d.bg(p.surface)
+                            .border_color(p.border)
+                            .text_color(p.text_muted)
+                    }
+                })
+                .child(seat.label())
+        }))
 }
 
 /// "CO · abre 2,5 bb · 100 bb", or the open hero faces.
@@ -1130,6 +1516,18 @@ mod tests {
         assert!(stroke(&mut g, (0, 12), (0, 0), Answer::Fold));
         assert!(!stroke(&mut g, (0, 12), (0, 0), Answer::Fold));
         assert_eq!(g.iter().filter(|&&x| x == Answer::Raise).count(), 5);
+    }
+
+    #[test]
+    fn a_low_window_shrinks_the_cells_to_fit() {
+        // Room to spare: the width decides.
+        assert_eq!(cell_size_in(GRID_CARD_W, 900.), cell_size(GRID_CARD_W));
+        // 13 cells and 12 gaps in 300 px.
+        let cell = cell_size_in(GRID_CARD_W, 300.);
+        assert_eq!(cell, 21.);
+        assert!(13. * cell + 12. * CELL_GAP <= 300.);
+        // Never below the smallest cell, whatever the window.
+        assert_eq!(cell_size_in(GRID_CARD_W, 50.), CELL_MIN);
     }
 
     #[test]
