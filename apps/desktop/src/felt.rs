@@ -145,8 +145,16 @@ pub const TABLE_H: f32 = FELT_H + 2. * PAD;
 /// The scale at which [`table_scaled`] fits a `w` × `h` box, within the range
 /// that stays readable.
 pub fn fit_scale(w: f32, h: f32) -> f32 {
-    (w / TABLE_W).min(h / TABLE_H).clamp(0.7, 1.8)
+    (w / TABLE_W).min(h / TABLE_H).clamp(FIT_MIN, 1.8)
 }
+
+/// The smallest table [`fit_scale`] gives: its seats, which keep their text
+/// readable, still stand clear of each other with up to [`CLEAR_SEATS`].
+const FIT_MIN: f32 = 0.6;
+/// The most seats, and the smallest table, whose seats can keep their text
+/// at a readable size without covering each other.
+const CLEAR_SEATS: usize = 6;
+const CLEAR_MIN: f32 = 0.56;
 
 /// The scale a table that stands alone (the review screens) is drawn at
 /// in the active visual style.
@@ -278,13 +286,33 @@ pub fn table_classic(
     let (t, i18n) = (&ui.theme, &ui.i18n);
     let n = state.players().len();
     let (felt_w, felt_h, pad) = (FELT_W * s, FELT_H * s, PAD * s);
-    let (sm, md) = (t.text_size.sm * s, t.text_size.md * s);
+    // On a small table the text stops shrinking where it would be hard to
+    // read, and the cards with it: a seat takes what they need from the
+    // felt.
+    // Seats that keep their size on a shrinking ellipse meet their
+    // neighbours sooner the more of them there are: past six seats, or on
+    // a table under [`CLEAR_MIN`] (the layout editor's), it is a miniature.
+    let floors = n <= CLEAR_SEATS && s >= CLEAR_MIN;
+    let cs = if floors {
+        text_fit::floor_scale(t.text_size.sm, s)
+    } else {
+        s
+    };
+    let floored = |size: f32| {
+        if floors {
+            text_fit::floored(size, s)
+        } else {
+            size * s
+        }
+    };
+    let (sm, md) = (t.text_size.sm * cs, floored(t.text_size.md));
+    let tag_px = floored(t.text_size.sm * 0.85);
     let seat_line = sm * SEAT_LEADING;
     // The name, the cards and the last action, whatever the theme's text
     // size, and a pixel of border on each side.
     let (seat_w, seat_h) = (
-        SEAT_W * s,
-        2. * seat_line + (CARD_H + 2. * 2. + 2. * SEAT_PAD) * s + 2.,
+        SEAT_W * cs,
+        2. * seat_line + CARD_H * cs + (2. * 2. + 2. * SEAT_PAD) * s + 2.,
     );
     let (cx0, cy0) = (felt_w / 2., felt_h / 2. + pad);
     let (rx, ry) = (
@@ -379,7 +407,7 @@ pub fn table_classic(
                         // turning hero's or a showdown hand face up does not.
                         let real = pl.hole.cards()[i];
                         motion::deal_in(
-                            card(ui, p, c, s),
+                            card(ui, p, c, cs),
                             anim_id(format!("deal_{deal}_{seat}_{i}_{real}")),
                             14. * s,
                         )
@@ -391,7 +419,7 @@ pub fn table_classic(
     });
     // Seat tags, just outside each seat on the side facing the pot, so they
     // cover neither the seat nor anything outside the felt.
-    let tag_h = sm * 0.85 + 6. * s;
+    let tag_h = tag_px + 6. * s;
     let tag_els = (0..n).filter_map(|seat| {
         let tag = tags.get(seat)?.as_ref()?;
         let angle = seat_angle(seat);
@@ -416,7 +444,7 @@ pub fn table_classic(
                         .bg(p.rail)
                         .border_1()
                         .border_color(p.rail_edge)
-                        .text_size(px(sm * 0.85))
+                        .text_size(px(tag_px))
                         .text_color(p.accent)
                         .child(tag.clone()),
                 ),
@@ -515,7 +543,7 @@ pub fn table_classic(
                     d.child(div().flex().gap(px(t.spacing.xs * s)).children(
                         board.iter().enumerate().map(|(i, &c)| {
                             motion::deal_in(
-                                card(ui, p, Some(c), s),
+                                card(ui, p, Some(c), cs),
                                 anim_id(format!("board_{deal}_{i}_{c}")),
                                 14. * s,
                             )
@@ -665,9 +693,39 @@ pub fn explanation_classic(ui: &Ui, p: &Palette, d: &Explain<'_>) -> Div {
     };
     let cell = |s: String, w: f32| div().flex_basis(px(w)).flex_shrink().min_w_0().child(s);
     let vs = d.vs_profile;
+    // The number columns: each as wide as its numbers need, or its heading
+    // with a gap after it where that is longer ("EV vs bot").
+    let col = |key: &str, least: f32| {
+        let label = i18n.tr(key);
+        let w = text_fit::width(
+            &label,
+            crate::style::font_family(ui.style),
+            FontWeight::NORMAL,
+            t.text_size.sm,
+        )
+        .ceil()
+            + NAME_GAP;
+        (label, w.max(least))
+    };
+    let hand_freq = col("table-col-hand-freq", 64.);
+    let ev_col = col(
+        if vs.is_some() {
+            "table-col-ev-profile"
+        } else {
+            "table-col-ev"
+        },
+        56.,
+    );
+    let gto = vs.map(|_| col("table-col-ev-gto", 56.));
+    let range_freq = col("table-col-range-freq", 56.);
+    let (hand_w, ev_w, range_w) = (hand_freq.1, ev_col.1, range_freq.1);
+    let gto_w = gto.as_ref().map_or(0., |g| g.1);
     let numbers = || {
-        let w = 64. + 56. * if vs.is_some() { 3. } else { 2. };
-        div().flex().flex_shrink().min_w_0().w(px(w))
+        div()
+            .flex()
+            .flex_shrink()
+            .min_w_0()
+            .w(px(hand_w + ev_w + gto_w + range_w))
     };
     let row = || div().flex().flex_wrap().text_size(px(t.text_size.sm));
     let head = row()
@@ -675,19 +733,10 @@ pub fn explanation_classic(ui: &Ui, p: &Palette, d: &Explain<'_>) -> Div {
         .child(first(i18n.tr("table-col-action")))
         .child(
             numbers()
-                .child(cell(i18n.tr("table-col-hand-freq"), 64.))
-                .child(cell(
-                    i18n.tr(if vs.is_some() {
-                        "table-col-ev-profile"
-                    } else {
-                        "table-col-ev"
-                    }),
-                    56.,
-                ))
-                .when(vs.is_some(), |h| {
-                    h.child(cell(i18n.tr("table-col-ev-gto"), 56.))
-                })
-                .child(cell(i18n.tr("table-col-range-freq"), 56.)),
+                .child(cell(hand_freq.0, hand_w))
+                .child(cell(ev_col.0, ev_w))
+                .children(gto.map(|(label, w)| cell(label, w)))
+                .child(cell(range_freq.0, range_w)),
         );
     let pct = |v: Option<&f32>| match v {
         Some(x) => format!("{}%", num(ui, f64::from(*x) * 100., 0)),
@@ -702,10 +751,10 @@ pub fn explanation_classic(ui: &Ui, p: &Palette, d: &Explain<'_>) -> Div {
             .child(first(name(i, a)))
             .child(
                 numbers()
-                    .child(cell(pct(d.hand_freqs.get(i)), 64.))
-                    .child(cell(ev(d.hand_evs.get(i)), 56.))
-                    .when_some(vs, |r, v| r.child(cell(ev(v.reference_evs.get(i)), 56.)))
-                    .child(cell(pct(d.range_freqs.get(i)), 56.)),
+                    .child(cell(pct(d.hand_freqs.get(i)), hand_w))
+                    .child(cell(ev(d.hand_evs.get(i)), ev_w))
+                    .when_some(vs, |r, v| r.child(cell(ev(v.reference_evs.get(i)), gto_w)))
+                    .child(cell(pct(d.range_freqs.get(i)), range_w)),
             )
     });
     // GTO line vs exploitative line and their EV gap (spec §8, D8).

@@ -124,14 +124,26 @@ pub fn suit_icon(suit: Suit) -> &'static str {
     }
 }
 
+impl Tile {
+    /// Width, height, corner radius, rank size and pip size.
+    fn dims(self) -> (f32, f32, f32, f32, f32) {
+        match self {
+            Tile::Large => (56., 76., 6., 31., 21.),
+            Tile::Small => (30., 40., 4., 16., 11.),
+            Tile::Tiny => (20., 24., 3., 12., 8.),
+        }
+    }
+
+    /// The rank's text size.
+    pub fn rank(self) -> f32 {
+        self.dims().3
+    }
+}
+
 /// A card as a colored tile, one color per suit (`None`: face down),
 /// drawn `s` times its size.
 pub fn tile(card: Option<Card>, size: Tile, s: f32, tp: &TablePal) -> Div {
-    let (w, h, radius, rank, pip) = match size {
-        Tile::Large => (56., 76., 6., 31., 21.),
-        Tile::Small => (30., 40., 4., 16., 11.),
-        Tile::Tiny => (20., 24., 3., 12., 8.),
-    };
+    let (w, h, radius, rank, pip) = size.dims();
     let base = div()
         .flex()
         .flex_none()

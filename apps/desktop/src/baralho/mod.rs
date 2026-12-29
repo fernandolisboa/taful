@@ -163,7 +163,7 @@ pub(crate) fn fit(window: &Window) -> f32 {
 
 /// The smallest text, in window pixels, once the canvas is drawn smaller
 /// than the mockup.
-pub(crate) const TEXT_FLOOR: f32 = 11.;
+pub(crate) use crate::text_fit::TEXT_FLOOR;
 
 /// The canvas is smaller than the mockup: text keeps a readable size and
 /// takes more of the canvas than the mockup gives it.
@@ -322,9 +322,11 @@ pub fn felt_table(
     })
 }
 
-/// The width of a card at scale 1 ([`felt_card`]), in window pixels.
-pub fn card_w() -> f32 {
-    kit::CardSize::MD.w * 0.5 * scale()
+/// The width of [`felt_card`] at scale `s`, in window pixels: a face too
+/// small to read is drawn larger (`kit::playing_card`).
+pub fn card_w(s: f32) -> f32 {
+    let size = kit::CardSize::scaled(0.5 * s);
+    size.w * scale() * size.zoom()
 }
 
 /// The table of a hand being logged, as wide as `w` allows, up to the

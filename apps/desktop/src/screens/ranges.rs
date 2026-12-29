@@ -25,6 +25,7 @@ use crate::focus::Press;
 use crate::screen::Screen;
 use crate::screens::calc::enter_cap;
 use crate::shell::Shell;
+use crate::text_fit::TEXT_FLOOR;
 use crate::theme::{Palette, alpha};
 use crate::widgets::{button, card, chip, eyebrow, figure, muted, segment, segmented};
 
@@ -527,8 +528,9 @@ impl Shell {
         } else {
             CELL_MIN
         };
-        // Where the names keep a readable size, a cell holds "AQs" in it.
-        let least = least.max(self.ui.min_text * 2.2);
+        // The names keep a readable size (`name_size`), and a cell holds
+        // "AQs" in it: a window too low for that grid scrolls.
+        let least = least.max(named_min(&self.ui));
         let cell = cell_size_in(grid_w, room_h).max(least);
         if !row {
             return (cell, grid_w, side_w);
@@ -1020,8 +1022,8 @@ impl Shell {
     ) -> Stateful<Div> {
         let r = &self.ranges;
         let graded = r.grade.as_ref();
-        let text_size = self.ui.small((cell * 0.32).clamp(8., 13.));
-        let labeled = cell >= 20.;
+        let text_size = name_size(&self.ui, cell);
+        let labeled = cell >= named_min(&self.ui) - 0.01;
         let rows = (0..13).map(|row| {
             let cells = (0..13).map(|col| {
                 let class = HandClass::from_grid_pos(row, col);
@@ -1536,6 +1538,30 @@ pub(crate) fn corner(mark: &'static str, size: f32, color: Rgba, ui: &Ui, p: &Pa
         .child(mark)
 }
 
+/// The size of a hand's name in a cell of `cell` pixels: the mockup's in
+/// its cell, and never under what reads.
+pub(crate) fn name_size(ui: &Ui, cell: f32) -> f32 {
+    if ui.style == crate::Style::Baralho {
+        // Its sheet is drawn for smaller names, and its own floor holds
+        // them once the window is smaller than the mockup.
+        return ui.small((cell * 0.32).clamp(8., 13.));
+    }
+    (cell * 0.32).clamp(TEXT_FLOOR, 13.)
+}
+
+/// The smallest cell that holds a name at [`TEXT_FLOOR`] ("AQs"), in whole
+/// pixels.
+pub(crate) const NAMED_MIN: f32 = 25.;
+
+/// The smallest cell of a grid with names in the style of `ui`.
+pub(crate) fn named_min(ui: &Ui) -> f32 {
+    if ui.style == crate::Style::Baralho {
+        (ui.min_text * 2.2).max(CELL_LABELED)
+    } else {
+        NAMED_MIN
+    }
+}
+
 /// A hand's name over its cell; `marked` when the cell has a [`corner`].
 pub(crate) fn cell_name(
     class: HandClass,
@@ -1544,23 +1570,26 @@ pub(crate) fn cell_name(
     text_size: f32,
     p: &Palette,
 ) -> Div {
+    // A small cell has no room for both the mark's corner and the name
+    // inside its outline: the name takes the outline's two pixels too.
+    let tight = marked && (text_size - TEXT_FLOOR).abs() < 0.01;
     div()
         .absolute()
-        .top_0()
-        .left_0()
-        .size_full()
         .flex()
         .justify_center()
         // A mark takes the corner: the name goes below it.
         .map(|d| {
-            if marked {
-                d.items_end().pb(px(1.))
+            if tight {
+                d.inset(px(-2.)).items_end().pb(px(1.))
+            } else if marked {
+                d.top_0().left_0().size_full().items_end().pb(px(1.))
             } else {
-                d.items_center()
+                d.top_0().left_0().size_full().items_center()
             }
         })
+        .whitespace_nowrap()
         .text_size(px(text_size))
-        .line_height(relative(1.2))
+        .line_height(relative(if tight { 1. } else { 1.2 }))
         .font_weight(match look {
             Look::Plain(Answer::Fold) => FontWeight::NORMAL,
             _ => FontWeight::SEMIBOLD,

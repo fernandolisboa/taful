@@ -31,8 +31,9 @@
 //!   hooks of its list and timeline: `HAND_LIST_CARD`, `hand_list_foot`,
 //!   `hand_ink`, `hand_scrub_ink`; `log_table` with `log_table_min` and
 //!   `LOG_TABLE_HAS_LINE` (the table of a hand being
-//!   logged, and what the style puts around it) and `card_w`;
-//!   `lesson_spot` (a solver spot inside a lesson, D33).
+//!   logged, and what the style puts around it) and `card_w(s)` (the
+//!   width of the picker's card drawn at scale `s`); `lesson_spot` (a
+//!   solver spot inside a lesson, D33).
 //! - Felt: `felt_table`, `felt_card`, `explanation`, `felt_panel`.
 //! - Widgets: the ones the top of `widgets.rs` dispatches (the lesson text
 //!   renderer is shared).

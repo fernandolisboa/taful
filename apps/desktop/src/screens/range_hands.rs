@@ -422,8 +422,8 @@ impl Shell {
         p: &Palette,
     ) -> Div {
         let sum = SessionSummary::of(&self.ranges.hands.results);
-        let text_size = ui.small((cell * 0.32).clamp(8., 13.));
-        let labeled = cell >= 20.;
+        let text_size = super::ranges::name_size(ui, cell);
+        let labeled = cell >= super::ranges::named_min(ui) - 0.01;
         let rows = (0..13).map(|row| {
             let cells = (0..13).map(|col| {
                 let class = HandClass::from_grid_pos(row, col);

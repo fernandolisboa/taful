@@ -12,6 +12,7 @@ use super::kit::{self, MONO, Tile, tile, tracked, tracked_wrap};
 use super::table::{Ev, Scene};
 use crate::felt::{anim_id, bb};
 use crate::motion;
+use crate::text_fit::{floor_scale, floored};
 use crate::theme::alpha;
 
 /// The stage at scale 1.
@@ -27,6 +28,24 @@ pub(super) const STAGE_MIN_W: f32 = STAGE.0 * SCALES.0;
 pub(super) const STAGE_ASPECT: f32 = STAGE.1 / STAGE.0;
 const CENTER: (f32, f32) = (450., 249.);
 const POD_W: f32 = 128.;
+/// A pod's height with one line of action, as designed.
+const POD_H: f32 = 66.;
+/// A pod is never drawn smaller than this, against the design: its text
+/// stops shrinking at a readable size (`floored`) and has to fit in it.
+const POD_MIN: f32 = 0.85;
+
+/// The scale a pod is drawn at on a stage at `s`.
+fn pod_scale(s: f32) -> f32 {
+    if crate::text_fit::floors(s) {
+        s.max(POD_MIN)
+    } else {
+        s
+    }
+}
+
+/// The most seats whose pods can grow (see [`POD_MIN`]) without covering
+/// each other or the cards.
+const ROOMY_SEATS: usize = 6;
 /// Where the pot, the board and hero's hand are centered.
 const POT: (f32, f32) = (450., 164.);
 const BOARD: (f32, f32) = (450., 234.);
@@ -141,12 +160,15 @@ fn pod(sc: &Scene<'_>, seat: Seat, last: Option<&Ev>, s: f32) -> Div {
         0.
     };
     let you = || i18n.tr("cockpit-you");
+    // A grown pod (see [`POD_MIN`]) has one line for the action alone: the
+    // amber edge already says which seat is hero's.
+    let brief = pod_scale(s) > s;
     // The action line: the last action, hero's marked as such; before
     // hero acts, that it is hero's turn.
     let (text, color) = match last {
         Some(e) => {
             let mut text = e.what.clone();
-            if let Some(share) = e.pot_share {
+            if let Some(share) = e.pot_share.filter(|_| !brief) {
                 text = format!(
                     "{text} · {}",
                     i18n.tr_args(
@@ -155,7 +177,7 @@ fn pod(sc: &Scene<'_>, seat: Seat, last: Option<&Ev>, s: f32) -> Div {
                     )
                 );
             }
-            if hero {
+            if hero && !brief {
                 text = format!("{text} · {}", you());
             }
             let color = match e.action {
@@ -167,6 +189,16 @@ fn pod(sc: &Scene<'_>, seat: Seat, last: Option<&Ev>, s: f32) -> Div {
         }
         None if hero && sc.hero_turn => (i18n.tr("cockpit-pod-turn"), pal.amber),
         None => (String::new(), pal.muted),
+    };
+    // The pod's own scale: larger than the stage's on a small stage, where
+    // the text keeps a readable size.
+    let (st, s) = (s, pod_scale(s));
+    let line_px = floored(10.5, st);
+    let line_h = (15. * s).max(line_px * 1.3).round();
+    let action = if line_px > 10.5 * st {
+        tracked_wrap(&text.to_uppercase(), line_px, 0.02)
+    } else {
+        tracked_wrap(&text.to_uppercase(), line_px, 0.06)
     };
     let body = div()
         .w(px(POD_W * s))
@@ -191,7 +223,7 @@ fn pod(sc: &Scene<'_>, seat: Seat, last: Option<&Ev>, s: f32) -> Div {
                 .items_end()
                 .justify_between()
                 .child(
-                    tracked(state.position(seat).label(), 12.5 * s, 0.02)
+                    tracked(state.position(seat).label(), floored(12.5, st), 0.02)
                         .font_weight(FontWeight::BOLD)
                         .text_color(if pl.folded {
                             pal.dim
@@ -206,13 +238,13 @@ fn pod(sc: &Scene<'_>, seat: Seat, last: Option<&Ev>, s: f32) -> Div {
                         .flex()
                         .items_end()
                         .font_family(MONO)
-                        .text_size(px(12.5 * s))
+                        .text_size(px(floored(12.5, st)))
                         .text_color(if pl.folded { pal.dim } else { pal.text })
                         .child(SharedString::from(bb(ui, pl.stack)))
                         .child(
                             div()
                                 .ml(px(2. * s))
-                                .text_size(px(10. * s))
+                                .text_size(px(floored(10., st)))
                                 .text_color(pal.muted)
                                 .child(i18n.tr("cockpit-unit-bb")),
                         ),
@@ -232,10 +264,10 @@ fn pod(sc: &Scene<'_>, seat: Seat, last: Option<&Ev>, s: f32) -> Div {
                 })),
         )
         .child(
-            tracked_wrap(&text.to_uppercase(), 10.5 * s, 0.06)
+            action
                 .mt(px(5. * s))
-                .min_h(px(15. * s))
-                .line_height(px(15. * s))
+                .min_h(px(if s > st { line_h } else { 15. * s }))
+                .line_height(px(if s > st { line_h } else { 15. * s }))
                 .text_color(color),
         );
     if hero && !pl.folded {
@@ -249,6 +281,89 @@ fn pod(sc: &Scene<'_>, seat: Seat, last: Option<&Ev>, s: f32) -> Div {
     } else {
         body
     }
+}
+
+/// A grown pod (see [`POD_MIN`]) where the design has the smaller one: the
+/// edges that face the seat's cards and the middle of the table stay where
+/// they were, and the pod takes its room outward. `at` is the pod's center
+/// in the design. `tag` goes under a side seat's pod, as designed, and
+/// beside the top seat's, which has the stage's edge over it.
+fn grown_pod(pod: Div, tag: Option<Div>, side: Side, at: (f32, f32), s: f32) -> Div {
+    const ROOM: f32 = 240.;
+    let (x, y) = (at.0 * s, at.1 * s);
+    let (half_w, half_h) = (POD_W / 2. * s, POD_H / 2. * s);
+    let column = div().absolute().flex().flex_col().items_center();
+    let gap = px(TAG_GAP * s);
+    match side {
+        // Hero's ring is around the pod.
+        Side::Hero => column
+            .left(px(x - ROOM / 2.))
+            .w(px(ROOM))
+            .top(px(y - half_h - 3. * s))
+            .child(pod)
+            .children(tag.map(|t| t.mt(gap))),
+        Side::Top => {
+            let pod_w = POD_W * pod_scale(s);
+            div()
+                .absolute()
+                .right(px(STAGE.0 * s - (x + pod_w / 2.)))
+                .bottom(px(STAGE.1 * s - (y + half_h)))
+                .flex()
+                .items_center()
+                .gap(px(4.))
+                .children(tag)
+                .child(pod)
+        }
+        Side::Left => column
+            .right(px(STAGE.0 * s - (x + half_w)))
+            .top(px(y - half_h))
+            .child(pod)
+            .children(tag.map(|t| t.mt(gap))),
+        Side::Right => column
+            .left(px(x - half_w))
+            .top(px(y - half_h))
+            .child(pod)
+            .children(tag.map(|t| t.mt(gap))),
+    }
+}
+
+/// Room between a pod and the tag under it, in the design.
+const TAG_GAP: f32 = 5.;
+
+/// How far down each seat's pod moves, in pixels, on a stage at `s` whose
+/// pods are grown: a side pod starts under the one above it (and its tag,
+/// for the seats in `tagged`), with room for its own face-down cards.
+fn side_drops(n: usize, hero: Seat, tagged: &[bool], s: f32) -> Vec<f32> {
+    let mut drops = vec![0.; n];
+    let pod_h = POD_H * pod_scale(s);
+    let tag_h = floored(10., s) * 1.62 + 2. + TAG_GAP * s;
+    for which in [Side::Left, Side::Right] {
+        let mut column: Vec<(Seat, f32)> = (0..n)
+            .filter_map(|seat| {
+                let k = (seat + n - hero) % n;
+                let at = pod_at(k, n);
+                (side(k, at) == which).then_some((seat, (at.1 - POD_H / 2.) * s))
+            })
+            .collect();
+        column.sort_by(|a, b| a.1.total_cmp(&b.1));
+        // The bottom of the pod above, with its tag.
+        let mut above = f32::MIN;
+        for &(seat, top) in &column {
+            // A pod's cards reach 47 design pixels over its top edge.
+            let at = top.max(above + 4. + 47. * s);
+            drops[seat] = at - top;
+            above = at + pod_h;
+            if tagged.get(seat).copied().unwrap_or(false) {
+                above += tag_h;
+            }
+        }
+        // A column that would leave the stage moves up as a whole.
+        let over = (above - STAGE.1 * s).max(0.);
+        for &(seat, _) in &column {
+            drops[seat] -= over;
+        }
+    }
+    drops
 }
 
 /// Chips in front of a seat.
@@ -268,7 +383,7 @@ fn bet(text: String, chip: super::pal::Tint, sc: &Scene<'_>, s: f32) -> Div {
         .bg(tp.bet_bg)
         .font_family(MONO)
         .font_weight(FontWeight::SEMIBOLD)
-        .text_size(px(13. * s))
+        .text_size(px(floored(13., s)))
         .whitespace_nowrap()
         .child(
             div()
@@ -289,6 +404,10 @@ pub(super) fn stage(sc: &Scene<'_>, w: f32, h: f32) -> Div {
     let s = (w / STAGE.0).min(h / STAGE.1).clamp(SCALES.0, SCALES.1);
     let state = sc.state();
     let n = state.players().len();
+    // Grown pods have no room around a table with more than six seats.
+    if n > ROOMY_SEATS && crate::text_fit::floors(0.) {
+        return crate::text_fit::crowded(true, || stage(sc, w, h));
+    }
     // A new deal animates even where it looks like the last one.
     let deal = {
         use std::hash::{Hash, Hasher};
@@ -349,15 +468,19 @@ pub(super) fn stage(sc: &Scene<'_>, w: f32, h: f32) -> Div {
                     .flex_col()
                     .items_center()
                     .child(
-                        tracked(&i18n.tr("cockpit-pot").to_uppercase(), 10.5 * s, 0.08)
-                            .text_color(tp.pot_label),
+                        tracked(
+                            &i18n.tr("cockpit-pot").to_uppercase(),
+                            floored(10.5, s),
+                            0.08,
+                        )
+                        .text_color(tp.pot_label),
                     )
                     .child(
                         div()
                             .flex()
                             .items_end()
                             .child(
-                                tracked(&bb(ui, state.pot()), 24. * s, -0.02)
+                                tracked(&bb(ui, state.pot()), floored(24., s), -0.02)
                                     .font_weight(FontWeight::SEMIBOLD)
                                     .line_height(px(31. * s)),
                             )
@@ -367,7 +490,7 @@ pub(super) fn stage(sc: &Scene<'_>, w: f32, h: f32) -> Div {
                                     .pb(px(4. * s))
                                     .font_family(MONO)
                                     .font_weight(FontWeight::SEMIBOLD)
-                                    .text_size(px(12. * s))
+                                    .text_size(px(floored(12., s)))
                                     .text_color(tp.pot_unit)
                                     .child(i18n.tr("cockpit-unit-bb")),
                             ),
@@ -401,12 +524,30 @@ pub(super) fn stage(sc: &Scene<'_>, w: f32, h: f32) -> Div {
             .into_any_element(),
     );
 
-    for seat in 0..n {
+    let grown = pod_scale(s) > s;
+    let drops = if grown {
+        let tagged: Vec<bool> = (0..n)
+            .map(|seat| sc.tags.get(seat).is_some_and(Option::is_some))
+            .collect();
+        side_drops(n, sc.hero, &tagged, s)
+    } else {
+        vec![0.; n]
+    };
+    for (seat, drop) in drops.iter().enumerate() {
         let k = (seat + n - sc.hero) % n;
         let at = pod_at(k, n);
-        let (hand_at, bet_at, dealer_at) = spots(k, at);
+        let (mut hand_at, mut bet_at, mut dealer_at) = spots(k, at);
         let pl = &state.players()[seat];
         let hero = seat == sc.hero;
+        if grown && side(k, at) == Side::Top {
+            // Beside the top pod, which is wider than its place.
+            hand_at.0 += POD_W / 2. * (pod_scale(s) / s - 1.);
+        }
+        // A side pod moved down takes its cards, chips and button along.
+        let drop = drop / s;
+        hand_at.1 += drop;
+        bet_at.1 += drop;
+        dealer_at.1 += drop;
 
         // The seat's last action so far: a fold from any street, anything
         // else from this street.
@@ -422,13 +563,15 @@ pub(super) fn stage(sc: &Scene<'_>, w: f32, h: f32) -> Div {
             let show = hero || (sc.reveal && !sc.hidden.get(seat).copied().unwrap_or(false));
             let size = if hero { Tile::Large } else { Tile::Small };
             let cards: Vec<Option<Card>> = pl.hole.cards().map(|c| show.then_some(c)).to_vec();
+            // A small face shown at the end keeps a rank that can be read.
+            let ts = if show { floor_scale(size.rank(), s) } else { s };
             layers.push(
                 centered(hand_at.0, hand_at.1, 140., s)
                     .gap(px(5. * s))
                     .children(cards.into_iter().enumerate().map(|(i, c)| {
                         let real = pl.hole.cards()[i];
                         motion::deal_in(
-                            tile(c, size, s, tp),
+                            tile(c, size, ts, tp),
                             anim_id(format!("ck_deal_{deal}_{seat}_{i}_{real}")),
                             14. * s,
                         )
@@ -473,45 +616,52 @@ pub(super) fn stage(sc: &Scene<'_>, w: f32, h: f32) -> Div {
                             .flex_none()
                             .items_center()
                             .justify_center()
-                            .size(px(20. * s))
+                            .size(px(20. * floor_scale(11., s)))
                             .rounded_full()
                             .bg(tp.dealer)
                             .text_color(tp.dealer_text)
                             .font_family(MONO)
                             .font_weight(FontWeight::BOLD)
-                            .text_size(px(11. * s))
+                            .text_size(px(floored(11., s)))
                             .child("D"),
                     )
                     .into_any_element(),
             );
         }
 
+        // The profile a bot seat plays: over the top seat, under the
+        // others (the side seats' cards sit over their pods).
+        let tag = sc.tags.get(seat).and_then(Option::as_ref).map(|tag| {
+            div()
+                .flex_none()
+                .px(px(6. * s))
+                .rounded(px(3. * s))
+                .border_1()
+                .border_color(pal.line2)
+                .bg(pal.panel2)
+                .font_family(MONO)
+                .text_size(px(floored(10., s)))
+                .text_color(pal.amber)
+                .whitespace_nowrap()
+                .child(SharedString::from(tag.clone()))
+        });
+        if grown {
+            let moved = (at.0, at.1 + drop);
+            layers.push(
+                grown_pod(pod(sc, seat, last, s), tag, side(k, at), moved, s).into_any_element(),
+            );
+            continue;
+        }
         layers.push(
             centered(at.0, at.1, POD_W + 8., s)
                 .child(pod(sc, seat, last, s))
                 .into_any_element(),
         );
-
-        // The profile a bot seat plays: over the top seat, under the
-        // others (the side seats' cards sit over their pods).
         let tag_dy = if side(k, at) == Side::Top { -46. } else { 46. };
-        if let Some(tag) = sc.tags.get(seat).and_then(Option::as_ref) {
+        if let Some(tag) = tag {
             layers.push(
                 centered(at.0, at.1 + tag_dy, POD_W, s)
-                    .child(
-                        div()
-                            .flex_none()
-                            .px(px(6. * s))
-                            .rounded(px(3. * s))
-                            .border_1()
-                            .border_color(pal.line2)
-                            .bg(pal.panel2)
-                            .font_family(MONO)
-                            .text_size(px(10. * s))
-                            .text_color(pal.amber)
-                            .whitespace_nowrap()
-                            .child(SharedString::from(tag.clone())),
-                    )
+                    .child(tag)
                     .into_any_element(),
             );
         }
