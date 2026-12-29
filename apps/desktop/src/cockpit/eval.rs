@@ -28,6 +28,9 @@ const MATRIX: f32 = 372.;
 const PAD: f32 = 14.;
 /// Padding above and under the range.
 const RANGE_PAD: f32 = 12.;
+/// Padding above and under the remarks, and the height of a row of them.
+const REMARK_PAD: f32 = 9.;
+const REMARK_LINE: f32 = 16.;
 /// The width the panel was designed at, and what is left inside its
 /// border.
 pub(super) const WIDTH: f32 = 584.;
@@ -778,8 +781,17 @@ fn range_side(
     col
 }
 
+/// The room the exploitative line takes under the actions at scale 1, on
+/// one row: none unless the decision was graded against a profile.
+pub(super) fn profile_line_h(graded: Option<&GradedDecision>) -> f32 {
+    match graded.and_then(|d| d.vs_profile.as_ref()) {
+        Some(_) => 2. * REMARK_PAD + REMARK_LINE + 1.,
+        None => 0.,
+    }
+}
+
 /// Against a profile: the exploitative line, the reference's and their gap.
-pub(super) fn profile_line(ui: &Ui, d: &GradedDecision) -> Option<String> {
+fn profile_line(ui: &Ui, d: &GradedDecision) -> Option<String> {
     let (i18n, v) = (&ui.i18n, d.vs_profile.as_ref()?);
     let line = |key: &str, a: usize| {
         let action = d
@@ -810,7 +822,6 @@ pub(super) fn remarks(
     let name = |id: &str| i18n.tr(&format!("bot-profile-{id}"));
     let about = |id: &str| i18n.tr(&format!("bot-profile-{id}-about"));
     let mut lines = Vec::new();
-    lines.extend(graded.and_then(|d| profile_line(ui, d)));
     if screen.mode == Mode::Hand {
         let Some(h) = &screen.hand else { return lines };
         if let Some(id) = h.table_profile() {
@@ -890,7 +901,8 @@ pub(super) struct Shown<'a> {
     pub ui: &'a Ui,
     pub trainers: &'a Trainers,
     pub palette: &'a crate::theme::Palette,
-    /// The lines under the actions ([`remarks`] on the table screen).
+    /// More lines under the actions ([`remarks`] on the table screen); the
+    /// exploitative line comes from `graded`.
     pub remarks: &'a [String],
     /// The table the decision was (or is to be) made on.
     pub state: Option<&'a GameState>,
@@ -917,10 +929,12 @@ pub(super) fn evaluation_head(shown: &Shown<'_>, pal: &Pal) -> Div {
     )
 }
 
-/// Under the evaluation's header: the grade, the actions' numbers and the
-/// remarks, drawn `s` times the design's size.
+/// Under the evaluation's header: the grade, the actions' numbers, the
+/// exploitative line against a profile and the remarks, drawn `s` times the
+/// design's size.
 pub(super) fn evaluation_body(shown: &Shown<'_>, s: f32, pal: &Pal, tp: &TablePal) -> Div {
-    let remarks = shown.remarks;
+    let versus = shown.graded.and_then(|d| profile_line(shown.ui, d));
+    let remarks: Vec<_> = versus.iter().chain(shown.remarks).collect();
     div()
         .flex()
         .flex_col()
@@ -934,16 +948,16 @@ pub(super) fn evaluation_body(shown: &Shown<'_>, s: f32, pal: &Pal, tp: &TablePa
                     .flex_col()
                     .flex_none()
                     .gap(px(4. * s))
-                    .py(px(9. * s))
+                    .py(px(REMARK_PAD * s))
                     .px(px(PAD * s))
                     .border_b_1()
                     .border_color(pal.line)
                     .text_size(px(11.5 * s))
-                    .line_height(px(16. * s))
+                    .line_height(px(REMARK_LINE * s))
                     .text_color(pal.muted)
                     .children(
                         remarks
-                            .iter()
+                            .into_iter()
                             .map(|r| glossed(r.clone(), shown.ui, shown.palette)),
                     ),
             )
