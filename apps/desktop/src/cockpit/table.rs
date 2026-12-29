@@ -1142,7 +1142,8 @@ fn actbar(
             );
         }
     }
-    if screen.can_deal() {
+    // A guided hand has its own buttons to start again.
+    if screen.can_deal() && screen.mode != Mode::Guided {
         let hand = screen.mode == Mode::Hand;
         if hand
             && screen

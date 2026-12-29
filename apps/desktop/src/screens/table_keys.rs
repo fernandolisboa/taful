@@ -72,12 +72,11 @@ impl TableScreen {
             }
             return true;
         }
-        // An open list closes; Esc does nothing else.
+        // An open list closes and the key does nothing else: no hand is
+        // played behind it.
         if by_style!(self.ui.style, close_menu(self)) {
             cx.notify();
-            if key == "escape" {
-                return true;
-            }
+            return true;
         }
         match key {
             "left" | "right" => {

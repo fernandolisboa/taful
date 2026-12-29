@@ -835,7 +835,7 @@ impl Shell {
                     .border_color(alpha(look.rule, 0.55))
                     .cursor_pointer()
                     .when(current, |d| {
-                        d.bg(alpha(p.accent, 0.13)).child(
+                        d.bg(p.surface_raised).child(
                             div()
                                 .absolute()
                                 .left_0()

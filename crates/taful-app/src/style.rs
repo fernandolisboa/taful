@@ -13,9 +13,9 @@
 //! `theme` holds the standard tokens (so every screen has colors in that
 //! style) and `extra` the colors the theme schema has no token for. Tested
 //! for every file: no red in either part, four different suit colors and
-//! five different grade colors, and at least 4.5:1 for every text the style
-//! draws ([`StyleTokens::text_pairs`], D38). The grade-distance warning of
-//! user themes is not applied.
+//! five different grade colors, and at least 4.5:1 for the text colors the
+//! style's surfaces carry ([`StyleTokens::text_pairs`], D38). The
+//! grade-distance warning of user themes is not applied.
 
 use std::collections::BTreeMap;
 

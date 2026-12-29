@@ -263,7 +263,7 @@ On a first run (no `lessons.start_level` stored, no row in `lesson_progress`, no
 
 ### Contrast
 
-Text that says something has at least 4.5:1 (3:1 from 18.66 px bold or 24 px). `Theme::text_pairs` checks the standard tokens and `StyleTokens::text_pairs` (`crates/taful-app/src/style.rs`) each style's own colors: list a new text color there with the surfaces it is drawn on. Do not fade text with `opacity` or `alpha`: no test sees it. Disabled controls are exempt.
+Text that says something has at least 4.5:1 (3:1 from 18.66 px bold or 24 px). `Theme::text_pairs` checks the standard tokens and `StyleTokens::text_pairs` (`crates/taful-app/src/style.rs`) each style's own colors: list a new text color there with the surfaces it is drawn on. Do not fade text with `opacity` or `alpha`, nor put an accent wash behind small colored text (a selected row uses `surface_raised`): no test sees it. Disabled controls are exempt.
 
 ## Visual styles (D19)
 

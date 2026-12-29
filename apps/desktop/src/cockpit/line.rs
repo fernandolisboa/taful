@@ -89,7 +89,13 @@ pub(super) fn head(screen: &TableScreen, pal: &Pal, cx: &mut Context<TableScreen
         ));
         match to {
             Some(to) => b.press(cx.listener(move |this, _, _, cx| go(this, to, cx))),
-            None => b.text_color(pal.dim).opacity(0.5).cursor_default(),
+            // It stays a control: Enter pressed once too often at the end
+            // must not reach the screen and deal the next spot.
+            None => b
+                .text_color(pal.dim)
+                .opacity(0.5)
+                .cursor_default()
+                .press(|_, _, _| {}),
         }
     };
     let auto = screen.auto_replay;

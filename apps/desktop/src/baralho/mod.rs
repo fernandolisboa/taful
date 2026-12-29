@@ -232,12 +232,13 @@ pub fn lessons(shell: &mut Shell, cx: &mut Context<Shell>) -> AnyElement {
     lessons::view(shell, cx)
 }
 
-/// How the level question is dressed.
+/// The focus ring: amber shows on the felt, the ink around it on paper.
 pub fn focus_ring(ui: &Ui, _: &Palette) -> (crate::theme::Ink, crate::theme::Ink) {
     let bx = bx(ui);
     (bx.amber, bx.ink)
 }
 
+/// How the level question is dressed.
 pub fn level_look(shell: &Shell) -> crate::level_question::Look {
     lessons::level_look(shell)
 }

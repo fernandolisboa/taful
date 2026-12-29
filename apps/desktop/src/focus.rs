@@ -167,7 +167,7 @@ fn handle_for(id: &ElementId) -> Option<FocusHandle> {
 
 /// Adds the child that reports where `el` is, when it is the focused one.
 pub fn marked<E: ParentElement + Styled>(mut el: E, handle: &FocusHandle, ring: bool) -> E {
-    if !FOCUSED.with_borrow(|f| f.as_ref() == Some(handle)) {
+    if !is_focused(handle) {
         return el;
     }
     let radius = match el.style().corner_radii.top_left {
@@ -193,9 +193,9 @@ pub fn marked<E: ParentElement + Styled>(mut el: E, handle: &FocusHandle, ring: 
     )
 }
 
-/// Whether a control has the keyboard this frame.
-pub fn shown() -> bool {
-    FOCUSED.with_borrow(Option::is_some)
+/// Whether `handle` has the keyboard this frame.
+pub fn is_focused(handle: &FocusHandle) -> bool {
+    FOCUSED.with_borrow(|f| f.as_ref() == Some(handle))
 }
 
 /// Builds a menu's or a dialog's controls: Tab stays in them while they
@@ -465,7 +465,9 @@ impl Shell {
             Some(h) if self.focus.contains(&h, window) => window.focus(&h),
             _ => window.focus(&self.focus),
         }
-        cx.notify();
+        // This runs while a frame is drawn, when a redraw asked for is
+        // dropped: ask again after it.
+        cx.defer_in(window, |_, _, cx| cx.notify());
     }
 
     /// Starts the shell's frame. A dialog that just opened takes the focus

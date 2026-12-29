@@ -155,9 +155,8 @@ pub(crate) struct Drag {
 impl TableScreen {
     /// Enters edit mode on the layout on screen.
     pub(crate) fn start_edit(&mut self, cx: &mut Context<Self>) {
-        self.edit_focus = PanelId::ALL
-            .into_iter()
-            .map(|id| (id, cx.focus_handle().tab_stop(true)))
+        self.edit_focus = (self.layout.set.panels().iter())
+            .map(|id| (*id, cx.focus_handle().tab_stop(true)))
             .collect();
         self.editing = Some(Editing {
             editor: LayoutEditor::new(self.layout.clone()),
@@ -537,7 +536,6 @@ impl TableScreen {
         )
     }
 
-    /// The panel being dragged, drawn above the others.
     /// `header`, the drag header of `id`, as a tab stop.
     pub(crate) fn edit_stop(&self, id: PanelId, header: Stateful<Div>) -> Stateful<Div> {
         match self.edit_focus.iter().find(|(p, _)| *p == id) {
@@ -584,9 +582,12 @@ impl TableScreen {
     /// Whether a panel has the keyboard: the edit bar then says what the
     /// arrows do.
     pub(crate) fn edit_keys_shown(&self) -> bool {
-        crate::focus::shown()
+        self.edit_focus
+            .iter()
+            .any(|(_, h)| crate::focus::is_focused(h))
     }
 
+    /// The panel being dragged, drawn above the others.
     pub(crate) fn dragged_panel(&self) -> Option<PanelId> {
         self.editing.as_ref()?.drag.map(|d| d.id)
     }

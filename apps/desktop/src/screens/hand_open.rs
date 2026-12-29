@@ -348,7 +348,7 @@ impl Shell {
                     .gap(px(8.))
                     .rounded(px(5.))
                     .cursor_pointer()
-                    .when(current == Some(i), |r| r.bg(alpha(p.accent, 0.14)))
+                    .when(current == Some(i), |r| r.bg(p.surface_raised))
                     .hover(|s| s.bg(alpha(p.accent, 0.08)))
                     .press(cx.listener(move |this, _, _, cx| this.hand_step(at, cx)))
                     .child(

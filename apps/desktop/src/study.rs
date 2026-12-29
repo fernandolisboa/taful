@@ -169,13 +169,15 @@ impl Shell {
                     })
                     .when(on, |d| d.bg(alpha(p.accent, 0.08)))
                     .when(!on, |d| {
-                        d.cursor_pointer()
-                            .hover(|s| s.bg(alpha(p.text, 0.05)))
-                            .press(cx.listener(move |this, _, _, cx| {
-                                this.pick_unlock_mode(mode);
-                                cx.notify();
-                            }))
+                        d.cursor_pointer().hover(|s| s.bg(alpha(p.text, 0.05)))
                     })
+                    // The picked one too: focus stays on it.
+                    .press(cx.listener(move |this, _, _, cx| {
+                        if !on {
+                            this.pick_unlock_mode(mode);
+                            cx.notify();
+                        }
+                    }))
                     .child(radio)
                     .child(
                         div()

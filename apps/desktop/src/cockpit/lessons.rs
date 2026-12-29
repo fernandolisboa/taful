@@ -746,7 +746,7 @@ fn test_row(
                         .mt(px(2.))
                         .font_family(MONO)
                         .text_size(px(10.))
-                        .text_color(pal.dim)
+                        .text_color(if t.suggested { pal.muted } else { pal.dim })
                         .child(detail),
                 ),
         )
@@ -879,7 +879,7 @@ fn row(
                         .mt(px(2.))
                         .font_family(MONO)
                         .text_size(px(10.))
-                        .text_color(pal.dim)
+                        .text_color(if lit { pal.muted } else { pal.dim })
                         .child(m)
                 }))
                 .when(half, |d| {

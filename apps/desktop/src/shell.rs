@@ -592,6 +592,14 @@ impl Shell {
             cx.notify();
             return;
         }
+        // No lesson opens behind the study modes.
+        if self.screen == Screen::SkillTree && self.lesson.gear_open {
+            if ev.keystroke.key == "escape" {
+                self.lesson.gear_open = false;
+                cx.notify();
+            }
+            return;
+        }
         // The visual style's own shortcuts come before the screens'.
         if by_style!(self.ui.style, key(self, ev, window, cx)) {
             cx.notify();
@@ -600,13 +608,6 @@ impl Shell {
         if self.screen == Screen::Table {
             self.table.update(cx, |t, cx| t.on_key(ev, window, cx));
             cx.notify();
-            return;
-        }
-        if self.screen == Screen::SkillTree && self.lesson.gear_open {
-            if ev.keystroke.key == "escape" {
-                self.lesson.gear_open = false;
-                cx.notify();
-            }
             return;
         }
         if self.screen == Screen::Settings {
