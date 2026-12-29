@@ -1,7 +1,7 @@
 //! Cockpit's chrome: the icon rail, the status bar with today's numbers,
 //! and the dotted backdrop the screens sit on.
 
-use gpui::{AnyElement, Context, Div, FontWeight, Window, div, prelude::*, px, relative};
+use gpui::{AnyElement, Context, Div, FontWeight, Stateful, Window, div, prelude::*, px, relative};
 use taful_app::dashboard::Day;
 
 use super::kit::{self, EDGE, MONO, SANS, STRONG, TEXT, icon, label};
@@ -46,6 +46,7 @@ pub fn frame(shell: &mut Shell, window: &mut Window, cx: &mut Context<Shell>) ->
     let table_crumb = (shell.screen == Screen::Table)
         .then(|| super::table::crumb(shell.table.read(cx)))
         .flatten();
+    let tour = tour_button(shell, &pal, cx);
     div()
         .size_full()
         .flex()
@@ -60,7 +61,7 @@ pub fn frame(shell: &mut Shell, window: &mut Window, cx: &mut Context<Shell>) ->
                 .h_full()
                 .flex()
                 .flex_col()
-                .child(bar(shell, table_crumb, switch, wide, &pal))
+                .child(bar(shell, table_crumb, switch, tour, wide, &pal))
                 .child(view),
         )
         .into_any_element()
@@ -203,6 +204,32 @@ pub fn percent(x: f64) -> String {
     format!("{:.0}", x * 100.)
 }
 
+/// Replays the current screen's tour (#154): in the bar, after the title.
+fn tour_button(shell: &Shell, pal: &Pal, cx: &mut Context<Shell>) -> Stateful<Div> {
+    let (muted, text, amber) = (pal.muted, pal.text, pal.amber);
+    div()
+        .id("tour_replay")
+        .flex_none()
+        .flex()
+        .items_center()
+        .h(px(22.))
+        .px(px(9.))
+        .rounded(px(99.))
+        .border_1()
+        .border_color(pal.line2)
+        .bg(pal.raised)
+        .text_size(px(11.5))
+        .font_weight(STRONG)
+        .text_color(muted)
+        .cursor_pointer()
+        .hover(move |s| s.text_color(text).border_color(amber))
+        .on_click(cx.listener(|this, _, _, cx| {
+            this.tour_start();
+            cx.notify();
+        }))
+        .child(format!("? {}", shell.ui.i18n.tr("tour-replay")))
+}
+
 /// The status bar. In a window narrower than designed (`wide` off) the
 /// crumb gives way (all of it beside the lessons' view switch, which leaves
 /// it a few letters) and the last grades are left out.
@@ -210,6 +237,7 @@ fn bar(
     shell: &Shell,
     table_crumb: Option<String>,
     switch: Option<Div>,
+    tour: Stateful<Div>,
     wide: bool,
     pal: &Pal,
 ) -> Div {
@@ -339,6 +367,7 @@ fn bar(
                 .child(crate::tour::anchor("screen_title"))
                 .child(i18n.tr(shell.screen.nav_key())),
         )
+        .child(tour)
         .children(crumb.map(|c| {
             div()
                 .flex_shrink()
