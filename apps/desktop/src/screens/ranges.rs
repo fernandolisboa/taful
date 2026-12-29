@@ -132,7 +132,7 @@ impl Shell {
         }
         self.ranges.filter = Some(f);
         if let Err(e) = self.app.set_range_filter(f) {
-            eprintln!("taful: saving the range spots failed: {e}");
+            self.save_failed("saving the range spots", &e);
         }
         let node = self.ranges.spot.as_ref().map(|s| s.node);
         let stays = self
