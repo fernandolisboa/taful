@@ -169,11 +169,12 @@ pub(crate) fn lesson_spot(shell: &Shell, v: &SpotView<'_>, cx: &mut Context<Shel
                 })),
         );
 
+    let remarks = Vec::from_iter(graded.and_then(|d| eval::profile_line(ui, d)));
     let shown = eval::Shown {
         ui,
         trainers,
         palette: &shell.palette,
-        remarks: &[],
+        remarks: &remarks,
         state: Some(state),
         graded,
         insight: v.insight(trainers),

@@ -13,8 +13,8 @@ use std::rc::Rc;
 use std::sync::Arc;
 
 use gpui::{
-    AnyElement, Bounds, Context, Div, KeyDownEvent, Pixels, Stateful, Task, Window, canvas, div,
-    point, prelude::*, px,
+    AnyElement, Bounds, Context, Div, KeyDownEvent, Pixels, ScrollHandle, Stateful, Task, Window,
+    canvas, div, point, prelude::*, px,
 };
 use taful_app::insight::Insight;
 use taful_app::lesson_spot::{NoSpot, SpotDraft, solves_river};
@@ -116,6 +116,15 @@ fn reveal_by(top: f32, grade: (f32, f32), view: (f32, f32)) -> f32 {
     all.min(head.max(top - EDGE - view.0)).clamp(0., from_top)
 }
 
+/// Scrolls the page `by` pixels down, from the next frame on.
+fn scroll_by(page: &ScrollHandle, by: f32, window: &mut Window) {
+    if by.abs() > 0.5 {
+        let at = page.offset();
+        page.set_offset(point(at.x, (at.y - px(by)).min(px(0.))));
+        window.request_animation_frame();
+    }
+}
+
 /// The open lesson's spots, by [`SpotDraft::key`].
 #[derive(Default)]
 pub struct Spots {
@@ -134,6 +143,8 @@ struct SpotRun {
     seen: Rc<Cell<Seen>>,
     /// The grade was just given: the next frame brings it on screen.
     reveal: Rc<Cell<bool>>,
+    /// The spot was asked again: the next frame brings its start back.
+    again: Rc<Cell<bool>>,
     insight: OnceCell<Option<Insight>>,
     _task: Task<()>,
 }
@@ -194,6 +205,7 @@ impl Shell {
                     answer: None,
                     seen: Rc::default(),
                     reveal: Rc::default(),
+                    again: Rc::default(),
                     insight: OnceCell::new(),
                     _task: task,
                 },
@@ -366,6 +378,26 @@ impl Shell {
                 ui,
             ))
             .child(span(&v.top))
+            .child(self.spot_restart(v))
+    }
+
+    /// In the heading: brings it back on screen, once, when the spot is
+    /// asked again from under the grade.
+    fn spot_restart(&self, v: &SpotView<'_>) -> impl IntoElement + use<> {
+        let (pending, page) = (v.run.again.clone(), self.scroll.clone());
+        canvas(
+            |_, _, _| (),
+            move |heading, _, window, _| {
+                if pending.replace(false) {
+                    let by = f32::from(heading.top() - page.bounds().top()) - EDGE;
+                    scroll_by(&page, by.min(0.), window);
+                }
+            },
+        )
+        .absolute()
+        .top_0()
+        .left_0()
+        .size_full()
     }
 
     /// Makes `button` answer the spot with `action`.
@@ -395,6 +427,7 @@ impl Shell {
         button.press(cx.listener(move |this, _, window, cx| {
             if let Some(run) = this.lesson.spots.runs.get_mut(&key) {
                 run.answer = None;
+                run.again.set(true);
             }
             window.focus(&this.focus);
             cx.notify();
@@ -417,11 +450,7 @@ impl Shell {
                     (grade.top().into(), grade.bottom().into()),
                     (view.top().into(), view.bottom().into()),
                 );
-                if by.abs() > 0.5 {
-                    let at = page.offset();
-                    page.set_offset(point(at.x, (at.y - px(by)).min(px(0.))));
-                    window.request_animation_frame();
-                }
+                scroll_by(&page, by, window);
             },
         )
         .absolute()
