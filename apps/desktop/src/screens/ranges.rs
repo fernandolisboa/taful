@@ -23,6 +23,7 @@ use taful_app::ranges::{
 use crate::Ui;
 use crate::focus::Press;
 use crate::screen::Screen;
+use crate::screens::calc::enter_cap;
 use crate::shell::Shell;
 use crate::theme::{Palette, alpha};
 use crate::widgets::{button, card, chip, eyebrow, figure, muted, segment, segmented};
@@ -487,6 +488,48 @@ impl Shell {
         )
     }
 
+    /// The window's whole height (the anchors are in window coordinates).
+    fn window_h(&self) -> f32 {
+        self.view_h + crate::caption::HEIGHT
+    }
+
+    fn short_window(&self) -> bool {
+        self.window_h() < TALL_MIN
+    }
+
+    /// The grid's cell size and the widths of its card and of the side
+    /// card, so that the grid ends above the window's foot. The grid must paint the anchor
+    /// `ranges_grid_top`.
+    pub(crate) fn fit_grid(&self, row: bool, grid_w: f32, side_w: f32) -> (f32, f32, f32) {
+        let foot = if self.ui.style == crate::Style::Baralho {
+            GRID_FOOT_BARALHO * crate::baralho::scale()
+        } else {
+            GRID_FOOT
+        };
+        // Where the grid starts with the page scrolled to its top.
+        let top = crate::tour::anchor_bounds("ranges_grid_top")
+            .map(|b| f32::from(b.origin.y) - f32::from(self.scroll.offset().y));
+        let room_h = match top {
+            Some(top) => self.window_h() - top - foot,
+            None => self.window_h() - GRID_OVERHEAD,
+        };
+        let least = if row && self.short_window() {
+            CELL_LABELED
+        } else {
+            CELL_MIN
+        };
+        // Where the names keep a readable size, a cell holds "AQs" in it.
+        let least = least.max(self.ui.min_text * 2.2);
+        let cell = cell_size_in(grid_w, room_h).max(least);
+        if !row {
+            return (cell, grid_w, side_w);
+        }
+        // The grid card is as wide as its grid needs; the side card takes
+        // the rest.
+        let grid_w = grid_w.min(13. * cell + 12. * CELL_GAP + CARD_PAD);
+        (cell, grid_w, self.room_w - GAP - grid_w)
+    }
+
     pub(crate) fn ranges_view(&mut self, cx: &mut Context<Self>) -> AnyElement {
         let (ui, p) = (self.ui.clone(), self.palette);
         let t = &ui.theme;
@@ -561,35 +604,8 @@ impl Shell {
                 .into_any_element();
         }
         let (row, grid_w, side_w) = paint_columns(self.room_w);
-        // The window's whole height: the anchor below is in window
-        // coordinates.
-        let view_h = self.view_h + crate::caption::HEIGHT;
-        let compact = row && view_h < TALL_MIN;
-        let foot = if ui.style == crate::Style::Baralho {
-            GRID_FOOT_BARALHO * crate::baralho::scale()
-        } else {
-            GRID_FOOT
-        };
-        // Where the grid starts with the page scrolled to its top.
-        let top = crate::tour::anchor_bounds("ranges_grid_top")
-            .map(|b| f32::from(b.origin.y) - f32::from(self.scroll.offset().y));
-        let room_h = match top {
-            Some(top) => view_h - top - foot,
-            None => view_h - GRID_OVERHEAD,
-        };
-        let cell = cell_size_in(grid_w, room_h).max(if compact { CELL_LABELED } else { CELL_MIN });
-        // The grid card is as wide as its grid needs; the side card takes
-        // the rest.
-        let grid_w = if row {
-            grid_w.min(13. * cell + 12. * CELL_GAP + CARD_PAD)
-        } else {
-            grid_w
-        };
-        let side_w = if row {
-            self.room_w - GAP - grid_w
-        } else {
-            side_w
-        };
+        let (cell, grid_w, side_w) = self.fit_grid(row, grid_w, side_w);
+        let compact = row && self.short_window();
         let tall = row && !compact;
 
         let mode = spot.mode();
@@ -723,17 +739,6 @@ impl Shell {
         // Right under the number: at the card's foot a short window hides
         // them.
         let actions = div().flex().flex_wrap().items_center().gap(px(10.));
-        let enter = || {
-            div()
-                .flex_none()
-                .px(px(6.))
-                .rounded(px(4.))
-                .border_1()
-                .border_color(p.border)
-                .text_size(px(t.text_size.sm))
-                .text_color(p.text_muted)
-                .child("Enter")
-        };
         let before = tall.then(|| self.ranges_before(ui, p));
         let Some(g) = &r.grade else {
             let share = |hit: &dyn Fn(Answer) -> bool| {
@@ -756,7 +761,7 @@ impl Shell {
                 .child(grade)
                 .child(clear)
                 .children(other)
-                .when(tall, |d| d.child(enter()));
+                .when(tall, |d| d.child(enter_cap(ui, p)));
             let play = spot.mode() == RangeMode::Play;
             let bars = play.then(|| {
                 div().flex().flex_col().gap(px(8.)).children(
@@ -891,7 +896,7 @@ impl Shell {
             actions
                 .child(retry)
                 .children(other)
-                .when(tall, |d| d.child(enter())),
+                .when(tall, |d| d.child(enter_cap(ui, p))),
         )
         .child(div().flex().flex_col().gap(px(8.)).children(legend))
         .child(muted(reviews, ui, p))

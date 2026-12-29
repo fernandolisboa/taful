@@ -33,8 +33,8 @@ use crate::theme::Palette;
 pub use self::review::{hand_ink, hand_list_foot, hand_scrub_ink, review_look};
 pub use self::table::{TableState, close_menu};
 pub use self::widgets::{
-    answer_box, button, card, chip, empty_state, eyebrow, figure, muted, progress, segment,
-    segmented, subhead, title, toggle,
+    answer_box, button, button_keyed, card, chip, empty_state, eyebrow, figure, muted, progress,
+    segment, segmented, subhead, title, toggle,
 };
 
 pub use crate::classic::*;

@@ -327,26 +327,31 @@ impl Store {
 
     /// Most recent calc attempts first.
     pub fn recent_calc_attempts(&self, limit: u32) -> Result<Vec<CalcAttempt>> {
-        let mut stmt = self.conn().prepare(
-            "SELECT id, created_at, exercise, band, answer, correct_value, correct,
-                    duration_ms, rating
-             FROM calc_attempts WHERE deleted_at IS NULL
-             ORDER BY created_at DESC, id DESC LIMIT ?1",
-        )?;
-        let rows = stmt.query_map([limit], |r| {
-            Ok(CalcAttempt {
-                id: r.get(0)?,
-                created_at: r.get(1)?,
-                exercise: r.get(2)?,
-                band: r.get(3)?,
-                answer: r.get(4)?,
-                correct_value: r.get(5)?,
-                correct: r.get(6)?,
-                duration_ms: r.get(7)?,
-                rating: r.get(8)?,
-            })
-        })?;
+        let mut stmt = self.conn().prepare(&format!(
+            "SELECT {CALC_ATTEMPT_COLUMNS} FROM calc_attempts WHERE deleted_at IS NULL
+             ORDER BY created_at DESC, id DESC LIMIT ?1"
+        ))?;
+        let rows = stmt.query_map([limit], calc_attempt)?;
         Ok(rows.collect::<rusqlite::Result<_>>()?)
+    }
+
+    /// The latest attempt at `exercise`, or at any (`None`).
+    pub fn last_calc_attempt(&self, exercise: Option<&str>) -> Result<Option<CalcAttempt>> {
+        let Some(exercise) = exercise else {
+            return Ok(self.recent_calc_attempts(1)?.pop());
+        };
+        Ok(self
+            .conn()
+            .query_row(
+                &format!(
+                    "SELECT {CALC_ATTEMPT_COLUMNS} FROM calc_attempts
+                     WHERE exercise = ?1 AND deleted_at IS NULL
+                     ORDER BY created_at DESC, id DESC LIMIT 1"
+                ),
+                [exercise],
+                calc_attempt,
+            )
+            .optional()?)
     }
 
     /// Totals for one exercise kind.
@@ -364,6 +369,24 @@ impl Store {
             },
         )?)
     }
+}
+
+const CALC_ATTEMPT_COLUMNS: &str =
+    "id, created_at, exercise, band, answer, correct_value, correct, duration_ms, rating";
+
+/// A row of [`CALC_ATTEMPT_COLUMNS`].
+fn calc_attempt(r: &rusqlite::Row<'_>) -> rusqlite::Result<CalcAttempt> {
+    Ok(CalcAttempt {
+        id: r.get(0)?,
+        created_at: r.get(1)?,
+        exercise: r.get(2)?,
+        band: r.get(3)?,
+        answer: r.get(4)?,
+        correct_value: r.get(5)?,
+        correct: r.get(6)?,
+        duration_ms: r.get(7)?,
+        rating: r.get(8)?,
+    })
 }
 
 // ---- review queue ----------------------------------------------------------------------
@@ -1348,7 +1371,9 @@ mod tests {
 
     #[test]
     fn attempts() {
-        let (s, _) = store();
+        let (s, t) = store();
+        // Attempts in the same millisecond have no order.
+        let tick = || t.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
         s.insert_calc_attempt(&NewCalcAttempt {
             exercise: "mdf",
             band: "bet_50",
@@ -1360,6 +1385,7 @@ mod tests {
             rating: "easy",
         })
         .unwrap();
+        tick();
         s.insert_calc_attempt(&NewCalcAttempt {
             exercise: "mdf",
             band: "bet_50",
@@ -1375,6 +1401,26 @@ mod tests {
         assert_eq!((st.attempts, st.correct), (2, 1));
         assert_eq!(st.mean_duration_ms, 3_000.0);
         assert_eq!(s.recent_calc_attempts(1).unwrap().len(), 1);
+        tick();
+        s.insert_calc_attempt(&NewCalcAttempt {
+            exercise: "spr",
+            band: "low",
+            params: json!({}),
+            answer: Some(4.0),
+            correct_value: 4.0,
+            correct: true,
+            duration_ms: 1_000,
+            rating: "easy",
+        })
+        .unwrap();
+        let last = |k| {
+            s.last_calc_attempt(k)
+                .unwrap()
+                .map(|a| (a.exercise, a.answer))
+        };
+        assert_eq!(last(Some("mdf")), Some(("mdf".into(), None)));
+        assert_eq!(last(None), Some(("spr".into(), Some(4.0))));
+        assert_eq!(last(Some("outs")), None);
 
         s.insert_quiz_attempt(&NewQuizAttempt {
             quiz_id: "q",

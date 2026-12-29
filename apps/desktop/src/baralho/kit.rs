@@ -228,6 +228,19 @@ pub fn btn_keyed(
     small: bool,
     bx: &Bx,
 ) -> Stateful<Div> {
+    btn_capped(id, label, key, 1., fill, small, bx)
+}
+
+/// [`btn_keyed`] with the opacity of the key's cap.
+pub fn btn_capped(
+    id: impl Into<ElementId>,
+    label: impl Into<SharedString>,
+    key: impl Into<SharedString>,
+    cap: f32,
+    fill: Fill,
+    small: bool,
+    bx: &Bx,
+) -> Stateful<Div> {
     let (ink, muted) = match fill {
         Fill::Ink => (bx.cream, bx.cream),
         _ => (bx.ink, bx.ink2),
@@ -241,6 +254,7 @@ pub fn btn_keyed(
         .border_color(alpha(ink, 0.45))
         .bg(alpha(ink, 0.06))
         .text_color(muted)
+        .opacity(cap)
         .child(key.into());
     btn_with(
         id,

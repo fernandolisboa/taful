@@ -263,10 +263,20 @@ impl Shell {
             (Some(d), Ok(t)) => t.preflop.actions(d.node),
             _ => Vec::new(),
         };
-        let main = if self.ranges.hands.done() {
-            self.hands_summary_grid(spot, grid_w, &ui, &p)
+        let done = self.ranges.hands.done();
+        let (main, grid_w, side_w) = if done {
+            let (cell, grid_w, side_w) = if row {
+                self.fit_grid(row, grid_w, side_w)
+            } else {
+                (cell_size(grid_w), grid_w, side_w)
+            };
+            (self.hands_summary_grid(spot, cell, &ui, &p), grid_w, side_w)
         } else {
-            self.hand_card(spot, timer, &actions, &ui, &p, cx)
+            (
+                self.hand_card(spot, timer, &actions, &ui, &p, cx),
+                grid_w,
+                side_w,
+            )
         };
         let main = main
             .relative()
@@ -274,15 +284,23 @@ impl Shell {
             .flex_none()
             .child(crate::tour::anchor("ranges_grid"));
         let side = self
-            .hands_side(timer, &ui, &p, cx)
+            .hands_side(spot, timer, &ui, &p, cx)
             .w(px(side_w))
             .flex_none();
         div()
             .flex()
             .gap(px(GAP))
             .map(|d| if row { d.flex_row() } else { d.flex_col() })
-            .child(main)
-            .child(side)
+            // The summary's cards are as tall as what they show.
+            .when(done, |d| d.items_start())
+            .map(|d| {
+                // In one column the result comes before the grid.
+                if done && !row {
+                    d.child(side).child(main)
+                } else {
+                    d.child(main).child(side)
+                }
+            })
     }
 
     /// The hand asked: the spot, the hole cards, the clock, the actions and
@@ -372,10 +390,9 @@ impl Shell {
     }
 
     /// The session's end: the chart with the hands missed outlined.
-    fn hands_summary_grid(&self, spot: &RangeSpot, grid_w: f32, ui: &Ui, p: &Palette) -> Div {
+    fn hands_summary_grid(&self, spot: &RangeSpot, cell: f32, ui: &Ui, p: &Palette) -> Div {
         let t = &ui.theme;
         let sum = SessionSummary::of(&self.ranges.hands.results);
-        let cell = cell_size(grid_w);
         let text_size = ui.small((cell * 0.32).clamp(8., 13.));
         let labeled = cell >= 20.;
         let rows = (0..13).map(|row| {
@@ -418,19 +435,27 @@ impl Shell {
             .child(
                 div().flex().justify_center().child(
                     div()
+                        .relative()
                         .flex()
                         .flex_col()
                         .flex_none()
                         .gap(px(2.))
+                        .child(crate::tour::anchor("ranges_grid_top"))
                         .children(rows),
                 ),
             )
-            .child(chart_legend(spot, ui, p))
     }
 
     /// The session card: the count and the clock while playing; the score,
     /// the misses and what to do next at the end.
-    fn hands_side(&self, timer: HandTimer, ui: &Ui, p: &Palette, cx: &mut Context<Self>) -> Div {
+    fn hands_side(
+        &self,
+        spot: &RangeSpot,
+        timer: HandTimer,
+        ui: &Ui,
+        p: &Palette,
+        cx: &mut Context<Self>,
+    ) -> Div {
         let i18n = &ui.i18n;
         let loc = i18n.locale();
         let h = &self.ranges.hands;
@@ -535,6 +560,8 @@ impl Shell {
                     p,
                 ))
             })
+            // Above the misses: at the card's foot a low window hides them.
+            .child(actions.children(other).child(restart(true, "ranges-again")))
             .child(
                 div()
                     .flex()
@@ -567,8 +594,8 @@ impl Shell {
                 ui,
                 p,
             ))
-            .child(div().flex_1())
-            .child(actions.children(other).child(restart(true, "ranges-again")))
+            .child(div().h(px(1.)).bg(p.border))
+            .child(chart_legend(spot, ui, p))
     }
 }
 

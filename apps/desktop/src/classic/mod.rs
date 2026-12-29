@@ -2,11 +2,15 @@
 //! reference set of style hooks (see `style.rs`). The code itself lives
 //! where it always did; this module only names it.
 
-use gpui::{AnyElement, Context, Div, KeyDownEvent, SharedString, Styled, Window, px};
+use gpui::{
+    AnyElement, Context, Div, ElementId, KeyDownEvent, ParentElement, SharedString, Stateful,
+    Styled, Window, px,
+};
 
 use crate::Ui;
 use crate::screens::table::TableScreen;
 use crate::shell::Shell;
+use crate::style::by_style;
 use crate::theme::{Ink, Palette};
 
 /// Offered in settings.
@@ -77,6 +81,21 @@ pub fn focus_ring(_: &Ui, p: &Palette) -> (Ink, Ink) {
 /// A key's cap on a button.
 pub fn key_cap(ui: &Ui, p: &Palette, key: SharedString, primary: bool) -> Div {
     crate::screens::review::key_cap(ui, p, key, primary).ml(px(ui.theme.spacing.sm))
+}
+
+/// A button with its key's cap after the label.
+pub fn button_keyed(
+    id: ElementId,
+    label: SharedString,
+    key: SharedString,
+    live: bool,
+    primary: bool,
+    ui: &Ui,
+    p: &Palette,
+) -> Stateful<Div> {
+    let cap = by_style!(ui.style, key_cap(ui, p, key, primary));
+    crate::widgets::button(id, label, primary, ui, p)
+        .child(cap.opacity(crate::widgets::cap_opacity(live)))
 }
 
 /// The home screen's body.

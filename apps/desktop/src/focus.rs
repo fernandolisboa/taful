@@ -193,6 +193,12 @@ pub fn marked<E: ParentElement + Styled>(mut el: E, handle: &FocusHandle, ring: 
     )
 }
 
+/// Whether the control Tab is on was painted, so far in this frame, inside `area`.
+pub fn mark_within(area: &Bounds<Pixels>) -> bool {
+    MARK.get()
+        .is_some_and(|m| area.contains(&m.bounds.center()))
+}
+
 /// Whether `handle` has the keyboard this frame.
 pub fn is_focused(handle: &FocusHandle) -> bool {
     FOCUSED.with_borrow(|f| f.as_ref() == Some(handle))

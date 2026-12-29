@@ -1064,6 +1064,7 @@ Issue #154, from the app review (#146). Mockups approved by Fernando on 2026-12-
 
 ### Implications
 - At 940×600 the mental-math answer and the range grid fit without scrolling in Salão, Cockpit and Baralho; Classic's larger type still scrolls a little. The texture drill is three cards tall there and scrolls, as before.
+- **Changed by #175:** mental math opens on a start card (what is asked, an example, the target time, the last result) and the clock only runs after "Start" or Enter; it used to deal a question on entering. Picking an exercise before that changes the card; during a session it deals a question, as before. The hand-by-hand summary fits its grid to the window like the painted grid, with the buttons under the score and the legend in the result card.
 - The pictures of the styles are screenshots: a style whose table changes needs a new one (`apps/desktop/assets/styles/`).
 
 ## D38 — One set of keys, Tab everywhere, and readable small text
@@ -1072,14 +1073,14 @@ Issue #156, from the app review (#146).
 
 ### Decision
 - **The table's keys are Cockpit's, in every style:** F, C, R (or 1–6) and A, Space or Enter for the main button, ← → through the hand, Backspace to replay. The buttons of Salão, Baralho and Classic now show their key, as Cockpit's do.
-- **A spot inside a lesson has no letters.** The page scrolls and can hold several spots, so a letter could answer one that is not on screen, and the answer is recorded. Tab and Enter answer it.
+- **A spot inside a lesson has no letters** (superseded by D40). The page scrolls and can hold several spots, so a letter could answer one that is not on screen, and the answer is recorded. Tab and Enter answer it.
 - **Tab reaches every control.** The focus ring is the style's accent (gold or amber) with a thin contrasting line on both sides. It only appears for someone who uses Tab: a click never leaves a ring behind and never takes the keyboard from the screen.
 - **4.5:1 is a rule for the built-in styles too,** checked by a test. Until now their colors were exempt as an approved design (D19). The changed colors are the muted ones: `dim` and the locked-lesson greys (Salão, Cockpit), names out of range (Cockpit), muted text on paper and on the felt, the grades as text and the center light of the felt (Baralho). Baralho's session dots keep the light grade colors.
 - **The title bar's buttons stay out of Tab,** as in other Windows apps (Alt+F4, Alt+Space, Win+arrows).
 
 ### Implications
 - A click handler added with `on_click` fails a test; see `docs/development.md` § Keyboard and focus.
-- Screen readers stay out: GPUI 0.2.2 exposes nothing to them.
+- Screen readers stay out: GPUI 0.2.2 exposes nothing to them. See D40.
 
 ## D39 — Outside the reference's range, only EV loss counts
 
@@ -1102,3 +1103,26 @@ Issue #156, from the app review (#146).
 ### Implications
 - Decisions stored before this keep their grade. The thresholds did not change, so neither did their version.
 - The frequencies on screen for such a hand are still the chart's, next to a grade that ignores them.
+
+## D40 — Letters answer a spot in a lesson; screen readers wait for a GPUI upgrade
+
+**Date:** 2026-12-29. Issue #176, from the final scoring (#159) of the app review (#146). Replaces D38's rule that a lesson's spot has no letters.
+
+### Decision
+- **F, C, R (or 1–6) and A answer a spot inside a lesson,** with the keys on the buttons as on the table. D38 left them out because the page scrolls and may hold several spots, and the first answer is recorded. So the letters go to one spot only: the open one Tab is on, or else the one most in view. Its cards and all its buttons must be on screen. Its keys are drawn normally and any other spot's are faint. With no such spot a letter does nothing.
+- **A quiz question that takes a typed number keeps the digits** while it waits: a spot with several sizes then shows no key on them.
+- **Screen readers: not now.** They need GPUI 0.3.0, and upgrading is the author's decision. The finding is below.
+
+### Screen readers: what was found
+- GPUI 0.2.2, the version in use, has no accessibility tree. **GPUI 0.3.0** (crates.io, 2026-12-09) has one, built on AccessKit: an element takes a role, a label and a state (`role`, `aria_label`, `aria_selected`, `aria_toggled`, …). Its maintainers say the full UI Automation tree, which Narrator and NVDA read, is exposed on Windows ([zed-industries/gpui#85](https://github.com/zed-industries/gpui/issues/85)). Not tried with a screen reader here.
+- Still open there ([zed-industries/gpui#679](https://github.com/zed-industries/gpui/issues/679)): the value and selection of text fields are not exposed (the Glossário's search, the hand log), and elements scrolled out of view are reported as visible.
+
+### Screen readers: the cost
+1. **Upgrade.** GPUI moved the platforms to a crate of its own (`gpui_platform`). `cargo check` of the desktop app on Linux against 0.3.0 gave 88 errors; 64 of them are the same change, methods that now take one more argument. The rest are a few API changes (shadows, starting the app, scroll limits, the text field's element). More may show once these are fixed, and Windows-only code was not compiled. After it, every screen has to be compared with today's in the four styles and the installed app tried on Windows.
+2. **Say what each thing is.** `Press::press` (247 uses) can give every control the button role in one place. Labels, selected and on/off states, headings and lesson text are per widget, mostly in `widgets.rs` and the styles' versions of it.
+3. **Say what is only drawn:** the table (seats, cards, pot, whose turn), the range grids and the charts need a text equivalent, and a graded answer has to be announced. This is the largest part.
+
+Each step is a ticket of its own. The first is worth doing by itself at some point, because fixes only land in new GPUI versions.
+
+### Implications
+- Until then the app cannot be used with a screen reader, and the keyboard and readability score stays capped by it.

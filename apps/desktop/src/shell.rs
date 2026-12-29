@@ -665,9 +665,14 @@ impl Shell {
             cx.notify();
             return;
         }
+        // The table's letters answer the lesson's spot on screen.
+        if self.screen == Screen::Lesson && self.lesson_spot_key(ev, window) {
+            cx.notify();
+            return;
+        }
         let result = self.edit_input(ev);
         match self.screen {
-            Screen::Calc => self.calc_key(result, cx),
+            Screen::Calc => self.calc_key(result, ev.is_held, cx),
             Screen::Review => self.review_key(result, cx),
             Screen::Lesson => self.quiz_key(result, ev.is_held, window, cx),
             _ => {}
