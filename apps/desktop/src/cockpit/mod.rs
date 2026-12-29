@@ -11,6 +11,7 @@ mod arrange;
 mod eval;
 mod felt;
 mod frame;
+mod hands;
 mod home;
 mod kit;
 mod lessons;
@@ -21,6 +22,7 @@ mod state;
 mod table;
 
 pub use frame::{frame, lesson_head_in_body};
+pub use hands::{hand_ink, hand_list_chrome, hand_open, hand_scrub_ink};
 pub use home::home;
 pub use lessons::{lessons, level_look};
 pub use review::{review, review_look};

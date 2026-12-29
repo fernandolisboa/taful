@@ -30,7 +30,7 @@ use crate::screens::table::TableScreen;
 use crate::shell::Shell;
 use crate::theme::Palette;
 
-pub use self::review::review_look;
+pub use self::review::{hand_ink, hand_list_chrome, hand_scrub_ink, review_look};
 pub use self::table::TableState;
 pub use self::widgets::{
     answer_box, button, card, chip, empty_state, eyebrow, figure, muted, progress, segment,

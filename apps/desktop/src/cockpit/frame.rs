@@ -438,9 +438,11 @@ fn view(shell: &mut Shell, pal: &Pal, window: &mut Window, cx: &mut Context<Shel
         s if s.workbench() => w.min(WORKBENCH_MAX_WIDTH + 2. * EDGE),
         _ => w.min(CONTENT_MAX_WIDTH + 2. * t.spacing.xxl),
     };
-    // The workbench screens and the review's panels (#152) reach the
+    // The workbench screens and the reviews' panels (#152, #153) reach the
     // pane's edge, like the table's.
-    let pad = if shell.screen.workbench() || shell.screen == Screen::Review {
+    let pad = if shell.screen.workbench()
+        || matches!(shell.screen, Screen::Review | Screen::HandReview)
+    {
         EDGE
     } else {
         t.spacing.xxl

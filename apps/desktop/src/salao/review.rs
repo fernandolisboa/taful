@@ -39,7 +39,9 @@ fn button(shell: &Shell, id: &'static str, i: usize, cmd: &Cmd) -> Stateful<Div>
         false,
         &shell.palette,
     )
-    .child(key_cap(shell, cmd.key, cmd.primary))
+    .when(!cmd.key.is_empty(), |b| {
+        b.child(key_cap(shell, cmd.key, cmd.primary))
+    })
 }
 
 fn count(shell: &Shell, strip: &Strip) -> Div {

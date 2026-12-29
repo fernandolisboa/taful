@@ -31,6 +31,9 @@ fn button(shell: &Shell, id: &'static str, i: usize, cmd: &Cmd) -> Stateful<Div>
         .bg(alpha(bx.ink, 0.06))
         .text_color(bx.ink2)
         .child(cmd.key);
+    if cmd.key.is_empty() {
+        return kit::btn((id, i), cmd.label.clone(), fill, true, &bx);
+    }
     kit::btn_keyed((id, i), cmd.label.clone(), key, fill, &bx)
 }
 
@@ -302,4 +305,20 @@ pub fn review_look(shell: &Shell) -> Look {
         },
         rule,
     }
+}
+
+/// The ink of strong text on the hand list's sheet (#153).
+pub fn hand_ink(shell: &Shell) -> crate::theme::Ink {
+    bx(&shell.ui).ink
+}
+
+/// The ink of the open hand's timeline, on the felt.
+pub fn hand_scrub_ink(shell: &Shell) -> crate::theme::Ink {
+    bx(&shell.ui).on_felt_mut
+}
+
+/// The window's height the navigation and the heading take over the hand
+/// list's sheet.
+pub fn hand_list_chrome(_: &Shell) -> f32 {
+    96. * super::scale()
 }

@@ -713,7 +713,9 @@ pub(crate) fn classic_look(shell: &Shell) -> Look {
                 &shell.palette,
             )
             .gap(px(shell.ui.theme.spacing.sm))
-            .child(key_cap(shell, cmd.key, cmd.primary))
+            .when(!cmd.key.is_empty(), |b| {
+                b.child(key_cap(shell, cmd.key, cmd.primary))
+            })
         },
         eyebrow: |shell, text| crate::widgets::eyebrow(text, &shell.ui, &shell.palette),
         prompt: |shell, text| {
@@ -1376,8 +1378,8 @@ impl Shell {
     /// to the strip. Read after `room_w` is set.
     pub(crate) fn review_compact(&self) -> bool {
         let ui = &self.ui;
-        self.screen == Screen::Review
-            && self.review_framed()
+        ((self.screen == Screen::Review && self.review_framed())
+            || (self.screen == Screen::HandReview && self.hand_framed()))
             && by_style!(ui.style, FELT_WIDTH) > 0.
             && !felt::panel_fits_beside(ui, self.room_w, ui.theme.spacing.xl)
     }

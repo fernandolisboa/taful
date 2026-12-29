@@ -1150,7 +1150,7 @@ mod tests {
         assert!(r.graded > 0);
 
         // Hand review lists them with the site and opens the replay.
-        let list = a.recent_hands().unwrap();
+        let list = a.hands().unwrap();
         assert_eq!(list.len(), 6);
         let first = list
             .iter()
@@ -1175,7 +1175,7 @@ mod tests {
         .unwrap();
         assert_eq!(again.imported, 0);
         assert_eq!(again.skipped, 6);
-        assert_eq!(a.recent_hands().unwrap().len(), 6);
+        assert_eq!(a.hands().unwrap().len(), 6);
 
         // Mistakes became review items and count for the leaks.
         if r.mistakes > 0 {
