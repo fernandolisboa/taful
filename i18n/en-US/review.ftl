@@ -23,7 +23,7 @@ home-calc-recent = { $correct } of { $total } right in your last answers
 home-calc-start = Train
 home-progress = { $done } of { $total } lessons done
 home-leaks-title = Top leaks
-home-leaks-body = No leaks yet. They show up once graded decisions pile up mistakes in a spot.
+home-leaks-body = No leaks yet. A kind of spot shows up here after 10 graded decisions with at least 2 mistakes.
 review-dealing = Dealing a spot…
 
 home-calc-short = Drill pot odds, outs and equity against the clock.
