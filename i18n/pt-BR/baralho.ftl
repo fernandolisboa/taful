@@ -45,8 +45,8 @@ baralho-home-review-tomorrow = Amanhã tem { $count }.
 baralho-home-review-go = Começar revisão
 baralho-home-review-none-title = Nada pra revisar
 baralho-home-review-none-body = Sua fila está em dia.
-baralho-home-practice = Praticar · seu maior vazamento
-baralho-home-practice-nth = Praticar · { $n }º vazamento
+baralho-home-practice = Praticar · seu maior leak
+baralho-home-practice-nth = Praticar · { $n }º leak
 baralho-home-leak-body =
     { $where }: { $mistakes ->
         [1] 1 erro
@@ -55,7 +55,7 @@ baralho-home-leak-body =
         [1] 1 decisão
        *[other] { $decisions } decisões
     } e { $loss } bb perdidos.
-baralho-on-street-preflop = No preflop
+baralho-on-street-preflop = No pré-flop
 baralho-on-street-flop = No flop
 baralho-on-street-turn = No turn
 baralho-on-street-river = No river

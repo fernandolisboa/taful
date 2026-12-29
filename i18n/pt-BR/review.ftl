@@ -2,7 +2,7 @@
 
 review-due = { $count ->
     [0] Nada para revisar agora.
-    [one] 1 item para revisar.
+    [1] 1 item para revisar.
    *[other] { $count } itens para revisar.
 }
 review-start = Começar a revisão
@@ -11,19 +11,22 @@ review-empty = Tudo em dia.
 review-from-lesson = Da lição “{ $lesson }”
 review-continue = Continuar
 review-session-done = { $count ->
-    [one] 1 revisão feita nesta sessão.
+    [1] 1 revisão feita nesta sessão.
    *[other] { $count } revisões feitas nesta sessão.
 }
 
 home-due-title = Revisões
 home-lesson-test = Você terminou as lições abertas. Faça a prova de { $level } em Lições para abrir o próximo nível.
-home-lesson-none = Todas as lições concluídas. Mais lições chegam nos próximos marcos.
+home-lesson-none = Todas as lições concluídas. Novas lições chegam com as atualizações do app.
 home-calc-title = Cálculo mental
-home-calc-recent = { $correct } de { $total } certas nas suas últimas respostas
+home-calc-recent = { $total ->
+    [1] { $correct } de 1 certa na sua última resposta
+   *[other] { $correct } de { $total } certas nas suas últimas respostas
+}
 home-calc-start = Treinar
 home-progress = { $done } de { $total } lições concluídas
-home-leaks-title = Maiores vazamentos
-home-leaks-body = Nenhum vazamento ainda. Um tipo de spot aparece aqui depois de 10 decisões avaliadas, com pelo menos 2 erros.
+home-leaks-title = Maiores leaks
+home-leaks-body = Nenhum leak ainda. Um tipo de spot aparece aqui depois de 10 decisões avaliadas, com pelo menos 2 erros.
 review-dealing = Distribuindo um spot…
 
 home-calc-short = Treine pot odds, outs e equity contra o relógio.
@@ -38,7 +41,7 @@ next-step-label = Próximo passo
 next-step-review = Revisões
 next-step-table = Mesa
 next-step-review-title = { $count ->
-    [one] 1 revisão para hoje
+    [1] 1 revisão para hoje
    *[other] { $count } revisões para hoje
 }
 next-step-review-body = Cerca de { $minutes } min. O que você errou volta antes de esquecer.
@@ -56,8 +59,8 @@ next-step-table-go = Ir para a mesa
 next-step-practice-hand = mãos completas contra os bots
 next-step-practice-postflop = decisões depois do flop
 next-step-practice-rfi = abrir o pote quando todos foldam até você
-next-step-practice-vs-open = responder a um aumento antes do flop
-next-step-practice-squeeze = agir depois de um aumento e um call
+next-step-practice-vs-open = responder a um raise antes do flop
+next-step-practice-squeeze = agir depois de um raise e um call
 next-step-practice-vs-3bet = responder a um 3-bet
 next-step-practice-vs-4bet = responder a um 4-bet
 next-step-practice-vs-allin = responder a um all-in antes do flop
@@ -71,11 +74,11 @@ review-kind-range = Range
 review-kind-quiz = Quiz
 review-kind-calc = Cálculo
 review-kind-texture = Textura
-review-opponent = Oponente
+review-opponent = Adversário
 review-against = Contra { $profile }
 review-tally = { $done ->
     [0] 0 feitas
-    [one] 1 feita
+    [1] 1 feita
    *[other] { $done } feitas
 } · { $queue } na fila
 review-next = Próxima revisão
@@ -101,17 +104,17 @@ review-until-here = Até aqui
 review-back = Volta para a fila
 review-back-in = { $days ->
     [0] hoje
-    [one] em 1 dia
+    [1] em 1 dia
    *[other] em { $days } dias
 }
 review-you-marked = Você marcou { $answer }
 review-you-typed = Você respondeu { $answer }
 review-right-answer = Resposta certa: { $answer }
 review-explanation = Explicação
-review-timer = { $secs } s · meta { $target } s
+review-timer = { $secs } s · alvo { $target } s
 review-how-graded = Como é avaliado
-review-how-graded-body = Conta a resposta e o tempo. Certo dentro da meta sai da fila por mais dias.
-review-target = Meta de tempo
+review-how-graded-body = Conta a resposta e o tempo. Certo dentro do tempo-alvo sai da fila por mais dias.
+review-target = Tempo-alvo
 review-target-value = { $secs } s
 review-quiz-eyebrow = Quiz · da lição “{ $lesson }”
 review-calc-eyebrow = Cálculo mental · { $kind }

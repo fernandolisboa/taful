@@ -41,8 +41,8 @@ pub struct HandReviewView {
     pub loaded: bool,
     /// Hand-history files are being imported (D31).
     importing: bool,
-    /// What the last import did, or why it could not start.
-    pub(crate) import: Option<Result<ImportReport, String>>,
+    /// What the last import did, or that it failed (the log says why).
+    pub(crate) import: Option<Result<ImportReport, ()>>,
     /// A hand being logged at a live table (D31, #107).
     pub(crate) log: Option<HandLog>,
     pub(crate) log_inputs: Option<crate::screens::hand_log::Inputs>,
@@ -298,7 +298,7 @@ impl Shell {
                         }
                         Err(e) => {
                             taful_app::log_error!("starting the import failed: {e}");
-                            s.hand_review.import = Some(Err(e.to_string()));
+                            s.hand_review.import = Some(Err(()));
                             None
                         }
                     }
@@ -316,6 +316,9 @@ impl Shell {
                 s.hand_review.importing = false;
                 match s.app.record_import(batch) {
                     Ok(report) => {
+                        for (_, e) in &report.unreadable {
+                            taful_app::log_error!("reading a hand history failed: {e}");
+                        }
                         // The list gets the newest imported hand under
                         // the cursor; a hand opened meanwhile stays open.
                         s.hand_list_read();
@@ -332,7 +335,7 @@ impl Shell {
                     }
                     Err(e) => {
                         taful_app::log_error!("storing imported hands failed: {e}");
-                        s.hand_review.import = Some(Err(e.to_string()));
+                        s.hand_review.import = Some(Err(()));
                     }
                 }
                 cx.notify();
@@ -368,14 +371,10 @@ impl Shell {
                         &[("graded", r.graded.into()), ("mistakes", r.mistakes.into())],
                     ));
                 }
-                for (file, error) in &r.unreadable {
-                    lines.push(i18n.tr_args(
-                        "hand-import-unreadable",
-                        &[
-                            ("file", file.clone().into()),
-                            ("error", error.clone().into()),
-                        ],
-                    ));
+                for (file, _) in &r.unreadable {
+                    lines.push(
+                        i18n.tr_args("hand-import-unreadable", &[("file", file.clone().into())]),
+                    );
                 }
                 for f in r.failed.iter().take(FAILED_SHOWN) {
                     let why = i18n.tr_args(
@@ -401,9 +400,7 @@ impl Shell {
                     ));
                 }
             }
-            Some(Err(e)) => {
-                lines.push(i18n.tr_args("hand-import-error", &[("error", e.clone().into())]))
-            }
+            Some(Err(())) => lines.push(i18n.tr("hand-import-error")),
             None => {}
         }
         lines

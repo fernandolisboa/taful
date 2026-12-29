@@ -6,18 +6,23 @@ settings-language-en = English (US)
 settings-retention = Retenção das revisões
 settings-retention-body = A chance de você lembrar de um item quando ele vence. Mais alto significa mais revisões.
 settings-retention-value = { $pct }%
-settings-optimizer = Parâmetros das revisões
-settings-optimizer-body = O FSRS pode ajustar os intervalos à sua memória a partir do seu histórico de revisões. Leva alguns segundos.
+settings-optimizer = Intervalos das revisões
+settings-optimizer-body = O app pode ajustar os intervalos à sua memória, a partir do seu histórico de revisões. Leva alguns segundos.
 settings-optimizer-count = Revisões registradas: { $count }
-settings-optimizer-locked = Disponível a partir de { $need } revisões (faltam { $left }).
-settings-optimizer-custom = Em uso: parâmetros otimizados para você.
-settings-optimizer-default = Em uso: parâmetros padrão.
-settings-optimizer-run = Otimizar
-settings-optimizer-running = Otimizando…
+settings-optimizer-locked = Disponível a partir de { $need } revisões ({ $remaining ->
+    [1] falta 1
+   *[other] faltam { $left }
+}).
+settings-optimizer-custom = Em uso: intervalos ajustados à sua memória.
+settings-optimizer-default = Em uso: intervalos padrão.
+settings-optimizer-run = Ajustar
+settings-optimizer-running = Ajustando…
 settings-optimizer-reset = Voltar ao padrão
-settings-optimizer-done = Parâmetros otimizados e aplicados às próximas revisões.
-settings-optimizer-reset-done = Parâmetros padrão restaurados.
-settings-optimizer-nothing = Ainda não há histórico suficiente para ajustar: a maioria dos itens foi revisada uma vez só. Os parâmetros padrão continuam em uso.
+settings-optimizer-done = Intervalos ajustados. Valem a partir das próximas revisões.
+settings-optimizer-reset-done = Os intervalos padrão estão de volta.
+settings-optimizer-nothing = Ainda não há histórico suficiente para ajustar: a maioria dos itens foi revisada uma vez só. Os intervalos atuais continuam em uso.
+settings-optimizer-failed = Não foi possível mudar os intervalos. Os atuais continuam em uso. Veja se há espaço livre no disco e tente de novo.
+settings-optimizer-unread = Não foi possível ler o seu histórico de revisões. Feche e abra o { -product } e tente de novo.
 settings-backups = Backups
 settings-backups-body = Uma cópia a cada 24 horas de uso e ao sair (no máximo uma por hora). Ficam os últimos 7 dias e 4 semanas.
 settings-backup-folder = Pasta: { $path }
@@ -32,12 +37,17 @@ settings-import-confirm = Substituir todos os seus dados pelo arquivo escolhido?
 settings-import-yes = Substituir
 settings-cancel = Cancelar
 settings-done = Feito: { $path }
-settings-failed = Falhou: { $error }
-settings-grading = Limites de avaliação
-settings-grading-body = Limites de perda de EV para correto / imprecisão / erro (só leitura, versão { $version }).
+settings-failed-backup = O backup não foi feito. Veja se a pasta de backup ainda existe e se há espaço livre no disco, ou escolha outra pasta.
+settings-failed-backup-folder = A pasta de backup não mudou: não foi possível salvar a escolha. Veja se há espaço livre no disco e tente de novo.
+settings-failed-export = Seus dados não foram exportados. Veja se há espaço livre no disco, ou escolha outra pasta.
+settings-failed-import = Não foi possível importar esse arquivo. Veja se ele ainda está lá e se há espaço livre no disco, e tente de novo.
+settings-failed-import-other = Esse arquivo não tem dados do { -product }, e nada foi substituído. Escolha um backup ou um arquivo exportado pelo app.
+settings-failed-import-newer = Esse arquivo é de uma versão mais nova do { -product }, e nada foi substituído. Atualize o app e importe de novo.
+settings-failed-library = Não foi possível usar essa pasta: ela não tem uma biblioteca pós-flop completa. A biblioteca em uso não mudou. Escolha outra pasta.
+settings-grading = Como as notas são dadas
+settings-grading-body = O máximo de EV que uma decisão pode perder para ser correta, imprecisão ou erro, nesta ordem. Acima disso é erro grave. Estes limites são fixos.
 settings-grading-abs = Em big blinds: { $values }
 settings-grading-rel = Em % do pote: { $values }
-settings-later = Baixar a biblioteca vem logo depois do primeiro recorte.
 
 settings-theme = Tema
 settings-style = Estilo visual
@@ -64,11 +74,14 @@ settings-layout-save = Salvar uma cópia
 settings-layout-reset = Voltar ao padrão
 settings-layout-delete = Excluir esta cópia
 settings-layout-copy-name = Meu layout { $n }
-settings-library = Biblioteca de estratégia
+settings-library = Biblioteca pós-flop
 settings-library-body = Os spots pós-flop resolvidos. Sem eles, os spots pós-flop e as mãos depois do flop ficam desligados.
 settings-library-folder = Pasta: { $path }
-settings-library-ok = Instalada: { $count } configurações pós-flop.
-settings-library-missing = Não instalada nesta pasta.
+settings-library-ok = Instalada: { $count ->
+    [1] 1 situação pós-flop.
+   *[other] { $count } situações pós-flop.
+}
+settings-library-missing = A biblioteca não está nesta pasta. Escolha a pasta certa.
 settings-library-change = Trocar pasta…
 
 # Animations (#59).
@@ -101,7 +114,10 @@ update-status-up-to-date = Você está na versão mais recente.
 update-status-available = Nova versão disponível: { $version }
 update-status-downloading = Baixando a versão { $version }… { $pct }%
 update-status-ready = A versão { $version } está pronta para instalar.
-update-status-failed = Não foi possível atualizar: { $error }
+update-failed-check = Não foi possível procurar atualizações. Veja a sua conexão com a internet e tente de novo.
+update-failed-download = O download não terminou. Veja a sua conexão e o espaço livre no disco, e tente de novo.
+update-failed-damaged = O arquivo baixado chegou com defeito e foi apagado. Verifique e baixe de novo.
+update-failed-install = O instalador não abriu. Verifique e baixe de novo, ou instale pela página Todas as versões.
 update-check-now = Verificar agora
 update-download = Baixar
 update-install-now = Reiniciar e atualizar
@@ -122,8 +138,8 @@ update-channel-stable = Estável
 update-channel-beta = Beta
 update-channel-alpha = Alpha
 update-channel-stable-body = Só versões finais.
-update-channel-beta-body = Versões de teste quase prontas (beta e release candidate), além das estáveis.
-update-channel-alpha-body = Cada mudança assim que entra no código. Chega primeiro, mas pode ter bugs.
+update-channel-beta-body = Versões de teste quase prontas, além das estáveis.
+update-channel-alpha-body = Cada mudança assim que fica pronta. Chega primeiro, mas pode ter bugs.
 update-mode = Avisos
 update-mode-notify = Avisar
 update-mode-silent = Silencioso

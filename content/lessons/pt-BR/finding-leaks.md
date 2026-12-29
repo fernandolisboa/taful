@@ -53,8 +53,8 @@ Antes de estudar um item da lista, procure em Revisão de mãos algumas mãos da
 
 ## Os limites da conta
 
-- **Ela olha as últimas 500 decisões com nota.** Assim um leak que você corrigiu sai da lista. Mas as mãos importadas entram na mesma fila que os seus treinos, e até um fold no preflop conta. Uma sessão longa já pode ocupar boa parte dela, e uma importação enorme ocupa tudo.
-- **Por isso, importe uma sessão de cada vez,** leia a lista logo depois e anote o maior leak com a data. A Revisão de mãos também só lista as 30 mãos mais recentes.
+- **Ela olha as últimas 500 decisões com nota.** Assim um leak que você corrigiu sai da lista. Mas as mãos importadas entram na mesma fila que os seus treinos, e até um fold no pré-flop conta. Uma sessão longa já pode ocupar boa parte dela, e uma importação enorme ocupa tudo.
+- **Por isso, importe uma sessão de cada vez,** leia a lista logo depois e anote o maior leak com a data.
 - **Ela só enxerga o que tem nota.** Se você joga muitos potes com três ou mais pessoas, o seu maior leak pode estar justamente lá. Esses você revisa à mão.
 - **Poucas mãos enganam.** A lista de hoje é uma suspeita. O leak que volta às suas anotações por duas ou três semanas é um diagnóstico.
 

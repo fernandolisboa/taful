@@ -296,7 +296,7 @@ impl Shell {
             .tr_args("theme-copy-name", &[("name", source.into())]);
         match self.app.duplicate_theme(&key, &name) {
             Ok(choice) => self.theme_edit_open(choice.key, cx),
-            Err(e) => self.report::<()>(Err(e), |_| None),
+            Err(e) => self.save_failed("duplicating a theme", &e),
         }
     }
 
@@ -356,7 +356,7 @@ impl Shell {
             }
             Err(err) => {
                 taful_app::log_error!("saving a theme failed: {err}");
-                i18n.tr_args("settings-failed", &[("error", err.to_string().into())])
+                i18n.tr("theme-editor-save-failed")
             }
         });
     }
@@ -379,11 +379,7 @@ impl Shell {
             }
             Err(err) => {
                 taful_app::log_error!("changing a theme failed: {err}");
-                e.status = Some(
-                    self.ui
-                        .i18n
-                        .tr_args("settings-failed", &[("error", err.to_string().into())]),
-                );
+                e.status = Some(self.ui.i18n.tr("theme-editor-save-failed"));
             }
         }
     }
@@ -402,11 +398,7 @@ impl Shell {
             // The editor and its draft stay; the failure shows in it.
             Err(err) => {
                 taful_app::log_error!("changing a theme failed: {err}");
-                e.status = Some(
-                    self.ui
-                        .i18n
-                        .tr_args("settings-failed", &[("error", err.to_string().into())]),
-                );
+                e.status = Some(self.ui.i18n.tr("theme-editor-delete-failed"));
             }
         }
     }

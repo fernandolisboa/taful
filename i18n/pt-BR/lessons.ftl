@@ -17,7 +17,7 @@ level-pro-about = Quero o nível mais alto
 
 theme-basics = O básico
 theme-math = Matemática
-theme-preflop = Preflop
+theme-preflop = Pré-flop
 theme-postflop = Pós-flop
 theme-reading = Leitura do jogo
 theme-formats = Outros formatos
@@ -35,7 +35,7 @@ tree-soon = Em breve
 
 tree-glossary-search = Buscar um termo ou uma definição
 tree-glossary-count = { $count ->
-    [one] 1 termo
+    [1] 1 termo
    *[other] { $count } termos
 }
 tree-glossary-count-filtered = { $shown } de { $total } termos
@@ -46,7 +46,6 @@ tree-glossary-taught-in = Aprenda em
 ## Skill tree
 
 tree-state-done = Concluída
-tree-state-available = Disponível
 tree-state-locked = Bloqueada
 tree-minutes = { $minutes } min
 tree-best = Melhor { $score }
@@ -60,7 +59,7 @@ lesson-glossary = Termos desta lição
 lesson-take-quiz = Fazer o quiz
 lesson-retake-quiz = Fazer o quiz de novo
 lesson-picture-you = Você
-lesson-render-error = Esta lição não pôde ser exibida: { $error }
+lesson-render-error = Não foi possível abrir esta lição. Tente outra; se continuar, instale a versão mais nova do { -product }.
 
 ## Quiz
 
@@ -72,7 +71,7 @@ quiz-next = Próxima
 quiz-finish = Ver resultado
 quiz-correct = Certo
 quiz-wrong = Quase. Resposta: { $answer }
-quiz-failed = { $score }. Para passar você precisa de { $pass }; as perguntas erradas foram para a sua fila de revisão.
+quiz-failed = { $score }. Para passar você precisa de { $pass }; as perguntas erradas foram para as suas revisões.
 quiz-unlocked = Liberadas: { $lessons }
 
 tree-track-progress = { $done } de { $total }
@@ -81,11 +80,11 @@ tree-half-count = +{ $count } pela metade
 tree-half = falta a mão guiada
 tree-half-play = Jogar a mão
 tree-lessons = { $count ->
-    [one] 1 lição
+    [1] 1 lição
    *[other] { $count } lições
 }
 tree-track-locked = { $count ->
-    [one] 1 lição
+    [1] 1 lição
    *[other] { $count } lições
 } · fechadas por enquanto. Clique para dar uma olhada.
 
@@ -117,7 +116,7 @@ level-test-title = Prova de { $level }
 level-test-intro = { $questions } perguntas das lições deste nível. Acerte { $need } para passar. Passar abre o próximo nível; as lições não ficam marcadas como concluídas, e as perguntas erradas não vão para as revisões.
 level-test-intro-last = { $questions } perguntas das lições deste nível. Acerte { $need } para passar. Este é o último nível: passar não marca as lições como concluídas, e as perguntas erradas não vão para as revisões.
 level-test-start = Começar a prova
-level-test-error = Algo deu errado: { $error }. Tente de novo daqui a pouco.
+level-test-error = Não foi possível continuar a prova. Tente de novo daqui a pouco.
 level-test-passed = Aprovado com { $score }.
 level-test-opened = Aberto agora: { $levels }.
 level-test-failed = { $score }. Para passar você precisa de { $pass }. Tente de novo quando quiser: as perguntas mudam a cada tentativa.
@@ -136,7 +135,7 @@ lesson-guided-finished = Mão concluída.
 
 ## Pergunta de nível (D25): primeira abertura, engrenagem e Configurações › Estudo
 
-level-question-welcome = Boas-vindas ao Taful
+level-question-welcome = Boas-vindas ao { -product }
 level-question-change = Seu nível
 level-question-title = Qual é o seu nível no poker?
 level-question-lead = A Jornada começa no nível que você escolher, e todos até ele ficam abertos. Nada fica marcado como feito, e não tem prova.
@@ -160,8 +159,8 @@ lesson-spot-recorded = Esta primeira resposta conta como uma decisão da mesa. R
 lesson-spot-not-recorded = Só para treinar: a primeira resposta é a que conta.
 lesson-spot-note = Nota da lição
 lesson-spot-unavailable = Aqui entra um spot do solver
-lesson-spot-no-library = Ele usa a biblioteca pós-flop, que não está instalada neste computador. Escolha a pasta dela em Configurações. A lição funciona sem ele.
-lesson-spot-unreadable = Não deu para ler a biblioteca pós-flop. Confira a pasta dela em Configurações. A lição funciona sem ele.
+lesson-spot-no-library = Ele usa a biblioteca pós-flop, que não está neste computador. Escolha a pasta dela em Configurações › Dados. A lição funciona sem ele.
+lesson-spot-unreadable = Não foi possível ler a biblioteca pós-flop. Confira a pasta dela em Configurações › Dados. A lição funciona sem ele.
 lesson-spot-no-flop = A biblioteca instalada ainda não tem este flop. A lição funciona sem ele.
 lesson-spot-no-profile = A biblioteca instalada não tem dados do perfil deste spot. A lição funciona sem ele.
 lesson-spot-not-in-library = A biblioteca instalada não tem esta situação. A lição funciona sem ele.

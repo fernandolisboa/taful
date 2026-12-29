@@ -1323,10 +1323,8 @@ pub fn view(
     let k = scale();
     let trainers = match &s.trainers {
         Ok(t) => t.clone(),
-        Err(e) => {
-            let text = ui
-                .i18n
-                .tr_args("table-chart-error", &[("error", e.clone().into())]);
+        Err(_) => {
+            let text = ui.i18n.tr("table-chart-error");
             return div()
                 .size_full()
                 .child(

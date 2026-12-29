@@ -15,12 +15,14 @@ theme-editor-close = Close editor
 theme-editor-delete = Delete theme
 theme-editor-delete-confirm = Delete the theme “{ $name }”? This cannot be undone.
 theme-editor-delete-yes = Delete
+theme-editor-delete-failed = The theme could not be deleted. It is still here. Check that the disk has free space and try again.
 theme-editor-leave-confirm = Drop the unsaved changes to this theme?
 theme-editor-keep-editing = Keep editing
 theme-editor-name-empty = Type a name for the theme.
 theme-editor-saved = Saved.
+theme-editor-save-failed = Could not save. Your changes are still here. Check that the disk has free space and try again.
 theme-editor-saved-warnings = Saved with { $count ->
-    [one] one warning
+    [1] one warning
    *[other] { $count } warnings
 }.
 theme-editor-unsaved = Unsaved changes.

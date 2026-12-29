@@ -121,6 +121,17 @@ impl Shell {
         let palette = Palette::new(&ui.theme.colors);
         let focus = cx.focus_handle();
         let trainers = app.trainers().map_err(|e| e.to_string());
+        // The screens only say what to do about these.
+        match &trainers {
+            Ok(t) => {
+                if let Err(e) = &t.postflop
+                    && !t.postflop_missing()
+                {
+                    taful_app::log_error!("opening the postflop library failed: {e}");
+                }
+            }
+            Err(e) => taful_app::log_error!("opening the preflop charts failed: {e}"),
+        }
         // TAFUL_LAYOUT=<preset> (screenshots) beats the saved layout.
         let set = crate::style::layout_set(ui.style);
         let layout = std::env::var("TAFUL_LAYOUT")

@@ -66,7 +66,10 @@ cockpit-day-4 = S
 cockpit-day-5 = S
 cockpit-day-6 = D
 cockpit-kpi-accuracy = Precisão · 7 dias
-cockpit-kpi-points = { $points } pts
+cockpit-kpi-points = { $points ->
+    [1] 1 pt
+   *[other] { $points } pts
+}
 cockpit-kpi-vs-last-week = vs. semana anterior
 cockpit-kpi-no-trend = sem semana anterior para comparar
 cockpit-kpi-ev = EV perdido por decisão
@@ -81,7 +84,7 @@ cockpit-unit-percent = %
 
 cockpit-chart-title = Decisões por nota · últimos 14 dias
 cockpit-chart-empty = As decisões avaliadas na mesa aparecem aqui, dia a dia.
-cockpit-leaks-title = Maiores vazamentos
+cockpit-leaks-title = Maiores leaks
 cockpit-leaks-by = por EV perdido
 cockpit-leaks-spot = Spot
 cockpit-leaks-mistakes = Erros
@@ -94,7 +97,7 @@ cockpit-tracks-title = Jornada
 cockpit-next-lesson = Próxima lição
 cockpit-next-meta = { $track } · { $n } de { $total } · { $minutes } min
 cockpit-continue = Continuar
-cockpit-dev-title = Preflop · onde você desvia da referência
+cockpit-dev-title = Pré-flop · onde você desvia da referência
 cockpit-dev-count = { $count ->
     [1] 1 decisão
    *[other] { $count } decisões
@@ -114,17 +117,17 @@ cockpit-play-jam = all-in
 cockpit-play-raise = raise
 cockpit-shortcuts-title = Atalhos
 cockpit-sc-spot = Mesa · Modo spot
-cockpit-sc-spot-body = Decisões de preflop pelos charts
+cockpit-sc-spot-body = Decisões de pré-flop pelos charts
 cockpit-sc-postflop = Mesa · Pós-flop
-cockpit-sc-postflop-body = Flop e turn pela biblioteca resolvida
+cockpit-sc-postflop-body = Flop e turn pela biblioteca pós-flop
 cockpit-sc-hand = Mesa · Mão completa
-cockpit-sc-hand-body = Do preflop ao river contra os bots
+cockpit-sc-hand-body = Do pré-flop ao river contra os bots
 cockpit-sc-calc = Cálculo mental
 cockpit-sc-calc-body = Pot odds, outs e equity contra o relógio
 cockpit-sc-hands = Revisão de mãos
 cockpit-sc-hands-body = Repasse as últimas mãos jogadas
-cockpit-sc-leak = Treinar o maior vazamento
-cockpit-sc-leak-none = Nenhum vazamento ainda
+cockpit-sc-leak = Treinar o maior leak
+cockpit-sc-leak-none = Nenhum leak ainda
 
 ## Lessons
 
@@ -199,13 +202,13 @@ cockpit-hand-top-pair = top pair
 cockpit-hand-middle-pair = par do meio
 cockpit-hand-bottom-pair = par baixo
 cockpit-hand-pocket-pair = par na mão
-cockpit-hand-underpair = par abaixo do board
+cockpit-hand-underpair = par abaixo da mesa
 cockpit-hand-ace-high = ás alto
 cockpit-hand-overcards = duas overcards
 cockpit-hand-high-card = carta alta
-cockpit-hand-combo-draw = draw combinado
-cockpit-hand-flush-draw = draw de flush
-cockpit-hand-open-ended = draw aberto de sequência
+cockpit-hand-combo-draw = projeto combinado
+cockpit-hand-flush-draw = projeto de flush
+cockpit-hand-open-ended = sequência aberta
 cockpit-hand-gutshot = gutshot
 cockpit-hand-suited-ace = ás suited
 cockpit-hand-suited-broadways = broadways suited

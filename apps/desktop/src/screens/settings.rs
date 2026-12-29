@@ -231,7 +231,9 @@ impl Shell {
                         s.table
                             .update(cx, |table, cx| table.set_trainers(Ok(t), cx));
                     }
-                    s.report(r, |_| Some(dir.display().to_string()));
+                    s.report(r, "settings-failed-library", |_| {
+                        Some(dir.display().to_string())
+                    });
                     cx.notify();
                 })
                 .ok();
@@ -249,7 +251,8 @@ impl Shell {
             Ok(job) => job,
             Err(e) => {
                 taful_app::log_error!("optimizing the reviews failed: {e}");
-                self.settings.optimizer_message = Some(self.failed(&e));
+                self.settings.optimizer_message =
+                    Some(self.ui.i18n.tr("settings-optimizer-failed"));
                 return;
             }
         };
@@ -273,7 +276,7 @@ impl Shell {
                     }
                     Err(e) => {
                         taful_app::log_error!("optimizing the reviews failed: {e}");
-                        s.failed(&e)
+                        s.ui.i18n.tr("settings-optimizer-failed")
                     }
                 });
                 cx.notify();
@@ -282,12 +285,6 @@ impl Shell {
         })
         .detach();
         cx.notify();
-    }
-
-    fn failed(&self, e: &taful_app::Error) -> String {
-        self.ui
-            .i18n
-            .tr_args("settings-failed", &[("error", e.to_string().into())])
     }
 
     /// Review count, optimize and reset (spec §13).
@@ -305,10 +302,11 @@ impl Shell {
                 self.settings.optimizer_status = Some(s.clone());
                 s
             }
-            Err(e) => {
+            // Not logged: this runs on every render.
+            Err(_) => {
                 return card(&ui, &p)
                     .child(title(ui.i18n.tr("settings-optimizer"), &ui))
-                    .child(muted(self.failed(&e), &ui, &p));
+                    .child(muted(ui.i18n.tr("settings-optimizer-unread"), &ui, &p));
             }
         };
         let count = |n: u32| fmt::number(f64::from(n), 0, loc);
@@ -337,6 +335,8 @@ impl Shell {
                     &[
                         ("need", count(status.min_reviews).into()),
                         ("left", count(status.min_reviews - status.reviews).into()),
+                        // The same as a number, to choose the plural.
+                        ("remaining", (status.min_reviews - status.reviews).into()),
                     ],
                 ),
                 &ui,
@@ -377,7 +377,7 @@ impl Shell {
                         Ok(()) => this.ui.i18n.tr("settings-optimizer-reset-done"),
                         Err(e) => {
                             taful_app::log_error!("resetting the review parameters failed: {e}");
-                            this.failed(&e)
+                            this.ui.i18n.tr("settings-optimizer-failed")
                         }
                     });
                     cx.notify();
@@ -748,9 +748,12 @@ impl Shell {
         )
     }
 
-    pub(crate) fn report<T>(
+    /// Shows what a settings action did. `failed` is the message that says
+    /// what went wrong and what to do; the error itself goes to the log.
+    fn report<T>(
         &mut self,
         r: taful_app::Result<T>,
+        failed: &str,
         path: impl Fn(&T) -> Option<String>,
     ) {
         if let Err(e) = &r {
@@ -761,10 +764,7 @@ impl Shell {
                 "settings-done",
                 &[("path", path(&v).unwrap_or_default().into())],
             ),
-            Err(e) => self
-                .ui
-                .i18n
-                .tr_args("settings-failed", &[("error", e.to_string().into())]),
+            Err(_) => self.ui.i18n.tr(failed),
         });
     }
 
@@ -781,7 +781,9 @@ impl Shell {
             {
                 this.update(cx, |s, cx| {
                     let r = s.app.set_backup_dir(&dir);
-                    s.report(r, |_| Some(dir.display().to_string()));
+                    s.report(r, "settings-failed-backup-folder", |_| {
+                        Some(dir.display().to_string())
+                    });
                     cx.notify();
                 })
                 .ok();
@@ -801,7 +803,9 @@ impl Shell {
             if let Ok(Ok(Some(path))) = rx.await {
                 this.update(cx, |s, cx| {
                     let r = s.app.export_to(&path);
-                    s.report(r, |_| Some(path.display().to_string()));
+                    s.report(r, "settings-failed-export", |_| {
+                        Some(path.display().to_string())
+                    });
                     cx.notify();
                 })
                 .ok();
@@ -941,7 +945,9 @@ impl Shell {
                         )
                         .on_click(cx.listener(|this, _, _, cx| {
                             let r = this.app.backup_now();
-                            this.report(r, |p| p.as_ref().map(|p| p.display().to_string()));
+                            this.report(r, "settings-failed-backup", |p| {
+                                p.as_ref().map(|p| p.display().to_string())
+                            });
                             cx.notify();
                         })),
                     )
@@ -1006,7 +1012,10 @@ impl Shell {
                                             let ui = Ui::new(loc, theme, style);
                                             this.set_ui(Rc::new(ui), window, cx);
                                             this.apply_layout(Ok(()), cx);
-                                            this.report(r, |_| Some(f.display().to_string()));
+                                            let failed = import_failed(&r);
+                                            this.report(r, failed, |_| {
+                                                Some(f.display().to_string())
+                                            });
                                         }
                                         cx.notify();
                                     },
@@ -1035,12 +1044,7 @@ impl Shell {
         };
         let grading = card(&ui, &p)
             .child(title(ui.i18n.tr("settings-grading"), &ui))
-            .child(muted(
-                ui.i18n
-                    .tr_args("settings-grading-body", &[("version", th.version.into())]),
-                &ui,
-                &p,
-            ))
+            .child(muted(ui.i18n.tr("settings-grading-body"), &ui, &p))
             .child(div().child(ui.i18n.tr_args(
                 "settings-grading-abs",
                 &[("values", list(&th.abs_bb).into())],
@@ -1205,15 +1209,21 @@ impl Shell {
             Tab::Data => {
                 let library = self.library_card(cx);
                 let log = self.log_card(cx);
-                column
-                    .child(backups)
-                    .child(library)
-                    .children(log)
-                    .child(muted(ui.i18n.tr("settings-later"), &ui, &p))
+                column.child(backups).child(library).children(log)
             }
             Tab::Updates => column.children(self.updates_tab(cx)),
         }
         .into_any_element()
+    }
+}
+
+/// The message for a failed import of a data file.
+fn import_failed(r: &taful_app::Result<()>) -> &'static str {
+    use taful_app::{Error, StoreError};
+    match r {
+        Err(Error::Store(StoreError::NotATafulDatabase(_))) => "settings-failed-import-other",
+        Err(Error::Store(StoreError::SchemaTooNew { .. })) => "settings-failed-import-newer",
+        _ => "settings-failed-import",
     }
 }
 

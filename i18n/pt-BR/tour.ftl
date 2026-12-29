@@ -10,7 +10,7 @@ tour-reset-done = Os tours vão aparecer de novo em cada tela.
 tour-reset-title = Tours guiados
 
 tour-home-nav-title = Tudo começa aqui
-tour-home-nav-body = Em Aprender ficam as lições; em Praticar, a mesa, o cálculo mental e as suas revisões; em Analisar, as mãos que você jogou.
+tour-home-nav-body = Em Aprender ficam as lições; em Praticar, a mesa, os treinos e as suas revisões; em Analisar, as mãos que você jogou.
 tour-home-continue-title = Seu próximo passo
 tour-home-continue-body = O que fazer agora: as revisões do dia, a lição da vez ou um treino na mesa sobre a última lição. Um clique e você está lá.
 tour-home-stats-title = Sua rotina do dia
@@ -43,18 +43,18 @@ tour-calc-body-body = Digite um número e aperte Enter. Você vê a conta exata 
 tour-ranges-modes-title = Dois modos
 tour-ranges-modes-body = Pinte a grade inteira de um spot ou responda mão a mão, contra o relógio, no mesmo spot.
 tour-ranges-picker-title = Escolha o que treinar
-tour-ranges-picker-body = Abrir o pote ou jogar contra uma abertura, em uma posição ou em todas. O app lembra a escolha.
+tour-ranges-picker-body = Abrir o pote ou jogar contra um open, em uma posição ou em todas. O app lembra a escolha.
 tour-ranges-grid-title = Pinte a grade
-tour-ranges-grid-body = Cada casa é uma mão: pares na diagonal, suited acima, offsuit abaixo. Clique para marcar e arraste para marcar várias. Contra uma abertura, você pinta raise e call separadamente.
+tour-ranges-grid-body = Cada casa é uma mão: pares na diagonal, suited acima, offsuit abaixo. Clique para marcar e arraste para marcar várias. Contra um open, você pinta raise e call separadamente.
 tour-ranges-side-title = Corrija e compare
 tour-ranges-side-body = Ao corrigir, a grade mostra o chart: o que você jogou a mais, o que faltou, onde trocou raise e call e as mãos mistas. Cada mão errada vira revisão.
 
 tour-drills-title = Treinos curtos
 tour-drills-body = Cada cartão abre um treino de poucos minutos. O que você errar volta nas suas revisões.
-tour-review-title = Sua fila de revisão
+tour-review-title = Suas revisões
 tour-review-body = Spots que você errou, quizzes errados e cálculos lentos voltam aqui quando você está prestes a esquecer. Poucos minutos por dia mantêm tudo fresco.
 tour-hand-review-title = Suas mãos
-tour-hand-review-body = Cada mão completa que você joga aparece aqui, com a nota de cada decisão e um replay passo a passo.
+tour-hand-review-body = Cada mão completa que você joga, importa ou registra aparece aqui, com a nota de cada decisão e um replay passo a passo.
 tour-settings-title = Do seu jeito
 tour-settings-body = As configurações ficam agrupadas em abas: Geral, Aparência, Estudo, Dados e Atualizações.
 

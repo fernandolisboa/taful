@@ -15,12 +15,14 @@ theme-editor-close = Fechar editor
 theme-editor-delete = Excluir tema
 theme-editor-delete-confirm = Excluir o tema “{ $name }”? Não dá para desfazer.
 theme-editor-delete-yes = Excluir
+theme-editor-delete-failed = Não foi possível excluir o tema. Ele continua aqui. Veja se há espaço livre no disco e tente de novo.
 theme-editor-leave-confirm = Descartar as alterações não salvas deste tema?
 theme-editor-keep-editing = Continuar editando
 theme-editor-name-empty = Digite um nome para o tema.
 theme-editor-saved = Salvo.
+theme-editor-save-failed = Não foi possível salvar. As alterações continuam aqui. Veja se há espaço livre no disco e tente de novo.
 theme-editor-saved-warnings = Salvo com { $count ->
-    [one] um aviso
+    [1] um aviso
    *[other] { $count } avisos
 }.
 theme-editor-unsaved = Alterações não salvas.
