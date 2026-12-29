@@ -84,6 +84,8 @@ pub struct Shell {
     /// frame before it asks for the body: what a fixed-width card may
     /// take at most (a small window leaves less than its design width).
     pub(crate) room_w: f32,
+    /// The window's height under the title bar, read as a screen is drawn.
+    pub(crate) view_h: f32,
     /// Each visual style's own state (D19); a style that keeps none
     /// leaves its slot unused.
     #[allow(dead_code)]
@@ -236,6 +238,7 @@ impl Shell {
             tour_reset_done: false,
             screen_visit: 0,
             room_w: f32::MAX,
+            view_h: f32::MAX,
             salao: Default::default(),
             cockpit: Default::default(),
             baralho: Default::default(),
@@ -579,6 +582,11 @@ impl Shell {
             if !ev.is_held && !(ks.modifiers.control || ks.modifiers.alt || ks.modifiers.platform) {
                 self.ranges_key(ks.key.as_str());
             }
+            cx.notify();
+            return;
+        }
+        // A review's buttons show their keys: letters answer it.
+        if self.screen == Screen::Review && self.review_letter(ev) {
             cx.notify();
             return;
         }
@@ -1042,6 +1050,7 @@ impl Shell {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> AnyElement {
+        self.view_h = f32::from(crate::caption::viewport(window).height);
         match self.screen {
             Screen::Home => by_style!(self.ui.style, home(self, cx)),
             Screen::SkillTree => by_style!(self.ui.style, lessons(self, cx)),
@@ -1105,7 +1114,8 @@ impl Shell {
                         .w(px(pane))
                         .gap(px(gap))
                         .p(px(xxl))
-                        .child(self.header(cx))
+                        // A narrow review has its title in its strip.
+                        .when(!self.review_compact(), |d| d.child(self.header(cx)))
                         .child(body),
                     ("screen_fade", self.screen_visit),
                 ))

@@ -158,7 +158,12 @@ impl Scene<'_> {
 
 /// The story's actions and streets, worded. `grades` are hero's graded
 /// decisions as `(state index after the action, grade)`.
-fn word(ui: &Ui, story: &Story, hero: Seat, grades: &[(usize, Grade)]) -> (Vec<Ev>, Vec<Dealt>) {
+pub(super) fn word(
+    ui: &Ui,
+    story: &Story,
+    hero: Seat,
+    grades: &[(usize, Grade)],
+) -> (Vec<Ev>, Vec<Dealt>) {
     let i18n = &ui.i18n;
     let mut evs = Vec::new();
     let mut streets = vec![Dealt {
@@ -1585,9 +1590,12 @@ pub fn table(
         .child(crate::tour::anchor("table_felt"))
         .child(body);
     let actions = actbar(screen, &trainers, scene.as_ref(), &pal, &tp, cx);
+    let remarks = eval::remarks(screen, &trainers, graded);
     let shown = eval::Shown {
-        screen,
+        ui: &ui,
         trainers: &trainers,
+        palette: &screen.palette,
+        remarks: &remarks,
         state: decided_on,
         graded,
         insight,

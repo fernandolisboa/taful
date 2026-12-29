@@ -408,7 +408,13 @@ fn view(shell: &mut Shell, pal: &Pal, window: &mut Window, cx: &mut Context<Shel
         Screen::HandReview | Screen::Review => w,
         _ => w.min(CONTENT_MAX_WIDTH + 2. * t.spacing.xxl),
     };
-    shell.room_w = (column - 2. * t.spacing.xxl).max(0.);
+    // The review's panels reach the pane's edge, like the table's (#152).
+    let edge = if shell.screen == Screen::Review {
+        EDGE
+    } else {
+        t.spacing.xxl
+    };
+    shell.room_w = (column - 2. * edge).max(0.);
     let body = shell.screen_body(window, cx);
     let fade = ("screen_fade", shell.screen_visit);
     let scroll = div()
@@ -435,7 +441,7 @@ fn view(shell: &mut Shell, pal: &Pal, window: &mut Window, cx: &mut Context<Shel
                     .flex_col()
                     .flex_none()
                     .w(px(w))
-                    .p(px(t.spacing.xxl))
+                    .p(px(edge))
                     .child(body),
                 fade,
             ))

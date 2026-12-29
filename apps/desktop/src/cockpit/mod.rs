@@ -16,12 +16,14 @@ mod kit;
 mod lessons;
 mod line;
 mod pal;
+mod review;
 mod state;
 mod table;
 
 pub use frame::{frame, lesson_head_in_body};
 pub use home::home;
 pub use lessons::{lessons, level_look};
+pub use review::{review, review_look};
 pub use state::ShellState;
 pub use table::{TableState, table};
 
