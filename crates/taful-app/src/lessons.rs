@@ -291,7 +291,7 @@ impl OpenLesson {
     pub fn guided_pending(&self) -> Option<&GuidedPart> {
         self.guided
             .as_ref()
-            .filter(|g| self.quiz_passed && !g.finished && self.state != LessonState::Done)
+            .filter(|g| self.quiz_passed && !g.finished && self.state == LessonState::Available)
     }
 }
 
@@ -748,8 +748,10 @@ impl App {
                                 .library
                                 .quiz_for(&e.id)
                                 .is_some_and(|q| best(&e.id).is_some_and(|s| s + 1e-9 >= q.pass));
-                            (state != LessonState::Done && passed && !guided_done.contains(&g.id))
-                                .then(|| g.id.clone())
+                            (state == LessonState::Available
+                                && passed
+                                && !guided_done.contains(&g.id))
+                            .then(|| g.id.clone())
                         }),
                     },
                 ))
@@ -975,7 +977,7 @@ impl App {
         let questions = t.draw.min(t.pool.len());
         let opens = (at + 1..cat.levels.len())
             .find(|&i| cat.lessons.iter().any(|e| e.level == cat.levels[i]))
-            .filter(|&i| !prog.unlocked[i])
+            .filter(|&i| !prog.open[i])
             .map(|i| cat.levels[i].clone());
         Some(AfterLesson::Test {
             level: level.to_owned(),
@@ -1016,9 +1018,13 @@ impl App {
             .iter()
             .filter(|e| e.level == level)
             .all(|e| prog.done.contains(&e.id));
+        // The level's test comes next only while it opens something: where
+        // the next level is already open (Guiado, Livre), its first lesson
+        // is the next step.
         if read
             && !prog.passed.contains(&level)
             && let Some(t) = self.test_after(&level, prog)
+            && matches!(&t, AfterLesson::Test { opens: Some(_), .. })
         {
             return Ok(Some(t));
         }

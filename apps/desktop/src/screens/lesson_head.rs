@@ -703,8 +703,16 @@ impl Shell {
                 need,
                 opens,
             }) => {
-                let total = open.place.as_ref().map_or(0, |p| p.done.len());
+                // The count is this lesson's level: only for its own test.
+                let own = open.place.as_ref().filter(|p| p.level == *level);
                 let name = level_name(level);
+                let eyebrow = match own {
+                    Some(p) => i18n.tr_args(
+                        "lesson-next-test-eyebrow",
+                        &[("total", p.done.len().into())],
+                    ),
+                    None => i18n.tr("lesson-next-done-eyebrow"),
+                };
                 let body = match opens {
                     Some(o) => i18n.tr_args(
                         "lesson-next-test-body",
@@ -720,10 +728,7 @@ impl Shell {
                     ),
                 };
                 self.next_card(
-                    i18n.tr_args(
-                        "lesson-next-test-eyebrow",
-                        &[("level", name.clone().into()), ("total", total.into())],
-                    ),
+                    eyebrow,
                     i18n.tr_args("level-test-title", &[("level", name.into())]),
                     Some(body),
                     extra,

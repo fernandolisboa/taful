@@ -284,10 +284,13 @@ impl Shell {
     pub(crate) fn quiz_key(
         &mut self,
         key: KeyResult,
+        held: bool,
         window: &mut gpui::Window,
         cx: &mut Context<Self>,
     ) {
-        if !matches!(key, KeyResult::Submit) {
+        // A held Enter repeats: it would run through one next step after
+        // another, or leave a result before it can be read.
+        if held || !matches!(key, KeyResult::Submit) {
             return;
         }
         // Enter takes the next step once there is one (#155).
@@ -302,9 +305,12 @@ impl Shell {
         let Some(run) = &self.lesson.quiz else {
             return;
         };
-        if run.result.is_some() {
-            // A failed quiz: Enter takes it again.
-            self.start_quiz();
+        if let Some(result) = &run.result {
+            // A failed quiz: Enter takes it again. A passed one with no
+            // next step stays as it is.
+            if !result.passed {
+                self.start_quiz();
+            }
             return;
         }
         if run.feedback.is_some() {

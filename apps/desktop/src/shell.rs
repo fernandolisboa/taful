@@ -586,7 +586,7 @@ impl Shell {
         match self.screen {
             Screen::Calc => self.calc_key(result, cx),
             Screen::Review => self.review_key(result, cx),
-            Screen::Lesson => self.quiz_key(result, window, cx),
+            Screen::Lesson => self.quiz_key(result, ev.is_held, window, cx),
             _ => {}
         }
         let _ = window;
