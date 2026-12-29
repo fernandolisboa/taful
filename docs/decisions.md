@@ -1047,3 +1047,19 @@ The author: "quero o mais completo". Theory does not depend on the table; holdin
 - Bots call or 3-bet hero more often than they would at a real table, because hands where everyone folds are dealt less. Each decision is still graded on the true frequencies.
 - Folding is right less often than at a real table, most of all in the big blind against the small blind (8% of those deals).
 - UTG and HJ see no flop with best play until a line of theirs is solved.
+
+## D37 — Trainers and Settings use the whole pane; a painted spot remembers its gradings
+
+Issue #154, from the app review (#146). Mockups approved by Fernando on 2026-12-29.
+
+### Decision
+- **Workbench screens.** Mental math, ranges, flop textures and Settings take the whole pane (up to 1,400 px) in the four styles, like the table, with title and description on one line. Their cards are as tall as their content.
+- **Mental math** shows, after an answer: right or wrong and how far off, the time against the target, three values (given, exact with the accepted range, by the shortcut), where the answer fell on a line, and the formula with the exercise's numbers. Exercises without a formula (outs, equity against a range) show the shortcut text. The list of exercises carries right/total from the stored attempts; the session card counts answers since the app opened and is not stored.
+- **Ratings are shown as they are computed:** right within half the target is Easy, within the target Good, slower Hard, wrong or skipped Again. The mockup merged the last two.
+- **Ranges, "this spot before".** The last five gradings of each painted spot (time, score, wrong hands) are kept in one setting, `ranges.history`, keyed by the spot's template. No table: a handful of numbers per spot, and losing them costs nothing. How many of the spot's hands wait in the review queue is read from the review items.
+- **The grid fits the window's height:** its cells shrink (down to 20 px, the smallest that keeps the labels) so that it ends above the window's foot. Below 760 px of height the spot's name and the brushes move to the side card, which drops "how to paint" and "this spot before".
+- **Style cards** show a picture of each style's table, embedded in the binary (about 40 kB for the four).
+
+### Implications
+- At 940×600 the mental-math answer and the range grid fit without scrolling in Salão, Cockpit and Baralho; Classic's larger type still scrolls a little. The texture drill is three cards tall there and scrolls, as before.
+- The pictures of the styles are screenshots: a style whose table changes needs a new one (`apps/desktop/assets/styles/`).

@@ -267,7 +267,8 @@ fn sheet_page(
     window: &mut Window,
     cx: &mut Context<Shell>,
 ) -> AnyElement {
-    let wide = matches!(shell.screen, Screen::HandReview | Screen::Review);
+    let wide =
+        shell.screen.workbench() || matches!(shell.screen, Screen::HandReview | Screen::Review);
     let width = if wide {
         CANVAS_W - 2. * MARGIN
     } else {

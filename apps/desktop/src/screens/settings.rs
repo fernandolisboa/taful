@@ -21,6 +21,43 @@ use crate::screens::theme_editor::{Leave, ThemeEditor};
 use crate::shell::Shell;
 use crate::widgets::{button, card, chip, muted, title};
 
+/// The pictures of the style cards: each style's table.
+pub const ASSETS: &[(&str, &[u8])] = &[
+    (
+        "styles/salao.webp",
+        include_bytes!("../../assets/styles/salao.webp"),
+    ),
+    (
+        "styles/cockpit.webp",
+        include_bytes!("../../assets/styles/cockpit.webp"),
+    ),
+    (
+        "styles/baralho.webp",
+        include_bytes!("../../assets/styles/baralho.webp"),
+    ),
+    (
+        "styles/classic.webp",
+        include_bytes!("../../assets/styles/classic.webp"),
+    ),
+];
+
+fn style_preview(s: taful_app::style::Style) -> &'static str {
+    use taful_app::style::Style;
+    match s {
+        Style::Salao => "styles/salao.webp",
+        Style::Cockpit => "styles/cockpit.webp",
+        Style::Baralho => "styles/baralho.webp",
+        Style::Classic => "styles/classic.webp",
+    }
+}
+
+/// What the widest style's card padding takes from each side, the
+/// narrowest style card (four fit a wide window, two a small one), and the
+/// room theme and layout need side by side.
+const STYLE_CARD_PAD: f32 = 28.;
+const STYLE_MIN_W: f32 = 200.;
+const BESIDE_MIN: f32 = 900.;
+
 /// A tab of the settings screen.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum Tab {
@@ -490,43 +527,105 @@ impl Shell {
                 })),
             );
         }
-        // Visual style (D19): shown once there is more than one to pick.
+        // Visual style (D19): one card per style, with a picture of its
+        // table, its name and what it is like.
         let styles = crate::style::choices();
-        let style_chips: Vec<_> = styles
+        let inner = self.room_w - 2. * STYLE_CARD_PAD;
+        let gap = t.spacing.md;
+        let per_row = if inner >= 4. * STYLE_MIN_W + 3. * gap {
+            4.
+        } else {
+            2.
+        };
+        let style_w = ((inner - (per_row - 1.) * gap) / per_row).floor();
+        let style_cards: Vec<_> = styles
             .iter()
             .enumerate()
             .map(|(i, &s)| {
-                chip(
-                    ("style", i),
-                    ui.i18n.tr(s.label_key()),
-                    s == ui.style,
-                    &ui,
-                    &p,
-                )
-                .on_click(cx.listener(move |this, _, window, cx| {
-                    this.pick_style(s, window, cx);
-                    cx.notify();
-                }))
-            })
-            .collect();
-        let rule = || div().h(px(1.)).my(px(t.spacing.sm)).bg(p.border);
-        // A style with colors of its own leaves the themes to Classic.
-        let own_colors = ui.own_colors;
-        card(&ui, &p)
-            .child(title(ui.i18n.tr("settings-appearance"), &ui))
-            .when(styles.len() > 1, |c| {
-                c.child(crate::widgets::subhead(ui.i18n.tr("settings-style"), &ui))
-                    .child(muted(ui.i18n.tr("settings-style-body"), &ui, &p))
+                let current = s == ui.style;
+                div()
+                    .id(("style", i))
+                    .flex_none()
+                    .w(px(style_w))
+                    .flex()
+                    .flex_col()
+                    .rounded(px(t.radii.md))
+                    .border_2()
+                    .border_color(if current { p.accent } else { p.border })
+                    .overflow_hidden()
+                    .cursor_pointer()
+                    .when(!current, |d| d.hover(|h| h.border_color(p.accent_muted)))
+                    .on_click(cx.listener(move |this, _, window, cx| {
+                        this.pick_style(s, window, cx);
+                        cx.notify();
+                    }))
+                    .child(
+                        gpui::img(style_preview(s))
+                            .w(px(style_w - 4.))
+                            .h(px(((style_w - 4.) * 9. / 16.).round()))
+                            .flex_none()
+                            .object_fit(gpui::ObjectFit::Cover),
+                    )
                     .child(
                         div()
                             .flex()
-                            .flex_wrap()
-                            .gap(px(t.spacing.sm))
-                            .children(style_chips),
+                            .flex_col()
+                            .gap(px(t.spacing.xs))
+                            .p(px(t.spacing.md))
+                            .child(
+                                div()
+                                    .flex()
+                                    .items_center()
+                                    .justify_between()
+                                    .gap(px(t.spacing.sm))
+                                    .child(
+                                        div()
+                                            .text_size(px(t.text_size.lg))
+                                            .font_weight(gpui::FontWeight::SEMIBOLD)
+                                            .child(ui.i18n.tr(s.label_key())),
+                                    )
+                                    .when(current, |d| {
+                                        d.child(
+                                            div()
+                                                .flex()
+                                                .flex_none()
+                                                .items_center()
+                                                .gap(px(4.))
+                                                .px(px(8.))
+                                                .py(px(2.))
+                                                .rounded(px(t.radii.pill))
+                                                .bg(crate::theme::alpha(p.accent, 0.16))
+                                                .text_size(px(t.text_size.sm))
+                                                .font_weight(gpui::FontWeight::SEMIBOLD)
+                                                .text_color(p.accent)
+                                                .child(
+                                                    gpui::svg()
+                                                        .path(crate::study::CHECK)
+                                                        .size(px(12.))
+                                                        .flex_none()
+                                                        .text_color(p.accent),
+                                                )
+                                                .child(ui.i18n.tr("settings-style-current")),
+                                        )
+                                    }),
+                            )
+                            .child(
+                                div()
+                                    .text_size(px(t.text_size.sm))
+                                    .line_height(px(t.text_size.sm * 1.45))
+                                    .text_color(p.text_muted)
+                                    .child(ui.i18n.tr(&format!("style-{}-about", s.id()))),
+                            ),
                     )
-                    .child(rule())
             })
-            .child(crate::widgets::subhead(ui.i18n.tr("settings-theme"), &ui))
+            .collect();
+        // A style with colors of its own leaves the themes to Classic.
+        let own_colors = ui.own_colors;
+        let style_card = card(&ui, &p)
+            .child(title(ui.i18n.tr("settings-style"), &ui))
+            .child(div().flex().flex_wrap().gap(px(gap)).children(style_cards));
+        let theme_card = card(&ui, &p)
+            .child(title(ui.i18n.tr("settings-theme"), &ui))
             .when(own_colors, |c| {
                 c.child(muted(
                     ui.i18n.tr_args(
@@ -546,9 +645,9 @@ impl Shell {
                         .children(theme_chips),
                 )
                 .child(theme_buttons)
-            })
-            .child(rule())
-            .child(crate::widgets::subhead(ui.i18n.tr("settings-layout"), &ui))
+            });
+        let layout_card = card(&ui, &p)
+            .child(title(ui.i18n.tr("settings-layout"), &ui))
             .child(muted(ui.i18n.tr("settings-layout-body"), &ui, &p))
             .child(
                 div()
@@ -558,7 +657,28 @@ impl Shell {
                     .children(layout_chips),
             )
             .child(layout_preview(&layout, &ui, &p))
-            .child(buttons)
+            .child(buttons);
+        // Theme and layout side by side when there is room for both.
+        let beside = self.room_w >= BESIDE_MIN;
+        let half = ((self.room_w - gap) / 2.).floor();
+        let lower = div()
+            .flex()
+            .gap(px(gap))
+            .map(|d| {
+                if beside {
+                    d.items_start()
+                } else {
+                    d.flex_col()
+                }
+            })
+            .child(theme_card.when(beside, |c| c.flex_none().w(px(half))))
+            .child(layout_card.when(beside, |c| c.flex_none().w(px(half))));
+        div()
+            .flex()
+            .flex_col()
+            .gap(px(gap))
+            .when(styles.len() > 1, |d| d.child(style_card))
+            .child(lower)
     }
 
     /// Where the postflop library is read from, and whether it is there.
@@ -1037,7 +1157,16 @@ impl Shell {
                     }))
                 }),
             ));
-        let column = div().flex().flex_col().gap(px(t.spacing.lg)).child(tabs);
+        // Appearance uses the whole pane; the other tabs keep a reading
+        // column.
+        let column = div()
+            .flex()
+            .flex_col()
+            .gap(px(t.spacing.lg))
+            .when(tab != Tab::Appearance, |d| {
+                d.max_w(px(crate::shell::CONTENT_MAX_WIDTH))
+            })
+            .child(tabs);
         match tab {
             Tab::General => column
                 .child(language)

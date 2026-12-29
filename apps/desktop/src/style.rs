@@ -96,6 +96,7 @@ pub fn assets() -> impl Iterator<Item = &'static (&'static str, &'static [u8])> 
         .flat_map(|s| by_style!(s, ASSETS).iter())
         .chain(crate::caption::ASSETS)
         .chain(crate::study::ASSETS)
+        .chain(crate::screens::settings::ASSETS)
 }
 
 /// Every style's fonts, added to the text system at startup.

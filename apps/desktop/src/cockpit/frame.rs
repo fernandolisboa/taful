@@ -1,14 +1,14 @@
 //! Cockpit's chrome: the icon rail, the status bar with today's numbers,
 //! and the dotted backdrop the screens sit on.
 
-use gpui::{AnyElement, Context, Div, FontWeight, Window, div, prelude::*, px, relative};
+use gpui::{AnyElement, Context, Div, FontWeight, Stateful, Window, div, prelude::*, px, relative};
 use taful_app::dashboard::Day;
 
 use super::kit::{self, EDGE, MONO, SANS, STRONG, TEXT, icon, label};
 use super::pal::Pal;
 use crate::Ui;
 use crate::screen::Screen;
-use crate::shell::{CONTENT_MAX_WIDTH, Shell};
+use crate::shell::{CONTENT_MAX_WIDTH, Shell, WORKBENCH_MAX_WIDTH};
 use taful_app::lessons::ViewBy;
 
 /// The rail's width and the status bar's height.
@@ -68,6 +68,7 @@ pub fn frame(shell: &mut Shell, window: &mut Window, cx: &mut Context<Shell>) ->
     let table_crumb = (shell.screen == Screen::Table)
         .then(|| super::table::crumb(shell.table.read(cx)))
         .flatten();
+    let tour = tour_button(shell, &pal, cx);
     div()
         .size_full()
         .flex()
@@ -82,7 +83,7 @@ pub fn frame(shell: &mut Shell, window: &mut Window, cx: &mut Context<Shell>) ->
                 .h_full()
                 .flex()
                 .flex_col()
-                .child(bar(shell, table_crumb, switch, back, wide, &pal))
+                .child(bar(shell, table_crumb, switch, tour, back, wide, &pal))
                 .child(view),
         )
         .into_any_element()
@@ -225,6 +226,32 @@ pub fn percent(x: f64) -> String {
     format!("{:.0}", x * 100.)
 }
 
+/// Replays the current screen's tour (#154): in the bar, after the title.
+fn tour_button(shell: &Shell, pal: &Pal, cx: &mut Context<Shell>) -> Stateful<Div> {
+    let (muted, text, amber) = (pal.muted, pal.text, pal.amber);
+    div()
+        .id("tour_replay")
+        .flex_none()
+        .flex()
+        .items_center()
+        .h(px(22.))
+        .px(px(9.))
+        .rounded(px(99.))
+        .border_1()
+        .border_color(pal.line2)
+        .bg(pal.raised)
+        .text_size(px(11.5))
+        .font_weight(STRONG)
+        .text_color(muted)
+        .cursor_pointer()
+        .hover(move |s| s.text_color(text).border_color(amber))
+        .on_click(cx.listener(|this, _, _, cx| {
+            this.tour_start();
+            cx.notify();
+        }))
+        .child(format!("? {}", shell.ui.i18n.tr("tour-replay")))
+}
+
 /// The status bar. In a window narrower than designed (`wide` off) the
 /// crumb gives way (all of it beside the lessons' view switch, which leaves
 /// it a few letters) and the last grades are left out.
@@ -232,6 +259,7 @@ fn bar(
     shell: &Shell,
     table_crumb: Option<String>,
     switch: Option<Div>,
+    tour: Stateful<Div>,
     back: Option<AnyElement>,
     wide: bool,
     pal: &Pal,
@@ -377,6 +405,7 @@ fn bar(
                     None => i18n.tr(shell.screen.nav_key()),
                 }),
         )
+        .child(tour)
         .children(crumb.map(|c| {
             div()
                 .flex_shrink()
@@ -406,15 +435,17 @@ fn view(shell: &mut Shell, pal: &Pal, window: &mut Window, cx: &mut Context<Shel
     // What the shared screens (the ones in a padded column) are left.
     let column = match shell.screen {
         Screen::HandReview | Screen::Review => w,
+        s if s.workbench() => w.min(WORKBENCH_MAX_WIDTH + 2. * EDGE),
         _ => w.min(CONTENT_MAX_WIDTH + 2. * t.spacing.xxl),
     };
-    // The review's panels reach the pane's edge, like the table's (#152).
-    let edge = if shell.screen == Screen::Review {
+    // The workbench screens and the review's panels (#152) reach the
+    // pane's edge, like the table's.
+    let pad = if shell.screen.workbench() || shell.screen == Screen::Review {
         EDGE
     } else {
         t.spacing.xxl
     };
-    shell.room_w = (column - 2. * edge).max(0.);
+    shell.room_w = (column - 2. * pad).max(0.);
     let body = shell.screen_body(window, cx);
     let fade = ("screen_fade", shell.screen_visit);
     let scroll = div()
@@ -441,7 +472,7 @@ fn view(shell: &mut Shell, pal: &Pal, window: &mut Window, cx: &mut Context<Shel
                     .flex_col()
                     .flex_none()
                     .w(px(w))
-                    .p(px(edge))
+                    .p(px(pad))
                     .child(body),
                 fade,
             ))
@@ -458,7 +489,7 @@ fn view(shell: &mut Shell, pal: &Pal, window: &mut Window, cx: &mut Context<Shel
                     .flex_col()
                     .flex_none()
                     .w(px(column))
-                    .p(px(t.spacing.xxl))
+                    .p(px(pad))
                     .child(body),
                 fade,
             )),

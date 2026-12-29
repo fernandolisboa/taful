@@ -41,6 +41,8 @@ pub mod keys {
     /// The spots the range trainer deals (#150): a
     /// [`crate::ranges::RangeFilter`] id; unset means all of them.
     pub const RANGES_FILTER: &str = "ranges.filter";
+    /// The last gradings of each painted spot (see `App::range_history`).
+    pub const RANGES_HISTORY: &str = "ranges.history";
     /// Screens whose guided tour was finished or skipped (#58),
     /// comma-separated screen ids.
     pub const TOUR_SEEN: &str = "tour.seen";
