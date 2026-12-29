@@ -131,7 +131,7 @@ impl TableScreen {
         cx: &mut Context<Self>,
         on: impl Fn(&mut Self, &mut Context<Self>) + 'static,
     ) -> Stateful<gpui::Div> {
-        crate::widgets::button_keyed(id, label, key, primary, &self.ui, &self.palette)
+        crate::widgets::button_keyed(id, label, key, true, primary, &self.ui, &self.palette)
             .press(cx.listener(move |this, _, _, cx| on(this, cx)))
     }
 

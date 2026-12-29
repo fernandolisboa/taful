@@ -2,11 +2,17 @@
 //! hero's options, then the table's own explanation and the author's note.
 //! Spots are found in the background (a library file is read, a river may
 //! be solved); without the library the lesson says so in their place.
+//!
+//! The table's letters answer a spot too (#176). The page scrolls and may
+//! hold several, so they go to the first open spot whose buttons are whole
+//! on screen; any other spot shows its keys faint.
 
+use std::cell::Cell;
 use std::collections::HashMap;
+use std::rc::Rc;
 use std::sync::Arc;
 
-use gpui::{AnyElement, Context, Task, div, prelude::*, px};
+use gpui::{AnyElement, Context, KeyDownEvent, Task, Window, canvas, div, prelude::*, px};
 use taful_app::lesson_spot::{NoSpot, SpotDraft, solves_river};
 use taful_app::model::{DrillSpot, OpenLesson, Trainers};
 use taful_app::preflop::{Action, GradedDecision};
@@ -17,7 +23,7 @@ use crate::felt::{self, Explain};
 use crate::focus::Press;
 use crate::screens::table::{spot_prompt, story_columns};
 use crate::shell::Shell;
-use crate::widgets::{button, card, glossed, muted, subhead, title};
+use crate::widgets::{button, button_keyed, card, glossed, muted, subhead, title};
 
 /// The open lesson's spots, by [`SpotDraft::key`].
 #[derive(Default)]
@@ -33,6 +39,9 @@ struct SpotRun {
     found: Option<Result<Box<DrillSpot>, NoSpot>>,
     /// The answer on screen, and whether it was the one recorded.
     answer: Option<(Box<GradedDecision>, bool)>,
+    /// Whether the last frame painted the row of buttons whole, not cut by
+    /// the page's edge.
+    on_screen: Rc<Cell<bool>>,
     _task: Task<()>,
 }
 
@@ -90,10 +99,68 @@ impl Shell {
                 SpotRun {
                     found: None,
                     answer: None,
+                    on_screen: Rc::default(),
                     _task: task,
                 },
             );
         }
+    }
+
+    /// The open spot the letters answer now: the first with its buttons
+    /// whole on screen.
+    fn live_spot(&self) -> Option<&SpotDraft> {
+        let Some(Ok(open)) = &self.lesson.open else {
+            return None;
+        };
+        open.doc.spots().find(|d| {
+            self.lesson.spots.runs.get(&d.key()).is_some_and(|r| {
+                matches!(r.found, Some(Ok(_))) && r.answer.is_none() && r.on_screen.get()
+            })
+        })
+    }
+
+    /// A quiz question that takes a typed number is waiting: the digits
+    /// are its own.
+    fn quiz_takes_digits(&self) -> bool {
+        self.lesson.quiz.as_ref().is_some_and(|run| {
+            run.result.is_none()
+                && run.feedback.is_none()
+                && (run.view.questions.get(run.index)).is_some_and(|q| q.numeric.is_some())
+        })
+    }
+
+    /// A key that answers the spot on screen, as on the table; `true` when
+    /// it did.
+    pub(crate) fn lesson_spot_key(&mut self, ev: &KeyDownEvent, window: &mut Window) -> bool {
+        let ks = &ev.keystroke;
+        if ev.is_held
+            || ks.modifiers.control
+            || ks.modifiers.alt
+            || ks.modifiers.platform
+            || self.lesson.test.is_some()
+        {
+            return false;
+        }
+        let (Some(draft), Some(trainers)) = (self.live_spot(), &self.lesson.spots.trainers) else {
+            return false;
+        };
+        let Some(Some(Ok(spot))) = self
+            .lesson
+            .spots
+            .runs
+            .get(&draft.key())
+            .map(|r| r.found.as_ref())
+        else {
+            return false;
+        };
+        let actions = spot.actions(trainers);
+        let Some(i) = key_hit(&spot_keys(&actions, self.quiz_takes_digits()), &ks.key) else {
+            return false;
+        };
+        let draft = draft.clone();
+        self.lesson_spot_answer(&draft, actions[i]);
+        window.focus(&self.focus);
+        true
     }
 
     fn lesson_spot_answer(&mut self, draft: &SpotDraft, action: Action) {
@@ -167,23 +234,46 @@ impl Shell {
             (None, Some(tr)) => spot.actions(tr),
             _ => Vec::new(),
         };
-        let mut row = div().flex().flex_wrap().gap(px(t.spacing.sm)).children(
-            actions.into_iter().enumerate().map(|(i, a)| {
-                let draft = draft.clone();
-                button(
-                    ("spot_act", i),
-                    felt::action_label(&ui, &state, a),
-                    matches!(a, Action::Raise(_) | Action::AllIn),
-                    &ui,
-                    &p,
+        let keys = spot_keys(&actions, self.quiz_takes_digits());
+        let live = self.live_spot().is_some_and(|d| d.key() == key);
+        let mut row = div().relative().flex().flex_wrap().gap(px(t.spacing.sm));
+        if let Some(run) = run {
+            let seen = run.on_screen.clone();
+            row = row.child(
+                canvas(
+                    |_, _, _| (),
+                    move |at, _, window, _| {
+                        let clip = window.content_mask().bounds;
+                        let whole = at.top() >= clip.top() && at.bottom() <= clip.bottom();
+                        // The caps follow in the next frame.
+                        if seen.replace(whole) != whole {
+                            window.request_animation_frame();
+                        }
+                    },
                 )
-                .press(cx.listener(move |this, _, window, cx| {
-                    this.lesson_spot_answer(&draft, a);
-                    window.focus(&this.focus);
-                    cx.notify();
-                }))
-            }),
-        );
+                .absolute()
+                .top_0()
+                .left_0()
+                .size_full(),
+            );
+        }
+        let mut row = row.children(actions.into_iter().enumerate().map(|(i, a)| {
+            let draft = draft.clone();
+            button_keyed(
+                ("spot_act", i),
+                felt::action_label(&ui, &state, a),
+                keys[i],
+                live,
+                matches!(a, Action::Raise(_) | Action::AllIn),
+                &ui,
+                &p,
+            )
+            .press(cx.listener(move |this, _, window, cx| {
+                this.lesson_spot_answer(&draft, a);
+                window.focus(&this.focus);
+                cx.notify();
+            }))
+        }));
         // The panel goes beside the table, or under it across the column.
         let beside = felt::panel_fits_beside(&ui, self.room_w, t.spacing.xl);
         let mut panel = felt::panel(&ui, &p).when(!beside, |d| d.w(px(self.room_w)));
@@ -332,5 +422,58 @@ impl Shell {
                 .children(streets)
                 .into_any_element(),
         )
+    }
+}
+
+/// The key of each action's button. The sizes lose their digits while a
+/// quiz question takes them.
+fn spot_keys(actions: &[Action], digits_taken: bool) -> Vec<&'static str> {
+    let mut keys = felt::action_keys(actions);
+    if digits_taken {
+        for k in &mut keys {
+            if k.starts_with(|c: char| c.is_ascii_digit()) {
+                *k = "";
+            }
+        }
+    }
+    keys
+}
+
+/// The action `key` presses.
+fn key_hit(keys: &[&str], key: &str) -> Option<usize> {
+    keys.iter()
+        .position(|k| !k.is_empty() && k.eq_ignore_ascii_case(key))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_tables_letters_answer_a_spot() {
+        let one = [
+            Action::Fold,
+            Action::Call,
+            Action::Raise(900),
+            Action::AllIn,
+        ];
+        let keys = spot_keys(&one, false);
+        assert_eq!(keys, ["F", "C", "R", "A"]);
+        for (i, k) in ["f", "c", "r", "a"].into_iter().enumerate() {
+            assert_eq!(key_hit(&keys, k), Some(i));
+        }
+        assert_eq!(key_hit(&keys, "x"), None);
+    }
+
+    #[test]
+    fn a_typed_quiz_answer_keeps_the_digits() {
+        let sizes = [Action::Check, Action::Bet(200), Action::Bet(500)];
+        assert_eq!(spot_keys(&sizes, false), ["C", "1", "2"]);
+        let keys = spot_keys(&sizes, true);
+        assert_eq!(keys, ["C", "", ""]);
+        assert_eq!(key_hit(&keys, "1"), None);
+        assert_eq!(key_hit(&keys, "c"), Some(0));
+        // A key without a name presses nothing.
+        assert_eq!(key_hit(&keys, ""), None);
     }
 }
