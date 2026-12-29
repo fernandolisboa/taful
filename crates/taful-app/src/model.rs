@@ -9,7 +9,7 @@ pub use taful_core::grading::Thresholds;
 pub use taful_core::srs::Rating;
 pub use taful_store::{LessonState, Millis};
 
-pub use crate::calc_trainer::{CalcOutcome, CalcRound};
+pub use crate::calc_trainer::{CalcLast, CalcOutcome, CalcRound};
 pub use crate::lessons::{
     AfterLesson, GuidedPart, LessonCard, LessonGroup, LessonList, OpenLesson, Place, QuizResult,
     QuizView, ViewBy,

@@ -159,8 +159,8 @@ textures-no-library = Precisa da biblioteca pós-flop
 textures-no-library-body = Este treino usa os flops da biblioteca pós-flop, que não está neste computador. Escolha a pasta dela em Configurações › Dados.
 textures-deal-failed = Não foi possível dar um flop agora. Tente outro spot.
 textures-who = { $aggressor } fez a última aposta antes do flop; { $defender } pagou.
-textures-step-read = 1. Leia o flop
-textures-step-solver = 2. Chute o solver
+textures-step-read = Leia o flop
+textures-step-solver = Chute o solver
 textures-q-wet = Seco ou molhado?
 textures-q-paired = Tem par na mesa?
 textures-q-suits = Naipes
@@ -325,3 +325,23 @@ ranges-before-queued = { $count ->
     [1] { $count } mão deste spot está nas revisões.
    *[other] { $count } mãos deste spot estão nas revisões.
 }
+
+## Start card (#175).
+
+calc-about-mixed = Cada pergunta sorteia uma das contas da lista, de outs a equity contra range.
+calc-about-outs = Você vê as duas mãos e a mesa. Conte as cartas que colocam você na frente.
+calc-about-rule_of_2_and_4 = Você recebe o número de outs e quantas cartas faltam. Estime a sua equity, em %.
+calc-about-pot_odds = O adversário aposta. Diga de quanta equity você precisa para pagar, em %.
+calc-about-mdf = O adversário aposta. Diga com que frequência você precisa defender para o blefe dele não dar lucro, em %.
+calc-about-alpha = Você blefa. Diga com que frequência o adversário precisa dar fold para você empatar, em %.
+calc-about-spr = Você recebe o stack efetivo e o pote. Diga quantos potes cabem no stack.
+calc-about-equity_vs_range = Você vê a sua mão, a mesa e o range do adversário. Estime a sua equity, em %.
+calc-start-example = Exemplo
+calc-start-target = Tempo-alvo
+calc-start-target-half = Em até { $secs } s, vale Fácil
+calc-start-target-range = { $from } a { $to } s
+calc-start-target-varies = Depende da conta sorteada
+calc-start-last = Último resultado
+calc-start-last-note = { $kind }, em { $secs } s
+calc-start-last-none = Nenhuma resposta ainda
+calc-start-how = O relógio só começa com a primeira pergunta. Digite um número e aperte Enter; Esc pula.
