@@ -102,7 +102,7 @@ fn seats(map: &SeatMap, ui: &Ui, p: &Palette) -> Div {
             .flex()
             .items_center()
             .justify_center()
-            .text_size(px(t.text_size.sm * 0.85))
+            .text_size(px(ui.small(t.text_size.sm * 0.85)))
             .text_color(p.text)
             .child(text)
     };
@@ -166,7 +166,7 @@ fn seats(map: &SeatMap, ui: &Ui, p: &Palette) -> Div {
                     .flex()
                     .items_center()
                     .justify_center()
-                    .text_size(px(t.text_size.sm * 0.8))
+                    .text_size(px(ui.small(t.text_size.sm * 0.8)))
                     .font_weight(FontWeight::BOLD)
                     .child(k.to_string()),
             );
@@ -185,7 +185,7 @@ fn seats(map: &SeatMap, ui: &Ui, p: &Palette) -> Div {
                     }))
                     .flex()
                     .justify_center()
-                    .text_size(px(t.text_size.sm * 0.85))
+                    .text_size(px(ui.small(t.text_size.sm * 0.85)))
                     .text_color(p.accent)
                     .child(ui.i18n.tr("lesson-picture-you")),
             );
@@ -210,7 +210,7 @@ fn seats(map: &SeatMap, ui: &Ui, p: &Palette) -> Div {
             .flex()
             .items_center()
             .justify_center()
-            .text_size(px(t.text_size.sm * 0.8))
+            .text_size(px(ui.small(t.text_size.sm * 0.8)))
             .font_weight(FontWeight::BOLD)
             .text_color(p.suit_spades)
             .child("D"),

@@ -11,6 +11,7 @@ use taful_app::preflop::{Action, BB_CHIPS, Card, Chips, GameState, Position, Sea
 use crate::Ui;
 use crate::motion;
 use crate::style::by_style;
+use crate::text_fit::{self, OneLine};
 use crate::theme::Palette;
 
 pub const FELT_W: f32 = 640.;
@@ -548,6 +549,9 @@ pub struct Explain<'a> {
     /// What a call costs at the decision, when the table is at hand (a
     /// style may name the call's amount).
     pub to_call: Option<Chips>,
+    /// A narrow panel (a small window): what helps most, the actions,
+    /// comes before the lines against a profile.
+    pub narrow: bool,
 }
 
 impl<'a> Explain<'a> {
@@ -563,6 +567,7 @@ impl<'a> Explain<'a> {
             range_freqs: &d.range_freqs,
             vs_profile: d.vs_profile.as_ref(),
             to_call: None,
+            narrow: false,
         }
     }
 
@@ -584,14 +589,19 @@ pub fn explanation(ui: &Ui, p: &Palette, d: &Explain<'_>) -> Div {
     by_style!(ui.style, explanation(ui, p, d))
 }
 
+/// Room between an action's name and its numbers.
+const NAME_GAP: f32 = 6.;
+
 /// Classic's [`explanation`].
 pub fn explanation_classic(ui: &Ui, p: &Palette, d: &Explain<'_>) -> Div {
     let (t, i18n) = (&ui.theme, &ui.i18n);
     let best = d.best();
     let header = div()
         .flex()
+        // A narrow panel puts the loss under the grade.
+        .flex_wrap()
         .items_baseline()
-        .gap(px(t.spacing.md))
+        .gap_x(px(t.spacing.md))
         .child(
             div()
                 .text_size(px(t.text_size.lg))
@@ -608,58 +618,86 @@ pub fn explanation_classic(ui: &Ui, p: &Palette, d: &Explain<'_>) -> Div {
                     &[("amount", num(ui, d.ev_loss_bb, 2).into())],
                 )),
         );
+    let name = |i: usize, a: Action| {
+        let mark = if i == d.chosen { "▸ " } else { "" };
+        format!("{mark}{}", action_short(ui, a))
+    };
     // The action column takes what the panel has left (layouts change the
-    // panel's width); the numbers keep fixed columns.
-    let first = |s: String| div().flex_1().min_w(px(0.)).child(s);
-    let cell = |s: String, w: f32| div().w(px(w)).flex_none().child(s);
+    // panel's width); the numbers keep fixed columns. Where the longest name
+    // does not fit beside them, every row puts them on a second line: all
+    // rows start from the same name width, so they wrap together.
+    let longest = d
+        .actions
+        .iter()
+        .enumerate()
+        .map(|(i, &a)| {
+            text_fit::width(
+                &name(i, a),
+                crate::style::font_family(ui.style),
+                if i == best {
+                    FontWeight::SEMIBOLD
+                } else {
+                    FontWeight::NORMAL
+                },
+                t.text_size.sm,
+            )
+        })
+        .fold(0., f32::max)
+        .ceil()
+        + NAME_GAP;
+    let first = |s: String| {
+        div()
+            .flex_grow()
+            .flex_shrink()
+            .flex_basis(px(longest))
+            .min_w_0()
+            .one_line()
+            .child(s)
+    };
+    let cell = |s: String, w: f32| div().flex_basis(px(w)).flex_shrink().min_w_0().child(s);
     let vs = d.vs_profile;
-    let head = div()
-        .flex()
-        .text_size(px(t.text_size.sm))
+    let numbers = || {
+        let w = 64. + 56. * if vs.is_some() { 3. } else { 2. };
+        div().flex().flex_shrink().min_w_0().w(px(w))
+    };
+    let row = || div().flex().flex_wrap().text_size(px(t.text_size.sm));
+    let head = row()
         .text_color(p.text_muted)
         .child(first(i18n.tr("table-col-action")))
-        .child(cell(i18n.tr("table-col-hand-freq"), 64.))
-        .child(cell(
-            i18n.tr(if vs.is_some() {
-                "table-col-ev-profile"
-            } else {
-                "table-col-ev"
-            }),
-            56.,
-        ))
-        .when(vs.is_some(), |h| {
-            h.child(cell(i18n.tr("table-col-ev-gto"), 56.))
-        })
-        .child(cell(i18n.tr("table-col-range-freq"), 56.));
+        .child(
+            numbers()
+                .child(cell(i18n.tr("table-col-hand-freq"), 64.))
+                .child(cell(
+                    i18n.tr(if vs.is_some() {
+                        "table-col-ev-profile"
+                    } else {
+                        "table-col-ev"
+                    }),
+                    56.,
+                ))
+                .when(vs.is_some(), |h| {
+                    h.child(cell(i18n.tr("table-col-ev-gto"), 56.))
+                })
+                .child(cell(i18n.tr("table-col-range-freq"), 56.)),
+        );
     let pct = |v: Option<&f32>| match v {
         Some(x) => format!("{}%", num(ui, f64::from(*x) * 100., 0)),
         None => "–".into(),
     };
+    let ev = |v: Option<&f32>| v.map_or("–".into(), |e| num(ui, f64::from(*e), 2));
     let rows = d.actions.iter().enumerate().map(|(i, &a)| {
-        let mark = if i == d.chosen { "▸ " } else { "" };
-        div()
-            .flex()
-            .text_size(px(t.text_size.sm))
+        row()
             .when(i == best, |r| {
                 r.text_color(p.accent).font_weight(FontWeight::SEMIBOLD)
             })
-            .child(first(format!("{mark}{}", action_short(ui, a))))
-            .child(cell(pct(d.hand_freqs.get(i)), 64.))
-            .child(cell(
-                d.hand_evs
-                    .get(i)
-                    .map_or("–".into(), |e| num(ui, f64::from(*e), 2)),
-                56.,
-            ))
-            .when_some(vs, |r, v| {
-                r.child(cell(
-                    v.reference_evs
-                        .get(i)
-                        .map_or("–".into(), |e| num(ui, f64::from(*e), 2)),
-                    56.,
-                ))
-            })
-            .child(cell(pct(d.range_freqs.get(i)), 56.))
+            .child(first(name(i, a)))
+            .child(
+                numbers()
+                    .child(cell(pct(d.hand_freqs.get(i)), 64.))
+                    .child(cell(ev(d.hand_evs.get(i)), 56.))
+                    .when_some(vs, |r, v| r.child(cell(ev(v.reference_evs.get(i)), 56.)))
+                    .child(cell(pct(d.range_freqs.get(i)), 56.)),
+            )
     });
     // GTO line vs exploitative line and their EV gap (spec §8, D8).
     let lines = vs.map(|v| {
@@ -700,6 +738,11 @@ pub fn explanation_classic(ui: &Ui, p: &Palette, d: &Explain<'_>) -> Div {
                 &[("amount", num(ui, v.ev_gap_bb, 2).into())],
             ))
     });
+    let (above, below) = if d.narrow {
+        (None, lines)
+    } else {
+        (lines, None)
+    };
     div()
         .flex()
         .flex_col()
@@ -719,9 +762,10 @@ pub fn explanation_classic(ui: &Ui, p: &Palette, d: &Explain<'_>) -> Div {
                     )),
             )
         })
-        .children(lines)
+        .children(above)
         .child(head)
         .children(rows)
+        .children(below)
 }
 
 /// The side panel next to a table, in the active visual style.

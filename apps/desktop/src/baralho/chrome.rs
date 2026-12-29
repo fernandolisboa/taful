@@ -229,9 +229,13 @@ pub fn scaled(cache: &mut Option<(f32, Rc<Ui>, Rc<Ui>)>, ui: &Rc<Ui>, s: f32) ->
     }
     let t = &mut theme.text_size;
     for v in [&mut t.sm, &mut t.md, &mut t.lg, &mut t.xl] {
-        *v *= s;
+        *v = super::text_px(*v);
     }
-    let scaled = Rc::new(ui.with_theme(theme));
+    let mut scaled = ui.with_theme(theme);
+    if super::small() {
+        scaled.min_text = super::TEXT_FLOOR;
+    }
+    let scaled = Rc::new(scaled);
     *cache = Some((s, ui.clone(), scaled.clone()));
     scaled
 }

@@ -87,7 +87,7 @@ fn drill_card(
         Drill::Ranges => {
             let cell = grid_cell(w);
             o.and_then(|o| o.open_range.as_deref())
-                .map_or_else(div, |r| range_grid(r, cell, p))
+                .map_or_else(div, |r| range_grid(r, cell, ui, p))
         }
         Drill::Textures => flop_picture(ui, p),
     };
@@ -222,7 +222,7 @@ fn grid_cell(w: f32) -> f32 {
 /// A 13 × 13 range: pairs on the diagonal, suited hands above it. A cell
 /// fills with the accent as far as the hand is played (a mixed hand is
 /// part filled); the hand's name shows when the cell has room for it.
-pub fn range_grid(freqs: &[f32; HandClass::COUNT], cell: f32, p: &Palette) -> Div {
+pub fn range_grid(freqs: &[f32; HandClass::COUNT], cell: f32, ui: &Ui, p: &Palette) -> Div {
     let labeled = cell >= CELL_LABELED;
     let rows = (0..13).map(|r| {
         let cells = (0..13).map(|c| {
@@ -260,7 +260,7 @@ pub fn range_grid(freqs: &[f32; HandClass::COUNT], cell: f32, p: &Palette) -> Di
                             .flex()
                             .items_center()
                             .justify_center()
-                            .text_size(px((cell * 0.36).min(9.5)))
+                            .text_size(px(ui.small((cell * 0.36).min(9.5))))
                             .font_weight(if on || mixed {
                                 FontWeight::SEMIBOLD
                             } else {

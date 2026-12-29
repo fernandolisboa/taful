@@ -329,19 +329,20 @@ fn main(shell: &mut Shell, vw: f32, window: &mut Window, cx: &mut Context<Shell>
         screen if screen.workbench() || matches!(screen, Screen::HandReview | Screen::Review) => {
             let main_w = if screen.workbench() { wide_w } else { main_w };
             let title = if screen.workbench() {
-                // Title and description share a line (#154).
+                // Title and description share a line (#154); a narrow pane
+                // puts the description on its own.
                 let p = shell.palette;
                 div()
                     .flex()
+                    .flex_wrap()
                     .items_end()
-                    .gap(px(16.))
+                    .gap_x(px(16.))
                     .child(h1(shell, 34.).flex_none())
                     .child(
                         kit::sans_text(14., FontWeight::NORMAL)
-                            .flex_1()
+                            .flex_shrink()
                             .min_w_0()
                             .mb(px(6.))
-                            .truncate()
                             .text_color(p.text_muted)
                             .child(shell.ui.i18n.tr(shell.screen.body_key())),
                     )

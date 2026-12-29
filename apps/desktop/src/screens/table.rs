@@ -1269,12 +1269,15 @@ impl TableScreen {
             panel = panel.child(
                 div()
                     .flex()
+                    // The step goes under a title that fills the line.
+                    .flex_wrap()
                     .justify_between()
-                    .gap(px(th.spacing.sm))
+                    .gap_x(px(th.spacing.sm))
                     .text_size(px(th.text_size.sm))
                     .text_color(p.text_muted)
                     .child(
                         div()
+                            .max_w_full()
                             .font_weight(gpui::FontWeight::SEMIBOLD)
                             .child(i18n.tr_args("table-guided-title", &[("name", name.into())])),
                     )
@@ -1664,6 +1667,14 @@ impl TableScreen {
         }
     }
 
+    /// The explanation's panel is too narrow for its table's columns beside
+    /// the actions' names.
+    fn narrow_explanation(&self) -> bool {
+        const NARROW: f32 = 300.;
+        self.panel_rect(&self.shown_layout(), PanelId::Explanation, self.cell)
+            .is_some_and(|r| r.w < NARROW)
+    }
+
     /// A single-decision question (spot, postflop, drill).
     pub(crate) fn question_parts(&self, t: &Trainers, scale: f32, cx: &mut Context<Self>) -> Parts {
         let (p, i18n) = (&self.palette, &self.ui.i18n);
@@ -1684,6 +1695,7 @@ impl TableScreen {
                     &self.ui,
                     p,
                     &Explain {
+                        narrow: self.narrow_explanation(),
                         to_call: felt::call_cost(q.state()),
                         ..Explain::of(d)
                     },
@@ -1814,7 +1826,14 @@ impl TableScreen {
             panel = panel.child(self.message(line));
         }
         if let Some(d) = h.decisions.last() {
-            panel = panel.child(felt::explanation(&self.ui, p, &Explain::of(&d.graded)));
+            panel = panel.child(felt::explanation(
+                &self.ui,
+                p,
+                &Explain {
+                    narrow: self.narrow_explanation(),
+                    ..Explain::of(&d.graded)
+                },
+            ));
         }
         if !h.decisions.is_empty() {
             panel = panel
@@ -2151,6 +2170,10 @@ impl TableScreen {
             .child(
                 div()
                     .flex()
+                    // The fourth mode leaves no room for the button in
+                    // the smallest window.
+                    .flex_wrap()
+                    .gap_y(px(th.spacing.sm))
                     .items_center()
                     .justify_between()
                     .child(self.control_row(i18n.tr("table-row-mode"), modes))

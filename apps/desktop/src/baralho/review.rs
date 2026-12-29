@@ -9,6 +9,7 @@ use super::kit::{self, Fill};
 use super::{bx, result, typo, u};
 use crate::screens::review::{Cmd, Look, Mark, Strip, Tone};
 use crate::shell::Shell;
+use crate::text_fit::OneLine;
 use crate::theme::alpha;
 
 /// The side panel's width, in design pixels.
@@ -148,7 +149,7 @@ fn row(shell: &Shell, who: String, what: String, tone: Tone) -> Div {
         .child(
             typo::text(12.5, 600)
                 .on(div())
-                .w(u(110.))
+                .w(u(super::hold(110., 12.5)))
                 .flex_none()
                 .text_color(who_ink)
                 .child(who),
@@ -156,6 +157,8 @@ fn row(shell: &Shell, who: String, what: String, tone: Tone) -> Div {
         .child(
             typo::text(12.5, weight)
                 .on(div())
+                .min_w_0()
+                .one_line()
                 .text_color(what_ink)
                 .child(what),
         )
@@ -165,7 +168,7 @@ fn row(shell: &Shell, who: String, what: String, tone: Tone) -> Div {
 pub fn review_look(shell: &Shell) -> Look {
     let rule = alpha(bx(&shell.ui).ink, 0.18);
     Look {
-        panel_w: PANEL_W * super::scale(),
+        panel_w: (PANEL_W + super::panel_grows()) * super::scale(),
         // The canvas is fitted to the window: nothing to make room for.
         chrome_h: (0., 0.),
         title: |_, _| div(),
@@ -214,7 +217,7 @@ pub fn review_look(shell: &Shell) -> Look {
                 .whitespace_nowrap()
                 .text_color(bx.on_felt_mut)
                 .children(label.map(|l| div().flex_none().text_color(bx.amber).child(l)))
-                .child(div().flex_1().min_w_0().overflow_hidden().child(text))
+                .child(div().flex_1().min_w_0().one_line().child(text))
         },
         head,
         section: |shell, text| {

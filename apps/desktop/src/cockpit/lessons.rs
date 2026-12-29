@@ -19,6 +19,7 @@ use crate::glossary_tab::{ChipLook, Look};
 use crate::screen::Screen;
 use crate::shell::Shell;
 use crate::study::{GearLook, on_test_click};
+use crate::text_fit::OneLine;
 use crate::text_input::InputLook;
 
 /// How the level question (D25) is dressed: a Cockpit panel, mono labels,
@@ -330,7 +331,7 @@ fn next_lesson(ui: &Ui, pal: &Pal, data: &Lessons, meta: bool, cx: &mut Context<
                                         .min_w(px(0.))
                                         .text_size(px(12.))
                                         .text_color(pal.muted)
-                                        .truncate()
+                                        .one_line()
                                         .child(super::home::next_meta(ui, n)),
                                 )
                             }),
@@ -530,6 +531,13 @@ fn summary(
         })
 }
 
+/// Whether a column `w` wide shows its title whole beside a note of two
+/// parts (their text run together).
+fn head_fits(w: f32, title: &str, note: &str) -> bool {
+    let len = |s: &str| s.chars().count() as f32;
+    len(title) * kit::HEAD_LETTER + len(note) * 11.5 * kit::MONO_ADVANCE + kit::HEAD_FIXED + 8. <= w
+}
+
 /// One group: its lessons in order, each with its state. `first` marks
 /// the first group with lessons (the tour points at it).
 fn column(
@@ -563,12 +571,19 @@ fn column(
                     .child(mono(format!("{done}/{total}")))
                     // Lessons with only the guided hand left (#155).
                     .when(track.half() > 0, |d| {
-                        d.child(
-                            mono(
-                                i18n.tr_args("tree-half-count", &[("count", track.half().into())]),
-                            )
-                            .text_color(pal.amber),
-                        )
+                        let long =
+                            i18n.tr_args("tree-half-count", &[("count", track.half().into())]);
+                        let text = if head_fits(
+                            w,
+                            &i18n.tr(&track.title_key()),
+                            &format!("{done}/{total}{long}"),
+                        ) {
+                            long
+                        } else {
+                            // The rows say what is missing.
+                            format!("+{}", track.half())
+                        };
+                        d.child(mono(text).text_color(pal.amber))
                     })
                     .into_any_element()
             }),
@@ -607,7 +622,7 @@ fn column(
                         .font_family(MONO)
                         .text_size(px(10.))
                         .text_color(pal.dim)
-                        .truncate()
+                        .one_line()
                         .child(a)
                 })),
         );
@@ -897,7 +912,12 @@ fn row(
 }
 
 /// "Ver por" for the status bar: a label and one small toggle per view.
-pub(super) fn view_switch(shell: &mut Shell, pal: &Pal, cx: &mut Context<Shell>) -> Div {
+pub(super) fn view_switch(
+    shell: &mut Shell,
+    pal: &Pal,
+    wide: bool,
+    cx: &mut Context<Shell>,
+) -> Div {
     let current = shell.view_by();
     let ui = shell.ui.clone();
     let i18n = &ui.i18n;
@@ -930,7 +950,8 @@ pub(super) fn view_switch(shell: &mut Shell, pal: &Pal, cx: &mut Context<Shell>)
         .items_center()
         .gap(px(8.))
         .ml(px(10.))
-        .child(label(&i18n.tr("tree-view-by"), pal))
+        // The three views say what they are; a narrow bar needs the room.
+        .when(wide, |d| d.child(label(&i18n.tr("tree-view-by"), pal)))
         .child(
             div()
                 .flex()
