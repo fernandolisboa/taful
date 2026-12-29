@@ -432,10 +432,10 @@ impl Shell {
     fn exit_backup(&mut self, cx: &mut gpui::App) {
         self.store_placement();
         // A full hand left on the table keeps its graded decisions.
-        if let Some(h) = self.table.update(cx, |t, _| t.take_left_hand())
-            && let Err(e) = self.app.record_hand(&h)
-        {
-            taful_app::log_error!("storing the hand on exit failed: {e}");
+        for h in self.table.update(cx, |t, _| t.take_left_hands()) {
+            if let Err(e) = self.app.record_hand(&h) {
+                taful_app::log_error!("storing the hand on exit failed: {e}");
+            }
         }
         if let Err(e) = self.app.on_exit() {
             taful_app::log_error!("backup on exit failed: {e}");

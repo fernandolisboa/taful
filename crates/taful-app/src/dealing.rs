@@ -29,7 +29,8 @@ pub(crate) enum Course {
     Fold,
     /// The others fold, or the chips go in before the flop.
     Over,
-    /// To a flop of a line that is not solved.
+    /// To a flop where the hand stops: the line is not solved, or the
+    /// solution does not have hero's cards there.
     Unsolved,
 }
 
@@ -65,6 +66,11 @@ const TRIES: usize = 150;
 /// Seats tried for a course, then courses tried.
 const SEATS_PER_COURSE: usize = 4;
 const COURSES: usize = 6;
+
+/// Hero brings the cards to the flop at least this often in the reference.
+/// The library keeps no strategy for hands under a reach of 0.001, and the
+/// best play against a profile often takes one of those to the flop.
+const MIN_FLOP_REACH: f32 = 0.005;
 
 /// A deal seen to the end of its preflop with hero playing best.
 struct Preview {
@@ -118,7 +124,13 @@ fn preview(
     };
     let course = match &h.end {
         Some(HandEnd::LeftLibrary { history, .. }) => {
-            if solved.is_none_or(|s| s.contains(&history.line())) {
+            let reach: f32 = h
+                .decisions
+                .iter()
+                .map(|d| d.graded.hand_freqs[d.graded.chosen])
+                .product();
+            let line_solved = solved.is_none_or(|s| s.contains(&history.line()));
+            if line_solved && reach >= MIN_FLOP_REACH {
                 Course::Flop
             } else {
                 Course::Unsolved
@@ -242,7 +254,13 @@ mod tests {
 
     /// The fixture library: one line (BTN against an SB 3-bet).
     fn fixture() -> PostflopTrainer {
-        let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/postflop");
+        open("postflop")
+    }
+
+    fn open(name: &str) -> PostflopTrainer {
+        let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("tests/fixtures")
+            .join(name);
         PostflopTrainer::open(
             Box::new(crate::postflop::LocalDir(dir)),
             taful_core::config::GameConfig::cash(6, 100),
@@ -310,7 +328,7 @@ mod tests {
 
     /// #148: with best play at most 35% of the hands are folds before the
     /// flop, and at most 15% of the flops are of a line without a solution.
-    /// Folding stays a possible answer at every seat.
+    /// Against the reference, folding stays a possible answer at every seat.
     #[test]
     fn most_hands_reach_a_solved_flop() {
         let pre = PreflopTrainer::builtin().unwrap();
@@ -340,7 +358,7 @@ mod tests {
     fn hands_ask_at_least_two_decisions_on_average() {
         let (pre, post) = (PreflopTrainer::builtin().unwrap(), fixture());
         let (mut flops, mut after) = (0, 0);
-        for seed in 0..60 {
+        for seed in 0..150 {
             let mut h = FullHand::deal(&pre, Some(&post), seed, &table(None)).unwrap();
             play_best(&mut h, &pre, Some(&post));
             let n = h
@@ -351,7 +369,7 @@ mod tests {
             flops += usize::from(n > 0);
             after += n;
         }
-        assert!(flops >= 15, "{flops}");
+        assert!(flops >= 10, "{flops}");
         let t = Tally::of(&pre, &table(None), 600);
         let per_flop = after as f64 / flops as f64;
         let mean = (t.decisions as f64 + t.solved as f64 * per_flop) / t.hands as f64;
@@ -360,6 +378,35 @@ mod tests {
             mean >= 2.0,
             "{mean:.2} per hand, {per_flop:.2} after the flop"
         );
+    }
+
+    /// Against a profile the best preflop play is often one the reference
+    /// never makes with the hand, and the library has nothing for it on the
+    /// flop: those hands are not dealt as solved ones.
+    #[test]
+    fn hands_against_a_profile_go_on_after_the_flop() {
+        use taful_core::action::Street;
+        let (pre, post) = (
+            PreflopTrainer::builtin().unwrap(),
+            open("postflop-profiles"),
+        );
+        for id in ["nit", "tag", "maniac"] {
+            let (mut played, mut stopped, mut decisions) = (0, 0, 0);
+            for seed in 0..80 {
+                let mut h = FullHand::deal(&pre, Some(&post), seed, &table(Some(id))).unwrap();
+                play_best(&mut h, &pre, Some(&post));
+                decisions += h.decisions.len();
+                let after = |d: &crate::hand::HandDecision| d.context.street != Street::Preflop;
+                if h.decisions.iter().any(after) {
+                    played += 1;
+                } else if matches!(h.end, Some(HandEnd::LeftLibrary { .. })) {
+                    stopped += 1;
+                }
+            }
+            println!("{id}: {played} played, {stopped} stopped, {decisions} decisions");
+            assert!(played >= 10, "{id}: {played}");
+            assert!(stopped * 4 <= played + stopped, "{id}: {stopped}, {played}");
+        }
     }
 
     #[test]

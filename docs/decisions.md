@@ -1020,20 +1020,20 @@ The author: "quero o mais completo". Theory does not depend on the table; holdin
 - Leaving a hand in the middle dropped the decisions already graded.
 
 ### Decision
-- **A deal is previewed before it is dealt** (`taful-app::dealing`). Hero plays the best action at every preflop decision (best against the table's bots, if they have profiles), and the hand is dealt only if it goes the way drawn for it: to a solved flop, a fold by hero, an end before the flop, or an unsolved line. A hand where hero decides nothing is never dealt.
+- **A deal is previewed before it is dealt** (`taful-app::dealing`). Hero plays the best action at every preflop decision (best against the table's bots, if they have profiles), and the hand is dealt only if it goes the way drawn for it: to a solved flop, a fold by hero, an end before the flop, or a flop where it stops, because the line is not solved or the solution does not have hero's cards there (the best play against a profile is often one the reference never makes with the hand). A hand where hero decides nothing is never dealt.
 - **Shares.** At a seat that some solved line takes to the flop: 62% solved flop, 26% fold, 8% over before the flop, 4% unsolved. At the other seats (UTG and HJ today): 45% fold, 43% over, 12% unsolved. The first kind of seat comes up twice as often. Half of the folds take some thought (D35), and 70% come at a point of a solved line, so the same question can have either answer.
-- **Folds and unsolved lines stay in** so that being dealt a hand does not say what to do with it.
+- **Folds and unsolved lines stay in** so that being dealt a hand does not say what to do with it. Against some profiles it still does, because one answer dominates (D35): the best play from UTG against nits or TAGs is never a fold.
 - Which lines are solved is read from the installed library, so new spots change the deals by themselves.
 - **The bots do not cheat.** The preview picks the seed and the bots sample their usual strategies from it. When hero does not play the best action, the hand goes wherever it goes.
 - **Folding as the only option is not a question.** Where the chart has nothing else, hero folds without being asked or graded.
-- **A hand left early is stored** with its graded decisions and `ended_reason` `unfinished`: on a new deal, a mode change, a guided hand, a new library or closing the app. Its mistakes reach reviews and leaks like any other.
+- **A hand left early is stored** with its graded decisions and `ended_reason` `unfinished`: on a new deal, a mode change, a guided hand, a new library or closing the app, also while the last action is being graded. Its mistakes reach reviews and leaks like any other.
 - **Rejected:** steering the bots during the hand to a solved line (their play would depend on hero's answer), and dealing only solved lines (every hand in the blinds would be a call).
 
 ### Measured
-- 6,000 deals on the five real lines, best play, against the reference: 30.7% folds before the flop, 10.5% of the flops unsolved, 1.10 decisions before the flop. The test library's line gives 2.75 after it, so about 2.4 per hand.
+- 6,000 deals on the five real lines, best play, against the reference: 30.7% folds before the flop, 10.5% of the flops unsolved, 1.10 decisions before the flop. The test library's line gives about 2.8 after it (452 flops in the review), so about 2.4 per hand.
 - Same deals with hero mixing like the reference: 31.3% and 11.4%. With a random action a quarter of the time: 35.0% and 15.2%.
-- Against each profile and a mixed table (300–600 deals), best play: 31–33% folds and 7–10% unsolved.
-- The deal takes under 6 ms against the reference, up to 0.15 s against a profile, and about 0.3 s for the first hand of a mixed table.
+- Against each profile and a mixed table (300–600 deals), best play: 31–33% folds and 7–9% of the flops of an unsolved line. Before hero's cards were checked against the solution, 52–60% of the solved-line flops against the nit, the TAG and the maniac stopped at once.
+- The slowest deal took about 10 ms against the reference, 0.2 s against a profile and 0.5 s at a mixed table.
 - Not measured on the full library itself: the decisions after the flop come from one 3-bet line.
 
 ### Implications

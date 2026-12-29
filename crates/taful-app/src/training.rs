@@ -392,6 +392,23 @@ impl HandSummary {
     }
 }
 
+impl FullHand {
+    /// The hand to store when hero leaves the table (#148): one with graded
+    /// decisions that was not over yet (one that was is stored already).
+    /// `acting` is an action still being graded; it is played first.
+    pub fn left(mut self, acting: Option<(Action, &Trainers)>) -> Option<FullHand> {
+        if self.end.is_some() {
+            return None;
+        }
+        if let Some((action, t)) = acting
+            && let Err(e) = self.act(&t.preflop, t.post(), action)
+        {
+            crate::log_error!("grading the last action of a hand left: {e}");
+        }
+        (!self.decisions.is_empty()).then_some(self)
+    }
+}
+
 /// One stored decision for the hand review.
 #[derive(Debug, Clone, PartialEq)]
 pub struct ReviewedDecision {
@@ -1616,6 +1633,18 @@ mod tests {
                 })
             })
             .expect("a hand that goes on after a mistake");
+        // Untouched, there is nothing to keep; with an action still being
+        // graded, that action counts; over, it was stored when it ended.
+        let fresh =
+            FullHand::at_table(&t.preflop, t.post(), Some(h.hero), h.seed, &h.bots()).unwrap();
+        assert!(fresh.clone().left(None).is_none());
+        let action = h.decisions[0].graded.actions[h.decisions[0].graded.chosen];
+        let acted = fresh.left(Some((action, &t))).unwrap();
+        assert_eq!(acted.decisions, h.decisions);
+        let mut over = h.clone();
+        over.end = Some(HandEnd::HeroFolded);
+        assert!(over.left(None).is_none());
+        let h = h.left(None).expect("graded decisions to keep");
         let id = a.record_hand(&h).unwrap();
         let r = a.hand_review(&id).unwrap();
         assert!(r.summary.is_unfinished());

@@ -90,6 +90,9 @@ pub struct TableScreen {
     pub(crate) hand: Option<FullHand>,
     /// The current hand was handed to the shell.
     pub(crate) hand_sent: bool,
+    /// The hand and hero's action being graded now, with the generation of
+    /// that work: closing the app before it lands stores them too.
+    acting: Option<(u64, FullHand, Action)>,
     /// Panel placement (settings).
     pub(crate) layout: Layout,
     /// Layout edit mode, while on.
@@ -433,6 +436,7 @@ impl TableScreen {
             answer: None,
             hand: None,
             hand_sent: false,
+            acting: None,
             layout,
             editing: None,
             cell: MIN_CELL,
@@ -594,6 +598,7 @@ impl TableScreen {
         self._job = Some(cx.spawn(async move |this, cx| {
             let done = job.await;
             this.update(cx, |s, cx| {
+                s.acting.take_if(|(g, ..)| *g == generation);
                 if s.generation == generation {
                     s.busy = None;
                     s.finish(done, cx);
@@ -997,16 +1002,28 @@ impl TableScreen {
             // when that lands ([`Self::run`]).
             self.hand = None;
             job.detach();
-        } else if let Some(h) = self.take_left_hand() {
-            cx.emit(TableEvent::HandOver(h));
+        } else if let Some(h) = self.hand.take().and_then(|h| h.left(None)) {
+            cx.emit(TableEvent::HandOver(Box::new(h)));
         }
     }
 
-    /// The hand on the table, if it is not over and has decisions to store.
-    /// The table is empty afterwards.
-    pub(crate) fn take_left_hand(&mut self) -> Option<Box<FullHand>> {
-        let h = self.hand.take()?;
-        (h.end.is_none() && !h.decisions.is_empty()).then(|| Box::new(h))
+    /// The hands to store when the app closes: the one on the table, and one
+    /// left while hero's last action was being graded. The table is empty
+    /// afterwards.
+    pub(crate) fn take_left_hands(&mut self) -> Vec<FullHand> {
+        let mut out = Vec::new();
+        let shown = self.hand.take();
+        match (self.acting.take(), &self.trainers) {
+            (Some((generation, h, action)), Ok(t)) => {
+                out.extend(h.left(Some((action, t))));
+                // Else the table shows the same hand, before the action.
+                if generation != self.generation {
+                    out.extend(shown.and_then(|h| h.left(None)));
+                }
+            }
+            _ => out.extend(shown.and_then(|h| h.left(None))),
+        }
+        out
     }
 
     // ---- guided hands (D26) -----------------------------------------------------
@@ -1461,6 +1478,7 @@ impl TableScreen {
                 if let Some(h) = &self.hand {
                     let mut h = h.clone();
                     self.generation += 1;
+                    self.acting = Some((self.generation, h.clone(), action));
                     self.run(Busy::Acting, cx, move || {
                         let failed = h.act(&t.preflop, t.post(), action).err();
                         Done::Acted(h, failed.map(|e| e.to_string()))
