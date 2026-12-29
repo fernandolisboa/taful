@@ -96,6 +96,7 @@ Absolute bb alone treats a mistake in a 5bb pot the same as one in a 200bb pot, 
 - Tournaments (D1) run the same thresholds on **$EV from the ICM layer, converted back to bb-equivalents**, so one ruler works across formats.
 - Solver tolerance (exploitability of the pre-solved spot) must be stored with each spot, so "best" is never stricter than the reference itself.
 - Mixed strategies: choosing a low-frequency action that the solver still plays is not penalized beyond its actual EV loss.
+- The 10% rule counts only for hands the reference brings to the decision (D39).
 
 ---
 
@@ -1079,3 +1080,25 @@ Issue #156, from the app review (#146).
 ### Implications
 - A click handler added with `on_click` fails a test; see `docs/development.md` § Keyboard and focus.
 - Screen readers stay out: GPUI 0.2.2 exposes nothing to them.
+
+## D39 — Outside the reference's range, only EV loss counts
+
+**Date:** 2026-12-29 · **Ref:** D3, D8, #177
+
+### Context
+- After hero plays a hand the reference always folds (65o opened in the HJ), the chart still holds frequencies for it at the next decision. They are noise: the solver weighs a hand's choices by how often it gets there, so a hand that never does is never settled. Its EVs are computed all the same.
+- D3 grades any action at 10% or more as Best, so a 4-bet with that 65o, 4 bb worse than folding, was Best.
+
+### Decision
+- **A hand is outside the range when its reach is under 0.001:** the product of the reference's frequencies for hero's own earlier actions. It is then graded by EV loss alone, as against a profile (D8). An action within the solver's tolerance of the best one is still Best.
+- **Why 0.001.** Low enough that three actions the reference plays 10% of the time (each one Best) stay above it, so nobody leaves the range by playing Best twice or three times.
+- The same rule holds after the flop, and in imported and live hands. Drills are not affected in practice: they deal hands from the range.
+- **Difficulty (D35)** follows: against the reference, such a hand is a clear choice when the best action is more than 0.1 bb ahead, however mixed its frequencies look.
+- The mark (`frequencies.in_range: false`) and the solver's tolerance are stored with the decision, so the review colors each action by the same rule. The deviation map on the dashboard leaves such decisions out: there is no mix to deviate from.
+
+### Measured
+- 3,000 full hands, preflop part, a player who picks the best action 60% of the time and any action otherwise: 22 of 3,147 decisions were at least an Inaccuracy by EV and graded Best, up to 17.4 bb. All 22 had a reach of exactly 0.
+
+### Implications
+- Decisions stored before this keep their grade. The thresholds did not change, so neither did their version.
+- The frequencies on screen for such a hand are still the chart's, next to a grade that ignores them.

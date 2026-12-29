@@ -546,8 +546,10 @@ impl App {
                 .as_array()
                 .map(|a| a.iter().map(|v| v.as_f64().unwrap_or(0.0) as f32).collect())
                 .unwrap_or_default();
-            // A row whose payload does not line up says nothing reliable.
+            // A row whose payload does not line up says nothing reliable, nor
+            // does the mix of a hand the reference never brings here (D39).
             if actions.is_empty()
+                || d.frequencies["in_range"] == false
                 || actions.len() != freqs.len()
                 || !actions.contains(&d.chosen_action.as_str())
             {

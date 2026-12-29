@@ -555,10 +555,16 @@ pub struct ReviewedDecision {
     pub range_freqs: Vec<f32>,
     pub pot_bb: f64,
     pub ev_loss_bb: f64,
+    /// See [`GradedDecision::tolerance_bb`]; 0 for decisions stored before
+    /// D39, which did not keep it.
+    pub tolerance_bb: f64,
     pub grade: Grade,
     /// Graded against a bot profile: `hand_evs` are hero's best-response
     /// EVs against it, and this holds the reference EVs and both lines.
     pub vs_profile: Option<VsProfile>,
+    /// See [`GradedDecision::in_range`]; `true` for decisions stored before
+    /// D39, which were graded by frequency.
+    pub in_range: bool,
 }
 
 /// A stored hand, ready to step through (spec §15.1 #5).
@@ -640,7 +646,7 @@ fn grade_from_id(id: &str) -> Option<Grade> {
 
 fn decision_json(d: &GradedDecision) -> (serde_json::Value, serde_json::Value) {
     let actions: Vec<String> = d.actions.iter().map(|a| a.to_string()).collect();
-    let mut ev = json!({ "actions": actions, "ev": d.hand_evs });
+    let mut ev = json!({ "actions": actions, "ev": d.hand_evs, "tolerance": d.tolerance_bb });
     // Against a profile `ev` is against the profile; the reference EVs and
     // both lines come along for the review (spec §8 payload).
     if let Some(v) = &d.vs_profile {
@@ -652,7 +658,11 @@ fn decision_json(d: &GradedDecision) -> (serde_json::Value, serde_json::Value) {
             "ev_gap": v.ev_gap_bb,
         });
     }
-    (ev, json!({ "hand": d.hand_freqs, "range": d.range_freqs }))
+    let mut freqs = json!({ "hand": d.hand_freqs, "range": d.range_freqs });
+    if !d.in_range {
+        freqs["in_range"] = json!(false);
+    }
+    (ev, freqs)
 }
 
 fn floats(v: &serde_json::Value) -> Vec<f32> {
@@ -1145,8 +1155,10 @@ impl App {
                     actions,
                     pot_bb: d.pot,
                     ev_loss_bb: d.ev_loss,
+                    tolerance_bb: d.ev_per_action["tolerance"].as_f64().unwrap_or(0.0),
                     grade: grade_from_id(&d.grade)?,
                     vs_profile: vs_from_json(&d.ev_per_action),
+                    in_range: d.frequencies["in_range"].as_bool().unwrap_or(true),
                 })
             })
             .filter(|d| d.step < states.len())
@@ -1833,7 +1845,7 @@ mod tests {
     fn hands_are_stored_and_replayed() {
         let mut a = app();
         let t = a.trainers().unwrap();
-        let mut stored = 0;
+        let (mut stored, mut outside, mut counted) = (0, 0, 0);
         for seed in 0..40 {
             let mut h = FullHand::new(&t.preflop, t.post(), None, seed).unwrap();
             while h.end.is_none() {
@@ -1849,10 +1861,17 @@ mod tests {
             for (rd, hd) in r.decisions.iter().zip(&h.decisions) {
                 assert_eq!(rd.step, hd.step);
                 assert_eq!(rd.grade, hd.graded.grade);
+                assert_eq!(rd.in_range, hd.graded.in_range);
+                assert!((rd.tolerance_bb - hd.graded.tolerance_bb).abs() < 1e-9);
+                outside += u32::from(!rd.in_range);
+                counted += u32::from(rd.in_range && hd.context.street == Street::Preflop);
                 assert_eq!(r.states[rd.step].to_act(), Some(h.hero));
             }
             assert_eq!(r.summary.hero_hand, Some(h.hero_hand()));
         }
+        // Hands outside the reference's range have no mix to deviate from.
+        assert!(outside > 0);
+        assert_eq!(a.deviation().unwrap().decisions, counted);
         let all = a.hands().unwrap();
         assert_eq!(all.len(), stored);
         for h in &all {

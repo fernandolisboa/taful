@@ -17,7 +17,7 @@ use taful_core::range::HandClass;
 use taful_solver::format::FormatError;
 use taful_solver::preflop::{NodeId, PreflopChart};
 
-use crate::difficulty::{self, Aim, Candidate, MIN_REACH, Options};
+use crate::difficulty::{self, Aim, Candidate, MIN_REACH, Options, graded_freq, in_range};
 
 pub use crate::bots::{Bot, ProfiledBot, ReferenceBot};
 pub use taful_core::profile::Profile;
@@ -199,6 +199,10 @@ pub struct GradedDecision {
     /// `hand_evs` are then hero's best-response EVs against the profile, and
     /// this holds the reference EVs and both lines.
     pub vs_profile: Option<VsProfile>,
+    /// The reference brings this hand to the decision. When it does not
+    /// (hero played on with a hand it always folds), `hand_freqs` mean
+    /// nothing and only EV counts in the grade (D39).
+    pub in_range: bool,
 }
 
 /// The exploitative side of a decision graded against a profile (spec §8
@@ -229,12 +233,11 @@ impl GradedDecision {
             .fold(f32::NEG_INFINITY, f32::max);
         (0..self.actions.len())
             .map(|a| {
-                // Against a profile only EV counts (see `grade_at`).
-                let freq = if self.vs_profile.is_some() {
-                    0.0
-                } else {
-                    self.hand_freqs.get(a).copied().unwrap_or(0.0)
-                };
+                let freq = graded_freq(
+                    self.hand_freqs.get(a).copied().unwrap_or(0.0),
+                    self.vs_profile.is_some(),
+                    self.in_range,
+                );
                 let loss = f64::from(best - self.hand_evs.get(a).copied().unwrap_or(best));
                 grade(loss.max(0.0), self.pot_bb, freq, self.tolerance_bb, t)
             })
@@ -630,11 +633,8 @@ impl PreflopTrainer {
         let ev_loss = f64::from(best_ev - evs[chosen]).max(0.0);
         let pot_bb = c.pot_bb(node);
         let tolerance_bb = f64::from(n.exploitability_pct) / 100.0 * pot_bb;
-        let graded_freq = if vs_profile.is_some() {
-            0.0
-        } else {
-            freqs[chosen]
-        };
+        let in_range = in_range(c.reach(node, n.player)[HandClass::of(hand).index()]);
+        let freq = graded_freq(freqs[chosen], vs_profile.is_some(), in_range);
         let range = c.acting_range(node);
         let range_freqs = (0..n.actions.len())
             .map(|a| {
@@ -650,7 +650,7 @@ impl PreflopTrainer {
             hand,
             actions: n.actions.iter().map(|a| a.action).collect(),
             chosen,
-            grade: grade(ev_loss, pot_bb, graded_freq, tolerance_bb, &self.thresholds),
+            grade: grade(ev_loss, pot_bb, freq, tolerance_bb, &self.thresholds),
             hand_freqs: freqs,
             hand_evs: evs,
             range_freqs,
@@ -659,6 +659,7 @@ impl PreflopTrainer {
             tolerance_bb,
             thresholds_version: self.thresholds.version,
             vs_profile,
+            in_range,
         })
     }
 
@@ -830,6 +831,7 @@ impl PreflopTrainer {
                     pot_bb,
                     tolerance_bb: f64::from(n.exploitability_pct) / 100.0 * pot_bb,
                     vs_profile: opponent.is_some(),
+                    in_range: in_range(reach[class.index()]),
                 };
                 Ok(Candidate::new(
                     class,
@@ -1205,6 +1207,58 @@ mod tests {
         let g = t.grade(root, trash, raise).unwrap();
         assert!(g.grade > Grade::Correct, "{g:?}");
         assert!(g.hand_freqs[raise] < 0.01);
+    }
+
+    /// #177: 65o never opens in the HJ, so what the chart plays with it
+    /// against a 3-bet is noise; the 4-bet it "plays" often is no Best.
+    #[test]
+    fn a_costly_play_outside_the_range_is_not_best() {
+        let t = trainer();
+        let node = t
+            .node_at(&"UTG:f,HJ:r250,CO:r750,BTN:f,SB:f,BB:f".parse().unwrap())
+            .unwrap();
+        let four_bet = t
+            .chart()
+            .node(node)
+            .action_index(Action::Raise(1650))
+            .unwrap();
+        let g = t.grade(node, "6s5h".parse().unwrap(), four_bet).unwrap();
+        assert!(!g.in_range);
+        assert!(g.hand_freqs[four_bet] >= t.thresholds().best_min_freq);
+        assert!(g.ev_loss_bb > 2.0, "{g:?}");
+        assert_eq!(g.grade, Grade::Blunder);
+        assert_eq!(g.grades(t.thresholds())[four_bet], Grade::Blunder);
+        // The action with the best EV still is.
+        let best = t.grade(node, g.hand, g.best()).unwrap();
+        assert_eq!(best.grade, Grade::Best);
+    }
+
+    /// Over the whole chart: hands of the range keep the D3 grade, and for
+    /// the others only the EV loss counts.
+    #[test]
+    fn only_hands_outside_the_range_lose_the_frequency_rule() {
+        let t = trainer();
+        let (c, th) = (t.chart(), t.thresholds());
+        let mut outside = 0;
+        for node in (0..c.len()).step_by(7) {
+            let reach = c.reach(node, c.node(node).player);
+            for class in HandClass::all() {
+                let hand = class.combos()[0];
+                let d = t.grade(node, hand, 0).unwrap();
+                assert_eq!(d.in_range, reach[class.index()] >= 0.001);
+                let best = d.hand_evs[d.best()];
+                for (a, g) in d.grades(th).into_iter().enumerate() {
+                    let loss = f64::from(best - d.hand_evs[a]);
+                    let freq = if d.in_range { d.hand_freqs[a] } else { 0.0 };
+                    assert_eq!(g, grade(loss, d.pot_bb, freq, d.tolerance_bb, th));
+                    if !d.in_range && loss > d.tolerance_bb {
+                        assert_ne!(g, Grade::Best, "{} {class}", d.line);
+                        outside += 1;
+                    }
+                }
+            }
+        }
+        assert!(outside > 1000, "{outside}");
     }
 
     #[test]

@@ -103,7 +103,9 @@ fn scale(loss: f64, bounds: &[f64; 3]) -> Grade {
 /// - `ev_loss_bb`: `max_a EV(combo, a) − EV(combo, chosen)` in bb (or
 ///   bb-equivalents for tournaments).
 /// - `pot_bb`: pot before the decision.
-/// - `chosen_freq`: reference frequency of the chosen action for hero's combo.
+/// - `chosen_freq`: reference frequency of the chosen action for hero's combo;
+///   0 when it says nothing about the hand, so that only EV counts (against a
+///   bot profile, D8, or outside the reference's range, D39).
 /// - `tolerance_bb`: the spot's exploitability × pot.
 pub fn grade(
     ev_loss_bb: f64,
