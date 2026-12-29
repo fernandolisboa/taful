@@ -825,7 +825,13 @@ impl Shell {
                         .child(act("log_fold", i18n.tr("table-action-fold"), Action::Fold))
                         .child(act(
                             "log_call",
-                            i18n.tr_args("live-call", &[("amount", money(b.to_call).into())]),
+                            i18n.tr_args(
+                                "live-call",
+                                &[(
+                                    "amount",
+                                    money(felt::call_cost(hand.state()).unwrap_or(0)).into(),
+                                )],
+                            ),
                             if b.call_is_all_in {
                                 Action::AllIn
                             } else {

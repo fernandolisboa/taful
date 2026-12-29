@@ -12,6 +12,7 @@ use gpui::{AnyElement, Context, Div, FontWeight, Stateful, div, prelude::*, px};
 use taful_app::fmt;
 use taful_app::hand_history::Site;
 use taful_app::model::{HandReview, ReviewedDecision, Street, TableKind};
+use taful_app::preflop::Action;
 use taful_app::template::street_id;
 
 use crate::felt::{self, Explain};
@@ -71,18 +72,25 @@ impl Shell {
         )
     }
 
-    /// "Raise para 7", "Call 6,5": the action hero took, with its size.
+    /// "Raise para 7", "Call 6,5": the action hero took, with its size. A
+    /// smaller raise graded as the library's all-in stays "All-in", with no
+    /// amount hero did not bet.
     pub(crate) fn hand_decision_text(&self, d: &ReviewedDecision) -> String {
         let a = d.actions[d.chosen];
-        match self
-            .hand_review
-            .open
-            .as_ref()
-            .and_then(|h| h.states.get(d.step))
-        {
-            Some(state) => felt::action_label(&self.ui, state, a),
-            None => felt::action_short(&self.ui, a),
+        let states = self.hand_review.open.as_ref().map(|h| &h.states);
+        let at = |step: usize| states.and_then(|s| s.get(step));
+        let Some(state) = at(d.step) else {
+            return felt::action_short(&self.ui, a);
+        };
+        let shoved = || {
+            state.bounds().is_some_and(|b| {
+                b.max_to.is_some() && at(d.step + 1).is_some_and(|s| s.players()[b.seat].stack == 0)
+            })
+        };
+        if a == Action::AllIn && !shoved() {
+            return felt::action_short(&self.ui, a);
         }
+        felt::action_label(&self.ui, state, a)
     }
 
     /// What a decision cost: "−0,39 bb", without the sign at zero.

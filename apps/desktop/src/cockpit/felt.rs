@@ -84,7 +84,12 @@ fn spots(k: usize, at: (f32, f32)) -> ((f32, f32), (f32, f32), (f32, f32)) {
     let (x, y) = at;
     // Over a pod at the top (seven players or more) they would leave the
     // stage: they go under it.
-    let cards_y = if y < 90. { y + 58. } else { y - 60. };
+    // Two such pods are close, so their bets stay near their own.
+    let (cards_y, bet_x) = if y < 90. {
+        (y + 58., 78.)
+    } else {
+        (y - 60., 132.)
+    };
     match side(k, at) {
         Side::Hero => (HERO_HAND, (358., 318.), (560., 338.)),
         // Face-down cards sit over the pod's top edge, as designed for the
@@ -92,12 +97,12 @@ fn spots(k: usize, at: (f32, f32)) -> ((f32, f32), (f32, f32), (f32, f32)) {
         Side::Top => ((x + 106., y), (x + 102., y + 64.), (x - 90., y + 42.)),
         Side::Left => (
             (x, cards_y),
-            (x + 132., y + 38. * inward(y)),
+            (x + bet_x, y + 38. * inward(y)),
             (x + 100., y - 38. * inward(y)),
         ),
         Side::Right => (
             (x, cards_y),
-            (x - 132., y + 38. * inward(y)),
+            (x - bet_x, y + 38. * inward(y)),
             (x - 100., y - 38. * inward(y)),
         ),
     }
@@ -525,4 +530,23 @@ pub(super) fn stage(sc: &Scene<'_>, w: f32, h: f32) -> Div {
                 .h(px(STAGE.1 * s))
                 .children(layers),
         )
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn bets_do_not_cover_each_other() {
+        // A pill with a three-digit bet is about 70 by 24.
+        for n in 2..=9 {
+            let bets: Vec<_> = (0..n).map(|k| spots(k, pod_at(k, n)).1).collect();
+            for (i, a) in bets.iter().enumerate() {
+                for b in &bets[i + 1..] {
+                    let apart = (a.0 - b.0).abs() >= 70. || (a.1 - b.1).abs() >= 24.;
+                    assert!(apart, "{n} seats: {a:?} and {b:?}");
+                }
+            }
+        }
+    }
 }

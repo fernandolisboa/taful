@@ -1495,7 +1495,7 @@ impl Shell {
                 match &s.graded {
                     Some(d) => {
                         let mut explain = Explain::of(d);
-                        explain.to_call = s.spot.state().bounds().map(|b| b.to_call);
+                        explain.to_call = felt::call_cost(s.spot.state());
                         col = col.child(felt::explanation(ui, p, &explain));
                         col = story(col);
                     }
