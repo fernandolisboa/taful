@@ -281,7 +281,10 @@ pub fn view(shell: &mut Shell, cx: &mut Context<Shell>) -> AnyElement {
     let bx = bx(&ui);
     let i18n = &ui.i18n;
     let loc = i18n.locale();
-    let visit = (shell.screen_visit, loc);
+    // The count is live (the badge shows it): an item that comes due while
+    // the home is open brings its button.
+    let due = shell.app.due_count().unwrap_or(0);
+    let visit = (shell.screen_visit, loc, due);
     let cached = shell
         .baralho
         .today

@@ -207,10 +207,11 @@ pub struct ShellState {
     /// The shell's `ui` with every size scaled to the window, for the
     /// screens that are laid out from theme sizes.
     pub(crate) scaled: Option<(f32, Rc<Ui>, Rc<Ui>)>,
-    /// The home's data, read once per visit and locale (it takes a dozen
+    /// The home's data, read once per visit, locale
+    /// and count of due reviews (it takes a dozen
     /// queries, and a frame is drawn on every hover).
     pub(crate) today: Option<(
-        (usize, taful_app::i18n::Locale),
+        (usize, taful_app::i18n::Locale, u32),
         Rc<taful_app::today::Today>,
     )>,
     /// Which of the top leaks the home's card shows (0 is the biggest).

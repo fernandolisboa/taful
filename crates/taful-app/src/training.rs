@@ -833,8 +833,10 @@ impl App {
         })?)
     }
 
-    /// The hand class of the latest mistake that reviewed the
-    /// item (what its next review asks about, D35).
+    /// The hand class of the latest mistake in play that reviewed the item
+    /// (what its next review asks about, D35). A miss inside a review does
+    /// not count: the review may have asked a like hand, and each miss
+    /// would lead further from the mistake.
     pub(crate) fn last_missed_class(&self, item_id: &str) -> Result<Option<HandClass>> {
         Ok(self
             .store
@@ -924,8 +926,10 @@ impl App {
                         &item,
                         Rating::from_grade(d.grade),
                         None,
+                        // Its own kind: a miss here does not move what the
+                        // item asks about (`last_missed_class`).
                         Some(Source {
-                            kind: "decision",
+                            kind: "review_decision",
                             id: &id,
                         }),
                     )?;
@@ -2093,6 +2097,18 @@ mod tests {
         a.store_decision(None, &d, &other.context(&t), None)
             .unwrap();
         assert_eq!(a.last_missed_class(&item.id).unwrap(), Some(class));
+
+        // Missing another hand inside the item's review does not either.
+        a.record_spot_decision(&d, &other.context(&t), Some(&item.id))
+            .unwrap();
+        assert_eq!(a.last_missed_class(&item.id).unwrap(), Some(class));
+        // Missing it in play does.
+        a.record_spot_decision(&d, &other.context(&t), None)
+            .unwrap();
+        assert_eq!(
+            a.last_missed_class(&item.id).unwrap(),
+            Some(HandClass::of(other.hand()))
+        );
     }
 
     /// #147: in free play a right answer leaves a mistake's item alone when

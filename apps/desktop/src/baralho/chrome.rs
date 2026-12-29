@@ -12,6 +12,7 @@ use super::{Bx, CANVAS_W, bx, fit, paint, typo, u};
 use crate::Ui;
 use crate::focus::Press;
 use crate::screen::Screen;
+use crate::screens::review::REVIEW_CARD_WIDTH;
 use crate::shell::Shell;
 use crate::theme::alpha;
 
@@ -351,7 +352,13 @@ fn sheet_page(
             .text_color(bx.ink)
             .child(body),
     )
-    .w(u(width));
+    // The review's start and end cards are a reading column: the sheet stops
+    // where they do.
+    .w(u(if shell.screen == Screen::Review {
+        width.min(REVIEW_CARD_WIDTH / super::scale() + 2. * SHEET_PAD)
+    } else {
+        width
+    }));
 
     div()
         .id("page")

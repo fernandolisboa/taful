@@ -88,7 +88,7 @@ impl HeroFit {
 pub struct ShellState {
     /// The home's numbers, read once per visit and locale (a frame is
     /// drawn on every hover).
-    overview: Option<((usize, Locale), Rc<Overview>)>,
+    overview: Option<((usize, Locale, u32), Rc<Overview>)>,
     /// The content column's width on this frame, set by the frame before
     /// it asks for a screen (a small window leaves less than the mockup's).
     pub(super) column: f32,
@@ -100,7 +100,10 @@ pub fn home(shell: &mut Shell, cx: &mut Context<Shell>) -> AnyElement {
     let ui = shell.ui.clone();
     let i18n = &ui.i18n;
     let loc = i18n.locale();
-    let visit = (shell.screen_visit, loc);
+    // The count is live (the badge shows it): an item that comes due while
+    // the home is open brings its button.
+    let due = shell.app.due_count().unwrap_or(0);
+    let visit = (shell.screen_visit, loc, due);
     let cached = shell
         .salao
         .overview
