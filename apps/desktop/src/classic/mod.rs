@@ -87,6 +87,20 @@ pub fn level_look(shell: &Shell) -> crate::level_question::Look {
     crate::level_question::classic_look(shell)
 }
 
+/// The review screen's frame around the item on screen (#152).
+pub fn review(
+    shell: &mut Shell,
+    frame: crate::screens::review::Frame,
+    cx: &mut Context<Shell>,
+) -> AnyElement {
+    shell.review_layout(frame, cx)
+}
+
+/// How the review screen's frame is dressed.
+pub fn review_look(shell: &Shell) -> crate::screens::review::Look {
+    crate::screens::review::classic_look(shell)
+}
+
 pub use crate::felt::{
     card_classic as felt_card, explanation_classic as explanation, panel_classic as felt_panel,
     table_classic as felt_table,

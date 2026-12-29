@@ -1296,6 +1296,7 @@ impl TableScreen {
                     tags: &[],
                     wins: wins.as_deref().unwrap_or(&[]),
                     hidden: &[],
+                    quiet: false,
                 },
             ),
             actions,
@@ -1878,6 +1879,7 @@ impl TableScreen {
                     tags: &felt::seat_tags(&self.ui, &h.seat_profiles),
                     wins: &wins,
                     hidden: &[],
+                    quiet: false,
                 },
             ),
             actions,
@@ -2149,6 +2151,21 @@ impl TableScreen {
     /// against (nothing for the reference bot).
     pub fn bucket_label(ui: &Ui, b: &LeakBucket) -> String {
         let i18n = &ui.i18n;
+        let opponent = taful_app::template::opponent_id(b.opponent.as_deref());
+        format!(
+            "{} · {}",
+            Self::situation_label(ui, b),
+            i18n.tr_args(
+                "leak-vs-profile",
+                &[("profile", i18n.opponent(opponent).into())],
+            )
+        )
+    }
+
+    /// A leak bucket's situation, without its opponent: "Preflop · contra
+    /// 4-bet".
+    pub fn situation_label(ui: &Ui, b: &LeakBucket) -> String {
+        let i18n = &ui.i18n;
         let mut parts = vec![felt::spot_label(ui, &b.spot)];
         if b.street != Street::Preflop {
             parts.push(i18n.tr(&format!("street-{}", street_id(b.street))));
@@ -2157,11 +2174,6 @@ impl TableScreen {
         if let Some(keys) = b.texture.as_deref().and_then(texture_label_keys) {
             parts.push(keys.map(|k| i18n.tr(&k)).join(", "));
         }
-        let opponent = taful_app::template::opponent_id(b.opponent.as_deref());
-        parts.push(i18n.tr_args(
-            "leak-vs-profile",
-            &[("profile", i18n.opponent(opponent).into())],
-        ));
         parts.join(" · ")
     }
 }

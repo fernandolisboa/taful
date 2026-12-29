@@ -291,13 +291,43 @@ fn sheet_page(
         .when(shell.screen == Screen::Lesson, |d| d.child(div().flex_1()))
         .child(replay);
 
+    // A review in its frame lies straight on the felt (#152).
+    let bare = shell.screen == Screen::Review && shell.review_framed();
     // What the sheet's padding leaves the screen, in window pixels.
-    shell.room_w = (width - 2. * SHEET_PAD) * super::scale();
+    shell.room_w = (width - if bare { 0. } else { 2. * SHEET_PAD }) * super::scale();
     // The screens read their sizes from the theme: hand them a scaled one.
     let plain = shell.ui.clone();
     shell.ui = scaled(&mut shell.baralho.scaled, &plain, super::scale());
     let body = shell.screen_body(window, cx);
     shell.ui = plain;
+
+    if bare {
+        return div()
+            .id("page")
+            .absolute()
+            .top(u(NAV_H))
+            .left_0()
+            .right_0()
+            .bottom_0()
+            .flex()
+            .flex_col()
+            .items_center()
+            .overflow_y_scroll()
+            .track_scroll(&shell.scroll)
+            .child(
+                typo::text(15., 400)
+                    .on(div())
+                    .flex()
+                    .flex_col()
+                    .flex_none()
+                    .w(u(width))
+                    .pt(u(10.))
+                    .pb(u(30.))
+                    .text_color(bx.on_felt)
+                    .child(body),
+            )
+            .into_any_element();
+    }
 
     let sheet = kit::page_sheet(
         bx,

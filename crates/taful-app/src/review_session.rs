@@ -120,6 +120,8 @@ pub struct ReviewFacts {
     /// When it is due: now or earlier while it waits for an answer, the
     /// next date once answered.
     pub due: Millis,
+    /// What it is (`None`: a kind this build does not know).
+    pub kind: Option<ItemKind>,
 }
 
 /// Due items read per [`App::next_review`] call.
@@ -135,6 +137,7 @@ impl App {
                 since: item.created_at,
                 reviews: item.reps,
                 due: item.due,
+                kind: ItemKind::parse(&item.kind),
             }))
     }
 
@@ -463,6 +466,7 @@ mod tests {
                     assert_eq!(round.exercise.kind, ExerciseKind::Mdf);
                     let before = app.review_facts(&item_id).unwrap().unwrap();
                     assert!(before.since <= before.due && before.due <= app.now());
+                    assert_eq!(before.kind, Some(ItemKind::CalcExercise));
                     app.calc_submit(&round, Some(round.exercise.answer))
                         .unwrap();
                     let after = app.review_facts(&item_id).unwrap().unwrap();

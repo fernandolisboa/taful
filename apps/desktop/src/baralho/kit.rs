@@ -200,6 +200,29 @@ pub fn btn_padded(
     pad: f32,
     bx: &Bx,
 ) -> Stateful<Div> {
+    btn_with(id, label, None, fill, small, pad, bx)
+}
+
+/// A [`btn`] with the key that also triggers it after its label.
+pub fn btn_keyed(
+    id: impl Into<ElementId>,
+    label: impl Into<SharedString>,
+    key: Div,
+    fill: Fill,
+    bx: &Bx,
+) -> Stateful<Div> {
+    btn_with(id, label, Some(key), fill, true, 14., bx)
+}
+
+fn btn_with(
+    id: impl Into<ElementId>,
+    label: impl Into<SharedString>,
+    key: Option<Div>,
+    fill: Fill,
+    small: bool,
+    pad: f32,
+    bx: &Bx,
+) -> Stateful<Div> {
     let (face, ink) = match fill {
         Fill::Amber => (bx.amber, bx.ink),
         Fill::Ink => (bx.ink, bx.cream),
@@ -220,7 +243,8 @@ pub fn btn_padded(
         .whitespace_nowrap()
         .text_color(ink)
         .group_hover("btn", |s| s.opacity(0.9))
-        .child(label.into());
+        .child(label.into())
+        .children(key);
     Raised {
         face,
         edge: bx.deep,

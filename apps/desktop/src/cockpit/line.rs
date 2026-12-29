@@ -93,7 +93,14 @@ pub(super) fn head(screen: &TableScreen, pal: &Pal, cx: &mut Context<TableScreen
 }
 
 /// One action (or the folds before the first entry) as a chip.
-fn chip(who: &str, what: &str, hero: bool, grade: Option<Grade>, current: bool, pal: &Pal) -> Div {
+pub(super) fn chip(
+    who: &str,
+    what: &str,
+    hero: bool,
+    grade: Option<Grade>,
+    current: bool,
+    pal: &Pal,
+) -> Div {
     let mark = match grade {
         Some(Grade::Best | Grade::Correct) => " ✓",
         _ => "",
