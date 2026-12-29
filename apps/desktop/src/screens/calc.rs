@@ -326,22 +326,21 @@ fn outcome_body(round: &CalcRound, o: &CalcOutcome, short: bool, ui: &Ui, p: &Pa
         (_, true) => ui.i18n.tr("calc-result-right"),
         (_, false) => ui.i18n.tr("calc-result-wrong"),
     };
+    let diff = |g: f64| fmt::number((g - o.exact).abs(), decimals(unit), loc);
     let detail = match o.given {
         None => ui.i18n.tr("calc-detail-skipped"),
         Some(_) if o.correct => ui.i18n.tr("calc-detail-right"),
         Some(g) => ui.i18n.tr_args(
             "calc-detail-off",
             &[
-                (
-                    "diff",
-                    fmt::number((g - o.exact).abs(), decimals(unit), loc).into(),
-                ),
+                ("diff", diff(g).into()),
                 (
                     "unit",
-                    if unit == Unit::Percent {
-                        "percent"
-                    } else {
-                        "other"
+                    match unit {
+                        // "1 point", but "1.0 points" and "2 points".
+                        Unit::Percent if diff(g) == "1" => "point",
+                        Unit::Percent => "percent",
+                        _ => "other",
                     }
                     .into(),
                 ),

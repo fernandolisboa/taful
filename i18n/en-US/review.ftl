@@ -2,7 +2,7 @@
 
 review-due = { $count ->
     [0] Nothing due right now.
-    [one] 1 item due.
+    [1] 1 item due.
    *[other] { $count } items due.
 }
 review-start = Start reviewing
@@ -11,15 +11,18 @@ review-empty = All caught up.
 review-from-lesson = From the lesson “{ $lesson }”
 review-continue = Continue
 review-session-done = { $count ->
-    [one] 1 review done this session.
+    [1] 1 review done this session.
    *[other] { $count } reviews done this session.
 }
 
 home-due-title = Reviews
 home-lesson-test = You finished the open lessons. Take the { $level } test in Lessons to open the next level.
-home-lesson-none = Every lesson is done. More arrive with the next milestones.
+home-lesson-none = Every lesson is done. New ones arrive with app updates.
 home-calc-title = Mental math
-home-calc-recent = { $correct } of { $total } right in your last answers
+home-calc-recent = { $total ->
+    [1] { $correct } of 1 right in your last answer
+   *[other] { $correct } of { $total } right in your last answers
+}
 home-calc-start = Train
 home-progress = { $done } of { $total } lessons done
 home-leaks-title = Top leaks
@@ -29,7 +32,7 @@ review-dealing = Dealing a spot…
 home-calc-short = Drill pot odds, outs and equity against the clock.
 home-due-short = waiting for you now
 
-review-empty-body = Spots you miss at the table, wrong quiz answers and slow calcs land here on their own.
+review-empty-body = Spots you miss at the table, wrong quiz answers and slow mental math land here on their own.
 
 review-go-calc = Practice mental math
 
@@ -38,7 +41,7 @@ next-step-label = Next step
 next-step-review = Reviews
 next-step-table = Table
 next-step-review-title = { $count ->
-    [one] 1 review for today
+    [1] 1 review for today
    *[other] { $count } reviews for today
 }
 next-step-review-body = About { $minutes } min. What you missed comes back before you forget it.
@@ -84,7 +87,7 @@ review-turn-texture = Mark what holds for this flop.
 review-now = your turn
 review-why = Why it is in the queue
 review-why-spot = You missed this spot at the table.
-review-why-range = You missed this hand in the range trainer.
+review-why-range = You missed this hand in the range drill.
 review-why-quiz = You missed this question in the lesson's quiz.
 review-why-calc = This calculation came out wrong or slow last time.
 review-why-texture = You missed this flop in the texture drill.
@@ -97,7 +100,7 @@ review-until-here = So far
 review-back = Back in the queue
 review-back-in = { $days ->
     [0] today
-    [one] in 1 day
+    [1] in 1 day
    *[other] in { $days } days
 }
 review-you-marked = You picked { $answer }
@@ -106,8 +109,8 @@ review-right-answer = Right answer: { $answer }
 review-explanation = Explanation
 review-timer = { $secs } s · target { $target } s
 review-how-graded = How it is graded
-review-how-graded-body = The answer and the time both count. Right within the target leaves the queue for more days.
-review-target = Time target
+review-how-graded-body = The answer and the time both count. Right within the target time leaves the queue for more days.
+review-target = Target time
 review-target-value = { $secs } s
 review-quiz-eyebrow = Quiz · from the lesson “{ $lesson }”
 review-calc-eyebrow = Mental math · { $kind }

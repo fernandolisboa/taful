@@ -35,7 +35,7 @@ tree-soon = Coming soon
 
 tree-glossary-search = Search a term or a definition
 tree-glossary-count = { $count ->
-    [one] 1 term
+    [1] 1 term
    *[other] { $count } terms
 }
 tree-glossary-count-filtered = { $shown } of { $total } terms
@@ -46,7 +46,6 @@ tree-glossary-taught-in = Taught in
 ## Skill tree
 
 tree-state-done = Done
-tree-state-available = Available
 tree-state-locked = Locked
 tree-minutes = { $minutes } min
 tree-best = Best { $score }
@@ -60,7 +59,7 @@ lesson-glossary = Terms in this lesson
 lesson-take-quiz = Take the quiz
 lesson-retake-quiz = Take the quiz again
 lesson-picture-you = You
-lesson-render-error = This lesson failed to render: { $error }
+lesson-render-error = This lesson could not be opened. Try another one; if it keeps failing, install the newest version of { -product }.
 
 ## Quiz
 
@@ -72,7 +71,7 @@ quiz-next = Next
 quiz-finish = See result
 quiz-correct = Correct
 quiz-wrong = Not quite. Answer: { $answer }
-quiz-failed = { $score }. You need { $pass } to pass; the missed questions went to your review queue.
+quiz-failed = { $score }. You need { $pass } to pass; the missed questions went to your reviews.
 quiz-unlocked = Unlocked: { $lessons }
 
 tree-track-progress = { $done } of { $total }
@@ -81,11 +80,11 @@ tree-half-count = +{ $count } half done
 tree-half = guided hand still to play
 tree-half-play = Play the hand
 tree-lessons = { $count ->
-    [one] 1 lesson
+    [1] 1 lesson
    *[other] { $count } lessons
 }
 tree-track-locked = { $count ->
-    [one] 1 lesson
+    [1] 1 lesson
    *[other] { $count } lessons
 } · locked for now. Click to preview.
 
@@ -117,7 +116,8 @@ level-test-title = { $level } test
 level-test-intro = { $questions } questions from this level's lessons. Get { $need } right to pass. Passing opens the next level; it does not mark lessons as done, and wrong answers do not go to your reviews.
 level-test-intro-last = { $questions } questions from this level's lessons. Get { $need } right to pass. This is the last level: passing does not mark lessons as done, and wrong answers do not go to your reviews.
 level-test-start = Start the test
-level-test-error = Something went wrong: { $error }. Try again in a moment.
+level-test-save-failed = The test result was not saved. Check that the disk has free space and choose “See result” again.
+level-test-error = The test could not continue. Try again in a moment.
 level-test-passed = Passed with { $score }.
 level-test-opened = Open now: { $levels }.
 level-test-failed = { $score }. You need { $pass } to pass. Try again whenever you like: the questions change every time.
@@ -136,7 +136,7 @@ lesson-guided-finished = Hand finished.
 
 ## Level question (D25): first run, the gear and Settings › Study
 
-level-question-welcome = Welcome to Taful
+level-question-welcome = Welcome to { -product }
 level-question-change = Your level
 level-question-title = What is your poker level?
 level-question-lead = The Journey starts at the level you pick, and every level up to it opens. Nothing is marked done, and there is no test.
@@ -160,8 +160,8 @@ lesson-spot-recorded = This first answer counts as a table decision. Redoing the
 lesson-spot-not-recorded = Just practice: the first answer is the one that counts.
 lesson-spot-note = Lesson note
 lesson-spot-unavailable = A solver spot goes here
-lesson-spot-no-library = It uses the postflop library, which is not installed on this computer. Pick its folder in Settings. The lesson works without it.
-lesson-spot-unreadable = The postflop library could not be read. Check its folder in Settings. The lesson works without it.
+lesson-spot-no-library = It uses the postflop library, which is not on this computer. Pick its folder in Settings › Data. The lesson works without it.
+lesson-spot-unreadable = The postflop library could not be read. Check its folder in Settings › Data. The lesson works without it.
 lesson-spot-no-flop = The installed library does not have this flop yet. The lesson works without it.
 lesson-spot-no-profile = The installed library has no data for this spot's profile. The lesson works without it.
 lesson-spot-not-in-library = The installed library does not have this situation. The lesson works without it.

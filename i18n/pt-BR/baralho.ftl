@@ -28,7 +28,7 @@ baralho-month-12 = dezembro
 baralho-home-title = Sua mão de hoje
 baralho-home-body = A primeira carta é o seu próximo passo. As outras ficam à mão.
 baralho-home-continue = Continuar · { $track }
-baralho-home-lesson-body = Lição { $n } de { $total }. Uns { $minutes } min de leitura e um quiz.
+baralho-home-lesson-body = Lição { $n } de { $total }. Cerca de { $minutes } min de leitura e um quiz.
 baralho-home-lesson-body-plain = Lição { $n } de { $total }. Uma leitura e um quiz.
 baralho-home-lesson-go = Continuar lição
 baralho-home-lessons-done = Lições
@@ -40,13 +40,13 @@ baralho-home-review-title =
         [1] 1 revisão
        *[other] { $count } revisões
     }
-baralho-home-review-body = Uns { $minutes } min pra não esquecer o que já aprendeu.
+baralho-home-review-body = Cerca de { $minutes } min pra não esquecer o que já aprendeu.
 baralho-home-review-tomorrow = Amanhã tem { $count }.
 baralho-home-review-go = Começar revisão
 baralho-home-review-none-title = Nada pra revisar
 baralho-home-review-none-body = Sua fila está em dia.
-baralho-home-practice = Praticar · seu maior vazamento
-baralho-home-practice-nth = Praticar · { $n }º vazamento
+baralho-home-practice = Praticar · seu maior leak
+baralho-home-practice-nth = Praticar · { $n }º leak
 baralho-home-leak-body =
     { $where }: { $mistakes ->
         [1] 1 erro
@@ -55,7 +55,7 @@ baralho-home-leak-body =
         [1] 1 decisão
        *[other] { $decisions } decisões
     } e { $loss } bb perdidos.
-baralho-on-street-preflop = No preflop
+baralho-on-street-preflop = No pré-flop
 baralho-on-street-flop = No flop
 baralho-on-street-turn = No turn
 baralho-on-street-river = No river

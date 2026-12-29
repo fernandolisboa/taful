@@ -4,6 +4,7 @@
 
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
+use std::sync::Mutex;
 use std::time::Duration;
 
 use gpui::{App, Context, FontWeight, Window, div, prelude::*, px};
@@ -23,6 +24,19 @@ const WINDOW: (f32, f32) = (940., 640.);
 const COLUMN: f32 = 680.;
 /// How long "Try again" waits for the other Taful, with the window frozen.
 const RETRY_PATIENCE: Duration = Duration::from_secs(1);
+
+/// The text of a screen whose data could not be read. The error goes to the
+/// log, once: screens read on every render.
+pub fn read_failed(ui: &Ui, e: &taful_app::Error) -> String {
+    static LAST: Mutex<String> = Mutex::new(String::new());
+    let error = e.to_string();
+    let mut last = LAST.lock().unwrap_or_else(|p| p.into_inner());
+    if *last != error {
+        taful_app::log_error!("reading the data failed: {error}");
+        *last = error;
+    }
+    ui.i18n.tr("screen-read-failed")
+}
 
 pub enum Reason {
     Database(taful_app::Error),

@@ -23,7 +23,7 @@ After a full hand, open the hand review. Step through the hand, look at each dec
 
 ## Find your [leaks](term:leak)
 
-The home screen shows your biggest leaks: groups of spots (configuration, street, node type, texture) where you lost the most EV recently. Use "Drill this" to practice that group directly.
+The home screen shows your biggest leaks: groups of spots (configuration, street, kind of decision, texture) where you lost the most EV recently. Use "Drill this" to practice that group directly.
 
 ## Spaced repetition
 

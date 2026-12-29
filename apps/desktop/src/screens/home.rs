@@ -16,7 +16,9 @@ impl Shell {
         let loc = ui.i18n.locale();
         let home = match self.app.home(loc) {
             Ok(h) => h,
-            Err(e) => return muted(e.to_string(), &ui, &p).into_any_element(),
+            Err(e) => {
+                return muted(crate::failure::read_failed(&ui, &e), &ui, &p).into_any_element();
+            }
         };
 
         let lessons_frac = if home.lessons_total == 0 {

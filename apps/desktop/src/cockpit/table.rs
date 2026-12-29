@@ -1363,13 +1363,10 @@ pub fn table(
     let pane = div().relative().flex_none().w(px(w));
     let trainers = match &screen.trainers {
         Ok(t) => t.clone(),
-        Err(e) => {
+        Err(_) => {
             return pane
                 .h(px(h))
-                .child(notice(
-                    i18n.tr_args("table-chart-error", &[("error", e.clone().into())]),
-                    &pal,
-                ))
+                .child(notice(i18n.tr("table-chart-error"), &pal))
                 .into_any_element();
         }
     };

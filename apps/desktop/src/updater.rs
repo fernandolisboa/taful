@@ -40,6 +40,31 @@ const SMALL_TIMEOUT: Duration = Duration::from_secs(30);
 /// HTTP timeout for the installer download.
 const DOWNLOAD_TIMEOUT: Duration = Duration::from_secs(15 * 60);
 
+/// Which step of an update failed.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Failure {
+    Check,
+    Download,
+    /// The download does not match its published hash.
+    Damaged,
+    Install,
+}
+
+impl Failure {
+    /// The message that says what happened and what to do.
+    fn text_key(self) -> &'static str {
+        match self {
+            Failure::Check => "update-failed-check",
+            Failure::Download => "update-failed-download",
+            Failure::Damaged => "update-failed-damaged",
+            Failure::Install => "update-failed-install",
+        }
+    }
+}
+
+/// A failed download: which step, and the error for the log.
+type DownloadError = (Failure, String);
+
 /// Where an update stands.
 #[derive(Clone)]
 pub enum Status {
@@ -57,8 +82,8 @@ pub enum Status {
         release: Release,
         path: PathBuf,
     },
-    /// The last check or download failed (message for the user).
-    Failed(String),
+    /// The last check, download or install failed (the log says why).
+    Failed(Failure),
 }
 
 impl Status {
@@ -203,16 +228,24 @@ fn fetch_releases() -> Result<Vec<Release>, String> {
 
 /// Downloads and verifies `r`'s installer into `dir` (blocking). A file
 /// already there with the right hash is reused.
-fn download(r: &Release, dir: &Path, generation: u64, done: &AtomicU64) -> Result<PathBuf, String> {
+fn download(
+    r: &Release,
+    dir: &Path,
+    generation: u64,
+    done: &AtomicU64,
+) -> Result<PathBuf, DownloadError> {
+    fn failed(e: impl std::fmt::Display) -> DownloadError {
+        (Failure::Download, e.to_string())
+    }
     let agent = agent(DOWNLOAD_TIMEOUT);
     let sum_text = agent
         .get(&r.checksum.url)
         .call()
         .and_then(|mut resp| resp.body_mut().read_to_string())
-        .map_err(|e| e.to_string())?;
+        .map_err(failed)?;
     let expected = update::parse_checksum(&sum_text)
-        .ok_or_else(|| format!("{}: no SHA-256 in the file", r.checksum.name))?;
-    std::fs::create_dir_all(dir).map_err(|e| e.to_string())?;
+        .ok_or_else(|| failed(format!("{}: no SHA-256 in the file", r.checksum.name)))?;
+    std::fs::create_dir_all(dir).map_err(failed)?;
     let path = dir.join(&r.installer.name);
     if update::sha256_file(&path).is_ok_and(|h| h == expected) {
         done.store(r.installer.size, Ordering::Relaxed);
@@ -220,32 +253,32 @@ fn download(r: &Release, dir: &Path, generation: u64, done: &AtomicU64) -> Resul
     }
     // Per attempt, so an abandoned download never shares the file.
     let part = dir.join(format!("{}.{generation}.part", r.installer.name));
-    let result = (|| -> Result<(), String> {
-        let mut resp = agent
-            .get(&r.installer.url)
-            .call()
-            .map_err(|e| e.to_string())?;
+    let result = (|| -> Result<(), DownloadError> {
+        let mut resp = agent.get(&r.installer.url).call().map_err(failed)?;
         let mut reader = resp.body_mut().as_reader();
-        let mut file = std::fs::File::create(&part).map_err(|e| e.to_string())?;
+        let mut file = std::fs::File::create(&part).map_err(failed)?;
         let mut buf = vec![0u8; 64 * 1024];
         loop {
-            let n = reader.read(&mut buf).map_err(|e| e.to_string())?;
+            let n = reader.read(&mut buf).map_err(failed)?;
             if n == 0 {
                 break;
             }
-            file.write_all(&buf[..n]).map_err(|e| e.to_string())?;
+            file.write_all(&buf[..n]).map_err(failed)?;
             done.fetch_add(n as u64, Ordering::Relaxed);
         }
-        file.sync_all().map_err(|e| e.to_string())?;
+        file.sync_all().map_err(failed)?;
         drop(file);
-        let got = update::sha256_file(&part).map_err(|e| e.to_string())?;
+        let got = update::sha256_file(&part).map_err(failed)?;
         if got != expected {
-            return Err(format!(
-                "{}: SHA-256 mismatch (expected {expected}, got {got})",
-                r.installer.name
+            return Err((
+                Failure::Damaged,
+                format!(
+                    "{}: SHA-256 mismatch (expected {expected}, got {got})",
+                    r.installer.name
+                ),
             ));
         }
-        std::fs::rename(&part, &path).map_err(|e| e.to_string())
+        std::fs::rename(&part, &path).map_err(failed)
     })();
     if result.is_err() {
         let _ = std::fs::remove_file(&part);
@@ -325,7 +358,7 @@ impl Shell {
             Ok(r) => r,
             Err(e) => {
                 taful_app::log_error!("update check failed: {e}");
-                u.status = ready.unwrap_or(Status::Failed(e));
+                u.status = ready.unwrap_or(Status::Failed(Failure::Check));
                 return;
             }
         };
@@ -373,9 +406,9 @@ impl Shell {
                 }
                 s.updater.status = match result {
                     Ok(path) => Status::Ready { release, path },
-                    Err(e) => {
+                    Err((failure, e)) => {
                         taful_app::log_error!("update download failed: {e}");
-                        Status::Failed(e)
+                        Status::Failed(failure)
                     }
                 };
                 s.sync_tray();
@@ -402,7 +435,8 @@ impl Shell {
                 cx.quit();
             }
             Err(e) => {
-                self.updater.status = Status::Failed(e.to_string());
+                taful_app::log_error!("starting the installer failed: {e}");
+                self.updater.status = Status::Failed(Failure::Install);
                 self.sync_tray();
                 cx.notify();
             }
@@ -479,9 +513,7 @@ impl Shell {
             Status::Ready { release, .. } => {
                 i18n.tr_args("update-status-ready", &[("version", ver(release).into())])
             }
-            Status::Failed(e) => {
-                i18n.tr_args("update-status-failed", &[("error", e.clone().into())])
-            }
+            Status::Failed(f) => i18n.tr(f.text_key()),
         }
     }
 

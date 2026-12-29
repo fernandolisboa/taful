@@ -23,7 +23,7 @@ Você já tem as peças: lições, mesa, treinos, revisões e a lista de [leaks]
 
 1. **10 minutos de Revisões.** Se não acabarem, pare no tempo; continue amanhã.
 2. **10 minutos no tema da semana,** no Modo spot ou em Pós-flop. Se o tema é um leak, comece por "Treinar isso".
-3. **5 minutos de Treinos:** cálculo mental, ranges de preflop ou texturas, um por dia.
+3. **5 minutos de Treinos:** cálculo mental, ranges de pré-flop ou texturas, um por dia.
 
 Cinco dias assim dão {{ calc: mul(a=25, b=5) | int }} minutos por semana, pouco mais de duas horas. Se só houver tempo para uma parte, faça a primeira.
 
@@ -32,7 +32,7 @@ Cinco dias assim dão {{ calc: mul(a=25, b=5) | int }} minutos por semana, pouco
 - **Escolha o tema** no começo, pelo maior leak que se repete ou pela próxima lição.
 - **Leia a lição** no primeiro dia e releia no último. A segunda leitura costuma mostrar o que você achou que tinha entendido.
 - **Jogue** com o tema em mente. Um só objetivo por sessão: "hoje presto atenção no tamanho das minhas apostas de river".
-- **Importe as mãos** depois de cada sessão e revise logo as que mais custaram EV. A Revisão de mãos (no Cockpit, "Mãos") só lista as 30 mais recentes.
+- **Importe as mãos** depois de cada sessão e revise logo as que mais custaram EV. Em Revisão de mãos (no Cockpit, "Mãos"), ordene por "EV perdido".
 
 ## Antes e depois de jogar
 

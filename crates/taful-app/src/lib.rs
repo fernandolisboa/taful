@@ -103,6 +103,8 @@ pub enum Error {
     /// built-in theme.
     Invalid(String),
     Io(std::io::Error),
+    /// The backup an import makes first failed: nothing was replaced.
+    SafetyBackup(Box<Error>),
     /// A layout that breaks a rule (layout edit mode).
     Layout(layout::LayoutError),
 }
@@ -111,6 +113,7 @@ impl std::fmt::Display for Error {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
             Error::Store(e) => write!(f, "{e}"),
+            Error::SafetyBackup(e) => write!(f, "backup before the import: {e}"),
             Error::Scheduler(e) => write!(f, "scheduler: {e}"),
             Error::NotEnoughReviews { have, need } => {
                 write!(f, "optimizer: {have} reviews logged, {need} needed")

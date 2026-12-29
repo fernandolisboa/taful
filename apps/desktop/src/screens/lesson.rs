@@ -55,8 +55,9 @@ pub struct TestRun {
     pub feedback: Option<bool>,
     pub started: i64,
     pub result: Option<LevelTestResult>,
-    /// Why the test could not load or its result could not be saved.
-    pub error: Option<String>,
+    /// The test could not load or its result could not be saved (the log
+    /// says why).
+    pub failed: bool,
 }
 
 impl TestRun {
@@ -69,7 +70,7 @@ impl TestRun {
             feedback: None,
             started: 0,
             result: None,
-            error: None,
+            failed: false,
         }
     }
 }
@@ -123,6 +124,9 @@ impl Shell {
         } else if let Some(id) = &self.lesson.current {
             let loc = self.ui.i18n.locale();
             self.lesson.open = Some(self.app.open_lesson(id, loc).map_err(|e| e.to_string()));
+        }
+        if let Some(Err(e)) = &self.lesson.open {
+            taful_app::log_error!("opening a lesson failed: {e}");
         }
     }
 
@@ -642,12 +646,9 @@ impl Shell {
                     )
                     .into_any_element();
             }
-            Some(Err(e)) => {
+            Some(Err(_)) => {
                 return card(&ui, &p)
-                    .child(
-                        ui.i18n
-                            .tr_args("lesson-render-error", &[("error", e.clone().into())]),
-                    )
+                    .child(ui.i18n.tr("lesson-render-error"))
                     .into_any_element();
             }
             Some(Ok(o)) => o.clone(),
@@ -781,7 +782,7 @@ impl Shell {
             Err(e) => {
                 taful_app::log_error!("level test failed to load: {e}");
                 if let Some(run) = self.lesson.test.as_mut() {
-                    run.error = Some(e.to_string());
+                    run.failed = true;
                 }
             }
         }
@@ -822,7 +823,7 @@ impl Shell {
                 Ok(r) => {
                     if let Some(run) = self.lesson.test.as_mut() {
                         run.result = Some(r);
-                        run.error = None;
+                        run.failed = false;
                     }
                 }
                 Err(e) => {
@@ -836,7 +837,7 @@ impl Shell {
                             .last()
                             .zip(view.questions.last())
                             .map(|(a, q)| q.is_correct(*a));
-                        run.error = Some(e.to_string());
+                        run.failed = true;
                     }
                 }
             }
@@ -879,13 +880,13 @@ impl Shell {
         };
         let level = run.level.clone();
         let mut c = card(&ui, &p);
-        if let Some(e) = &run.error {
-            c = c.child(muted(
-                ui.i18n
-                    .tr_args("level-test-error", &[("error", e.clone().into())]),
-                &ui,
-                &p,
-            ));
+        if run.failed {
+            // With the questions on screen, what failed is saving the result.
+            let key = match run.view {
+                Some(_) => "level-test-save-failed",
+                None => "level-test-error",
+            };
+            c = c.child(muted(ui.i18n.tr(key), &ui, &p));
         }
         match (&run.view, &run.result) {
             (None, _) => {

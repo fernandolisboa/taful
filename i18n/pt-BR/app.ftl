@@ -19,17 +19,17 @@ nav-table = Mesa
 nav-hand-review = Revisão de mãos
 nav-trainers = Treinos
 nav-calc = Cálculo mental
-nav-ranges = Ranges de preflop
+nav-ranges = Ranges de pré-flop
 nav-textures = Texturas de flop
 nav-review = Revisões
 nav-settings = Configurações
 
-## Screen descriptions shown until each screen is built
+## Screen descriptions, under each title
 
-screen-home-body = Seu próximo passo, as revisões do dia, seus maiores vazamentos e atalhos.
+screen-home-body = Seu próximo passo, as revisões do dia, seus maiores leaks e atalhos.
 screen-skill-tree-body = Do zero ao pró, por nível ou por tema. Na engrenagem você escolhe como as lições abrem.
 screen-lesson-body = Lições com glossário ao passar o mouse e um quiz no final.
-screen-table-body = Modo spot e mãos completas contra o bot de referência, com cada decisão avaliada pela perda de EV.
+screen-table-body = Modo spot e mãos completas contra bots, com cada decisão avaliada pela perda de EV.
 screen-hand-review-body = Cada decisão da mão com a nota, e um replay passo a passo.
 screen-trainers-body = Exercícios curtos, de 2 a 5 minutos. Cada um vira revisão quando você erra.
 screen-calc-body = Exercícios cronometrados de pot odds, equity e combos, com a conta exata ao lado do atalho.
@@ -37,12 +37,11 @@ screen-ranges-body = Pinte as mãos que você joga num spot, ou responda mão a 
 screen-textures-body = Leia o flop e diga quem ele favorece, depois chute com que frequência e com que tamanho o solver aposta.
 screen-review-body = Sua fila de repetição espaçada: spots que você errou, perguntas de quiz erradas e cálculos lentos ou errados, numa sessão só.
 screen-settings-body = Idioma, aparência, estudo, seus dados e atualizações, cada um na sua aba.
-screen-coming-in = Chega no { $milestone }.
 
 ## Footer
 
 footer-version = Versão { $version }
-footer-offline = Local-first: seus dados ficam neste computador.
+footer-offline = Seus dados ficam neste computador.
 
 # Ícone na bandeja do sistema (D18).
 tray-open = Abrir o { -product }
@@ -51,6 +50,7 @@ tray-install-update = Reiniciar e atualizar para { $version }
 tray-quit = Sair
 
 # Falhas ao salvar.
+screen-read-failed = Não foi possível ler seus dados. Feche o app e abra de novo.
 notice-save-failed = Não foi possível salvar o que você acabou de fazer. Veja se há espaço livre no disco.
 notice-backup-failed = O backup automático falhou. Confira a pasta de backup.
 notice-open-data = Abrir Dados

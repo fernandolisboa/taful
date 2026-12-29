@@ -83,7 +83,9 @@ impl Shell {
         let loc = ui.i18n.locale();
         let list = match self.lesson_list() {
             Ok(l) => l,
-            Err(e) => return muted(e.to_string(), &ui, &p).into_any_element(),
+            Err(e) => {
+                return muted(crate::failure::read_failed(&ui, &e), &ui, &p).into_any_element();
+            }
         };
         let next = list.next.clone();
         let gear = self.study_gear(

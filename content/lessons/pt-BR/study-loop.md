@@ -15,7 +15,7 @@ O Taful roda um ciclo só: jogar, avaliar, revisar, achar leaks, treiná-los e v
 
 ## Jogue e seja avaliado
 
-O modo spot treina uma decisão por vez. As mãos completas vão do preflop ao river contra os bots de referência. Toda decisão sua é avaliada pela perda de [EV](term:ev): o quanto a sua ação foi pior que a melhor, em big blinds.
+O modo spot treina uma decisão por vez. As mãos completas vão do pré-flop ao river contra os bots de referência. Toda decisão sua é avaliada pela perda de [EV](term:ev): o quanto a sua ação foi pior que a melhor, em big blinds.
 
 ## Revise a mão
 
@@ -23,7 +23,7 @@ Depois de uma mão completa, abra a revisão da mão. Avance pela mão, olhe cad
 
 ## Ache os seus [leaks](term:leak)
 
-A tela inicial mostra os seus maiores leaks: grupos de spots (configuração, rodada, tipo de nó, textura) em que você perdeu mais EV recentemente. Use "Treinar isso" para praticar esse grupo direto.
+A tela inicial mostra os seus maiores leaks: grupos de spots (configuração, rodada, tipo de decisão, textura) em que você perdeu mais EV recentemente. Use "Treinar isso" para praticar esse grupo direto.
 
 ## Repetição espaçada
 

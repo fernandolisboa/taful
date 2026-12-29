@@ -301,14 +301,10 @@ pub fn table(
     };
     let trainers = match &screen.trainers {
         Ok(t) => t.clone(),
-        Err(e) => {
+        Err(_) => {
             return page()
                 .child(title(screen))
-                .child(crate::widgets::muted(
-                    i18n.tr_args("table-chart-error", &[("error", e.clone().into())]),
-                    &ui,
-                    &p,
-                ))
+                .child(crate::widgets::muted(i18n.tr("table-chart-error"), &ui, &p))
                 .into_any_element();
         }
     };

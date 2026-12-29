@@ -318,3 +318,11 @@ The window is at least `MIN_WINDOW` (940 × 600, `main.rs`), and every style has
 1. Add the key to `i18n/en-US/<file>.ftl` and `i18n/pt-BR/<file>.ftl`.
 2. A new `.ftl` file also goes in `taful_app::i18n::SOURCES`.
 3. Use it from the UI with `ui.i18n.tr("key")` or `tr_args`.
+4. Use the names in `CONTEXT.md`; a new term gets a row there.
+
+`crates/taful-app/tests/copy.rs` also checks that:
+
+- something shows the key: it is named in the code whole, or by a template (`theme-{key}`) whose gap holds a value the code or the content names;
+- no text uses a word of the people who build the app (list in the test) or a name `CONTEXT.md` rules out;
+- a count has its singular, written `[1]`. `[one]` also takes 0 in Portuguese, so it is not allowed;
+- no text shows a raw error (`{ $error }`). Say what happened and what to do, and send the error to the log with `log_error!`.

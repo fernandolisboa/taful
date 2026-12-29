@@ -3,7 +3,7 @@
 ## Table screen
 
 table-mode-drill = Drill
-table-subtitle-hand = Full hands vs bots (the reference or the profile you pick), cash 6-max 100bb: preflop from the charts, flop and turn from the solved library, river solved on the spot.
+table-subtitle-hand = Full hands vs bots (the reference or the profile you pick), cash 6-max 100bb: preflop from the charts, flop and turn from the postflop library, river solved on the spot.
 table-subtitle-drill = Drilling a leak: { $bucket }
 table-hand-over-unsolved = The hand stops here: the app does not have the flop solved for this sequence of actions yet. What you played so far is graded. Go on to the next hand.
 table-hand-over-range = The hand stops here: after the earlier actions, the solution never gets to this point with your cards. What you played so far is graded. Go on to the next hand.
@@ -44,11 +44,14 @@ texture-connected-2 = very connected
 
 ## Home: leaks
 
-home-leak-stats = { $mistakes } mistakes in { $decisions } decisions, { $loss } bb lost
+home-leak-stats = { $mistakes ->
+    [1] 1 mistake
+   *[other] { $mistakes } mistakes
+} in { $decisions ->
+    [1] 1 decision
+   *[other] { $decisions } decisions
+}, { $loss } bb lost
 home-leak-drill = Drill this
-
-## Review session
-
 
 ## Hand review
 
@@ -71,13 +74,24 @@ hand-review-empty-title = No hands yet
 
 hand-import-button = Import hands (PokerStars, GG)
 hand-import-running = Importing…
-hand-import-hint = Pick hand-history files from PokerStars or GG (cash No Limit Hold'em): every decision the library covers gets a grade, and mistakes go to your reviews.
-hand-import-report = { $imported } hands imported · { $skipped } already here, skipped · { $failed } not imported
-hand-import-graded = { $graded } decisions graded, { $mistakes } of them mistakes (now in your reviews).
+hand-import-hint = Pick hand-history files from PokerStars or GG (cash No Limit Hold'em): every decision the charts and the postflop library cover gets a grade, and mistakes go to your reviews.
+hand-import-report = { $imported ->
+    [1] 1 hand imported
+   *[other] { $imported } hands imported
+} · { $skipped } already here, skipped · { $failed } not imported
+hand-import-graded = { $graded ->
+    [0] No decisions graded
+    [1] 1 decision graded
+   *[other] { $graded } decisions graded
+}{ $mistakes ->
+    [0] , no mistakes.
+    [1] , 1 mistake (now in your reviews).
+   *[other] , { $mistakes } mistakes (now in your reviews).
+}
 hand-import-failed = { $site } hand { $id }: { $why }
 hand-import-more = …and { $n } more not imported.
-hand-import-unreadable = Could not read { $file }: { $error }
-hand-import-error = The import did not start: { $error }
+hand-import-unreadable = { $file } could not be read. Check that the file is still there and that no other program is using it.
+hand-import-error = The import failed, and no hand was stored. Check that the disk has free space and try again.
 import-site-pokerstars = PokerStars
 import-site-gg = GG
 import-why-game = another game ({ $detail })
@@ -88,13 +102,13 @@ import-why-blinds = unusual blinds (a dead or missing blind)
 import-why-extra-money = extra money in the pot (Cash Drop)
 import-why-no-hero = your cards are not in the hand
 import-why-players = fewer than 2 or more than 9 players
-import-why-malformed = text the importer could not follow ({ $detail })
-import-ungraded-table-size = No grades from here on: the table did not have 6 players, and the library is for 6-max.
-import-ungraded-stacks = No grades from here on: the stacks were far from 100 bb, and the library is for 100 bb.
-import-ungraded-off-tree = No grades from here on: a bet size or line the library does not have (a limp, for example).
+import-why-malformed = the text is incomplete or in a format the app does not know
+import-ungraded-table-size = No grades from here on: the table did not have 6 players, and the solutions are for 6-max.
+import-ungraded-stacks = No grades from here on: the stacks were far from 100 bb, and the solutions are for 100 bb.
+import-ungraded-off-tree = No grades from here on: a bet size or line the solutions do not have (a limp, for example).
 import-ungraded-unsolved = No grades from here on: this preflop line has no solved flop yet.
 import-ungraded-unsolved-flop = No grades from here on: this flop (or turn) is not solved yet.
-import-ungraded-no-library = No grades from here on: the postflop library is not installed.
+import-ungraded-no-library = No grades from here on: the postflop library is not installed. Pick its folder in Settings › Data.
 import-ungraded-not-in-range = No grades from here on: your hand left the solved ranges.
 
 ## Live hand logger (D31, #107)
@@ -102,12 +116,14 @@ import-ungraded-not-in-range = No grades from here on: your hand left the solved
 import-site-live = Live
 hand-review-logged = Logged by you at a live table. Other players' cards show only if you wrote them down.
 live-open = Log a live hand
-live-saved = { $graded ->
-    [one] Hand logged: 1 decision graded
-   *[other] Hand logged: { $graded } decisions graded
+live-save-failed = The hand was not saved. It is still here: check that the disk has free space and try again.
+live-saved = Hand logged: { $graded ->
+    [0] no decisions graded
+    [1] 1 decision graded
+   *[other] { $graded } decisions graded
 }{ $mistakes ->
     [0] , no mistakes.
-    [one] , 1 mistake (now in your reviews).
+    [1] , 1 mistake (now in your reviews).
    *[other] , { $mistakes } mistakes (now in your reviews).
 }
 live-title = Log a live hand
@@ -135,7 +151,7 @@ live-pick-flop = Which cards came on the flop?
 live-pick-turn = Which card came on the turn?
 live-pick-river = Which card came on the river?
 live-pick-hint = { $n ->
-    [one] 1 card to go.
+    [1] 1 card to go.
    *[other] { $n } cards to go.
 }
 live-over = Hand over
@@ -156,7 +172,7 @@ live-error-amount = Type the bet's total, for example 15 or 7.50.
 
 # The hand list (#153).
 hand-list-tally = { $hands ->
-    [one] 1 stored hand
+    [1] 1 stored hand
    *[other] { $hands } stored hands
 } · { $mistakes } with a mistake · { $loss } bb of EV lost
 hand-filter-all = All
@@ -196,7 +212,10 @@ hand-ending-hero-folded = { $street } · you folded
 hand-ending-others-folded = { $street } · everyone folded
 hand-ending-unfinished = { $street } · left before the end
 hand-ending-left-library = { $street } · outside the library
-hand-list-tally-short = { $hands } hands · { $mistakes } with a mistake
+hand-list-tally-short = { $hands ->
+    [1] 1 hand
+   *[other] { $hands } hands
+} · { $mistakes } with a mistake
 hand-import-short = Import hands
 hand-filter-source-any = Any source
 hand-filter-position-any = Any position

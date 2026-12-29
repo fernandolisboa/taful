@@ -36,4 +36,4 @@ No meio de dois jogadores você pode levar um raise de trás depois de pagar. Se
 
 ## No Taful
 
-O primeiro recorte treina spots pós-flop heads-up, onde a biblioteca tem árvores resolvidas; mãos completas com três ou mais jogadores depois do flop terminam ali. Estes princípios ajudam quando você joga em outros lugares.
+O Taful treina spots pós-flop heads-up, os que a biblioteca pós-flop tem resolvidos; mãos completas com três ou mais jogadores depois do flop terminam ali. Estes princípios ajudam quando você joga em outros lugares.

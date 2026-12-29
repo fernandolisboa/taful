@@ -1660,9 +1660,7 @@ impl TableScreen {
                 "table-postflop-missing",
                 &[("dir", t.library_dir.display().to_string().into())],
             )),
-            Err(e) => {
-                Some(i18n.tr_args("table-postflop-error", &[("error", e.to_string().into())]))
-            }
+            Err(_) => Some(i18n.tr("table-postflop-error")),
         }
     }
 
@@ -2240,13 +2238,10 @@ impl TableScreen {
         let ui = self.ui.clone();
         let trainers = match &self.trainers {
             Ok(t) => t.clone(),
-            Err(e) => {
+            Err(_) => {
                 return div()
                     .text_color(p.text_muted)
-                    .child(
-                        ui.i18n
-                            .tr_args("table-chart-error", &[("error", e.clone().into())]),
-                    )
+                    .child(ui.i18n.tr("table-chart-error"))
                     .into_any_element();
             }
         };

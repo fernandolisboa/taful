@@ -1,6 +1,6 @@
 # Treino de cálculo mental (spec §11).
 
-calc-intro = Responda rápido: certo dentro do tempo-alvo vale Bom, dentro da metade vale Fácil. Respostas erradas ou lentas vão para a sua fila de revisão.
+calc-intro = Responda rápido: certo dentro do tempo-alvo vale Bom, dentro da metade vale Fácil. Respostas erradas ou lentas vão para as suas revisões.
 calc-mixed = Misto
 calc-kind-outs = Outs
 calc-kind-rule_of_2_and_4 = Regra do 2 e do 4
@@ -12,7 +12,7 @@ calc-kind-equity_vs_range = Equity contra range
 
 calc-prompt-outs = Você tem { $hero } contra { $villain } em { $board }. Quantos outs você tem?
 calc-prompt-rule_of_2_and_4 = { $outs } outs, { $cards ->
-    [one] uma carta
+    [1] uma carta
    *[other] duas cartas
 } por vir. Chance de acertar, em %?
 calc-prompt-pot_odds = Pote { $pot } bb, o adversário aposta { $bet } bb. Equity necessária para pagar, em %?
@@ -39,7 +39,7 @@ calc-result-right = Certo
 calc-result-wrong = Errado
 calc-result-skipped = Pulado
 calc-your-answer = Sua resposta: { $value }
-calc-queued = { $kind } está na sua fila de revisão.
+calc-queued = { $kind } está nas suas revisões.
 
 rating-again = De novo
 rating-hard = Difícil
@@ -57,26 +57,26 @@ drills-calc-example = pagar 50 num pote de 150?
 drills-calc-pace = Média de { $secs } s, { $accuracy }% de acerto
 drills-calc-none = Nenhuma resposta ainda
 drills-ranges-tag = Dois modos
-drills-ranges-title = Ranges de preflop
+drills-ranges-title = Ranges de pré-flop
 drills-ranges-body = Pinte o range de um spot ou responda mão a mão.
 drills-ranges-share = { $position } abre { $pct }% das mãos
 drills-ranges-modes = Pintar a grade · Mão a mão
 drills-textures-tag = Flops do solver
 drills-textures-title = Texturas de flop
 drills-textures-body = Leia o flop, depois chute o que o solver faz.
-drills-textures-example = Seco · arco-íris · vantagem do BTN
+drills-textures-example = Seco · rainbow · vantagem do BTN
 drills-textures-flops = { $count ->
-    [one] { $count } flop
+    [1] { $count } flop
    *[other] { $count } flops
 }
-drills-textures-no-library = Precisa da biblioteca do solver
+drills-textures-no-library = Precisa da biblioteca pós-flop
 calc-back = ← Voltar aos treinos
 
 ## Range trainer, paint the grid (D29, #103).
 
 ranges-back = ← Voltar aos treinos
 ranges-spot-open = { $position } · abre { $size } bb · { $stack } bb
-ranges-spot-vs = { $position } contra abertura do { $opener } ({ $size } bb) · { $stack } bb
+ranges-spot-vs = { $position } contra o open do { $opener } ({ $size } bb) · { $stack } bb
 ranges-prompt-open = Marque as mãos que você abre.
 ranges-prompt-play = Pinte o que é raise e o que é call.
 ranges-brush-raise = Raise (R)
@@ -84,7 +84,7 @@ ranges-brush-call = Call (C)
 ranges-situation = Situação
 ranges-situation-any = Aleatória
 ranges-situation-open = Abrir o pote
-ranges-situation-vs = Contra abertura
+ranges-situation-vs = Contra open
 ranges-position = Sua posição
 ranges-position-any = Aleatória
 ranges-opener = Quem abriu
@@ -115,20 +115,23 @@ ranges-chart-open = abre
 ranges-chart-raise = raise
 ranges-chart-call = call
 ranges-reviews = { $count ->
-    [one] 1 mão errada virou revisão.
+    [1] 1 mão errada virou revisão.
    *[other] { $count } mãos erradas viraram revisão.
 }
 ranges-perfect = Tudo certo. Nenhuma revisão nova.
-ranges-grade-failed = Não deu para salvar a correção. Tente de novo.
-ranges-unavailable = Não deu para abrir o chart de preflop.
+ranges-grade-failed = Não foi possível salvar a correção. Veja se há espaço livre no disco e tente de novo.
+ranges-unavailable = Não foi possível abrir o chart de pré-flop. Feche e abra o { -product }; se continuar, instale a versão mais nova.
 ## Range trainer, hand by hand (D29, #104).
 
 ranges-mode-paint = Pintar a grade
 ranges-mode-hands = Mão a mão
 ranges-hand-prompt = Qual a sua jogada com esta mão?
-ranges-hand-failed = Não deu para dar a próxima mão. Tente recomeçar.
+ranges-hand-failed = Não foi possível dar a próxima mão. Clique em Recomeçar.
 ranges-session = Sessão
-ranges-session-right = { $right } de { $count } certas até agora
+ranges-session-right = { $count ->
+    [1] { $right } de 1 certa até agora
+   *[other] { $right } de { $count } certas até agora
+}
 ranges-timer = Tempo por mão
 ranges-timer-off = Sem relógio
 ranges-timer-secs = { $secs } s
@@ -136,10 +139,13 @@ ranges-hands-hint = Responda pelos botões ou pelas teclas ao lado de cada um. S
 ranges-restart = Recomeçar
 ranges-again = Nova sessão
 ranges-hands-grid = O chart do spot. Com × e contorno: as mãos que você errou.
-ranges-hands-score = { $right } de { $count } mãos certas
+ranges-hands-score = { $count ->
+    [1] { $right } de 1 mão certa
+   *[other] { $right } de { $count } mãos certas
+}
 ranges-hands-ev = Perda média de EV: { $amount } bb por mão
 ranges-hands-timeouts = { $count ->
-    [one] 1 mão sem resposta a tempo.
+    [1] 1 mão sem resposta a tempo.
    *[other] { $count } mãos sem resposta a tempo.
 }
 ranges-hands-more = e mais { $count }
@@ -149,9 +155,9 @@ ranges-line-timeout = { $hand }: tempo esgotado · melhor { $best }
 
 ## Texture drills (D30)
 textures-intro = Seco ou molhado: molhado é ter dois ou mais pontos somando naipes (dois naipes 1, monotone 2) e conexão (conectado 1, muito conectado 2), menos 1 se o flop for pareado. Vantagem: quem tem 8 pontos de equity a mais; perto disso, quem tem 5 pontos a mais de mãos muito fortes (as 10% melhores neste flop).
-textures-no-library = Precisa da biblioteca do solver
-textures-no-library-body = Este treino usa os flops resolvidos da biblioteca pós-flop, que ainda não está neste computador. Escolha a pasta dela em Configurações.
-textures-deal-failed = Não deu para dar um flop agora. Tente outro spot.
+textures-no-library = Precisa da biblioteca pós-flop
+textures-no-library-body = Este treino usa os flops da biblioteca pós-flop, que não está neste computador. Escolha a pasta dela em Configurações › Dados.
+textures-deal-failed = Não foi possível dar um flop agora. Tente outro spot.
 textures-who = { $aggressor } fez a última aposta antes do flop; { $defender } pagou.
 textures-step-read = 1. Leia o flop
 textures-step-solver = 2. Chute o solver
@@ -164,7 +170,7 @@ textures-dry = Seco
 textures-wet = Molhado
 textures-unpaired = Sem par
 textures-paired = Pareado
-textures-rainbow = Arco-íris
+textures-rainbow = Rainbow
 textures-two-tone = Dois naipes
 textures-monotone = Monotone
 textures-disconnected = Desconectado
@@ -203,10 +209,12 @@ calc-detail-skipped = Sem resposta.
 calc-detail-off =
     { $side ->
         [below] { $unit ->
+            [point] Ficou { $diff } ponto abaixo.
             [percent] Ficou { $diff } pontos abaixo.
            *[other] Ficou { $diff } abaixo.
         }
        *[above] { $unit ->
+            [point] Ficou { $diff } ponto acima.
             [percent] Ficou { $diff } pontos acima.
            *[other] Ficou { $diff } acima.
         }
@@ -244,13 +252,13 @@ calc-number = exercício { $n }
 calc-session = Sessão
 calc-session-so-far = até agora
 calc-session-of = { $count ->
-    [one] de { $count } certa
+    [1] de { $count } certa
    *[other] de { $count } certas
 }
 calc-session-empty = Nenhuma resposta ainda nesta sessão.
 calc-session-mean = Tempo médio
 calc-session-target = Alvo
-calc-session-queued = Na fila de revisão
+calc-session-queued = Nas revisões
 calc-yes = sim
 calc-no = não
 calc-rule-title = Como a nota sai
@@ -303,14 +311,17 @@ ranges-before = Este spot antes
 ranges-before-none = Primeira vez neste spot.
 ranges-before-today = Hoje
 ranges-before-yesterday = Ontem
-ranges-before-days = Há { $count } dias
+ranges-before-days = { $count ->
+    [1] Há 1 dia
+   *[other] Há { $count } dias
+}
 ranges-before-score = { $pct }% dos combos
 ranges-before-mistakes = { $count ->
     [0] sem erros
-    [one] { $count } mão errada
+    [1] { $count } mão errada
    *[other] { $count } mãos erradas
 }
 ranges-before-queued = { $count ->
-    [one] { $count } mão deste spot está nas revisões.
+    [1] { $count } mão deste spot está nas revisões.
    *[other] { $count } mãos deste spot estão nas revisões.
 }

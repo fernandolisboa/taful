@@ -35,4 +35,4 @@ Plan the sizes so the stacks go in by the river when you want them to. A common 
 
 ## In Taful
 
-The postflop library offers a fixed set of sizes per spot, the sizes the solver used. A size that is not on the menu is not an option in the trainer. Watch which sizes the reference strategy uses most on each texture.
+The postflop library offers a fixed set of sizes per spot, the sizes the solver used. A size that is not on the menu is not an option at the table. Watch which sizes the reference strategy uses most on each texture.
