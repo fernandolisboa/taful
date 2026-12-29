@@ -2,11 +2,19 @@
 //! hero's options, then the table's own explanation and the author's note.
 //! Spots are found in the background (a library file is read, a river may
 //! be solved); without the library the lesson says so in their place.
+//!
+//! The table's letters answer a spot too (#176). The page scrolls and may
+//! hold several, so they go to one open spot in view ([`takes_letters`]);
+//! any other shows its keys faint.
 
+use std::cell::Cell;
 use std::collections::HashMap;
+use std::rc::Rc;
 use std::sync::Arc;
 
-use gpui::{AnyElement, Context, Task, div, prelude::*, px};
+use gpui::{
+    AnyElement, Bounds, Context, KeyDownEvent, Pixels, Task, Window, canvas, div, prelude::*, px,
+};
 use taful_app::lesson_spot::{NoSpot, SpotDraft, solves_river};
 use taful_app::model::{DrillSpot, OpenLesson, Trainers};
 use taful_app::preflop::{Action, GradedDecision};
@@ -17,7 +25,44 @@ use crate::felt::{self, Explain};
 use crate::focus::Press;
 use crate::screens::table::{spot_prompt, story_columns};
 use crate::shell::Shell;
-use crate::widgets::{button, card, glossed, muted, subhead, title};
+use crate::widgets::{button, button_keyed, card, glossed, muted, subhead, title};
+
+/// How much of a spot is on screen.
+#[derive(Clone, Copy, Default, PartialEq)]
+struct Seen {
+    /// The row of buttons is whole, not cut by the page's edge.
+    row: bool,
+    /// The share of the table in view.
+    table: f32,
+    /// Tab is on one of the buttons.
+    focused: bool,
+}
+
+/// The table's share that has the board and hero's cards in view, in every
+/// style (its top has only the far seats).
+const TABLE_IN_VIEW: f32 = 0.7;
+
+/// The spot, of the open ones in the text's order, that the letters answer:
+/// the one Tab is on, or else the one most in view. A spot counts only with
+/// its cards and all its buttons on screen: the answer is recorded.
+fn takes_letters(open: &[Seen]) -> Option<usize> {
+    if let Some(i) = open.iter().position(|s| s.row && s.focused) {
+        return Some(i);
+    }
+    let mut best: Option<usize> = None;
+    for (i, s) in open.iter().enumerate() {
+        if s.row && s.table >= TABLE_IN_VIEW && best.is_none_or(|b| s.table > open[b].table) {
+            best = Some(i);
+        }
+    }
+    best
+}
+
+/// The share of `at.0..at.1` inside `clip.0..clip.1`.
+fn share(at: (f32, f32), clip: (f32, f32)) -> f32 {
+    let shown = at.1.min(clip.1) - at.0.max(clip.0);
+    (shown / (at.1 - at.0).max(1.)).clamp(0., 1.)
+}
 
 /// The open lesson's spots, by [`SpotDraft::key`].
 #[derive(Default)]
@@ -33,6 +78,8 @@ struct SpotRun {
     found: Option<Result<Box<DrillSpot>, NoSpot>>,
     /// The answer on screen, and whether it was the one recorded.
     answer: Option<(Box<GradedDecision>, bool)>,
+    /// How the last frame painted the spot.
+    seen: Rc<Cell<Seen>>,
     _task: Task<()>,
 }
 
@@ -90,10 +137,70 @@ impl Shell {
                 SpotRun {
                     found: None,
                     answer: None,
+                    seen: Rc::default(),
                     _task: task,
                 },
             );
         }
+    }
+
+    /// The open spot the letters answer now.
+    fn live_spot(&self) -> Option<&SpotDraft> {
+        let Some(Ok(open)) = &self.lesson.open else {
+            return None;
+        };
+        let (drafts, seen): (Vec<_>, Vec<_>) = (open.doc.spots())
+            .filter_map(|d| {
+                let run = self.lesson.spots.runs.get(&d.key())?;
+                let waits = matches!(run.found, Some(Ok(_))) && run.answer.is_none();
+                waits.then(|| (d, run.seen.get()))
+            })
+            .unzip();
+        takes_letters(&seen).map(|i| drafts[i])
+    }
+
+    /// A quiz question that takes a typed number is waiting: the digits
+    /// are its own.
+    fn quiz_takes_digits(&self) -> bool {
+        self.lesson.quiz.as_ref().is_some_and(|run| {
+            run.result.is_none()
+                && run.feedback.is_none()
+                && (run.view.questions.get(run.index)).is_some_and(|q| q.numeric.is_some())
+        })
+    }
+
+    /// A key that answers the spot on screen, as on the table; `true` when
+    /// it did.
+    pub(crate) fn lesson_spot_key(&mut self, ev: &KeyDownEvent, window: &mut Window) -> bool {
+        let ks = &ev.keystroke;
+        if ev.is_held
+            || ks.modifiers.control
+            || ks.modifiers.alt
+            || ks.modifiers.platform
+            || self.lesson.test.is_some()
+        {
+            return false;
+        }
+        let (Some(draft), Some(trainers)) = (self.live_spot(), &self.lesson.spots.trainers) else {
+            return false;
+        };
+        let Some(Some(Ok(spot))) = self
+            .lesson
+            .spots
+            .runs
+            .get(&draft.key())
+            .map(|r| r.found.as_ref())
+        else {
+            return false;
+        };
+        let actions = spot.actions(trainers);
+        let Some(i) = key_hit(&spot_keys(&actions, self.quiz_takes_digits()), &ks.key) else {
+            return false;
+        };
+        let draft = draft.clone();
+        self.lesson_spot_answer(&draft, actions[i]);
+        window.focus(&self.focus);
+        true
     }
 
     fn lesson_spot_answer(&mut self, draft: &SpotDraft, action: Action) {
@@ -167,23 +274,28 @@ impl Shell {
             (None, Some(tr)) => spot.actions(tr),
             _ => Vec::new(),
         };
-        let mut row = div().flex().flex_wrap().gap(px(t.spacing.sm)).children(
-            actions.into_iter().enumerate().map(|(i, a)| {
-                let draft = draft.clone();
-                button(
-                    ("spot_act", i),
-                    felt::action_label(&ui, &state, a),
-                    matches!(a, Action::Raise(_) | Action::AllIn),
-                    &ui,
-                    &p,
-                )
-                .press(cx.listener(move |this, _, window, cx| {
-                    this.lesson_spot_answer(&draft, a);
-                    window.focus(&this.focus);
-                    cx.notify();
-                }))
-            }),
-        );
+        let keys = spot_keys(&actions, self.quiz_takes_digits());
+        let live = self.live_spot().is_some_and(|d| d.key() == key);
+        // Where this frame paints the buttons.
+        let row_at = Rc::<Cell<Bounds<Pixels>>>::default();
+        let row = div().relative().flex().flex_wrap().gap(px(t.spacing.sm));
+        let mut row = row.children(actions.into_iter().enumerate().map(|(i, a)| {
+            let draft = draft.clone();
+            button_keyed(
+                ("spot_act", i),
+                felt::action_label(&ui, &state, a),
+                keys[i],
+                live,
+                matches!(a, Action::Raise(_) | Action::AllIn),
+                &ui,
+                &p,
+            )
+            .press(cx.listener(move |this, _, window, cx| {
+                this.lesson_spot_answer(&draft, a);
+                window.focus(&this.focus);
+                cx.notify();
+            }))
+        }));
         // The panel goes beside the table, or under it across the column.
         let beside = felt::panel_fits_beside(&ui, self.room_w, t.spacing.xl);
         let mut panel = felt::panel(&ui, &p).when(!beside, |d| d.w(px(self.room_w)));
@@ -255,6 +367,7 @@ impl Shell {
                     .gap(px(t.spacing.xl))
                     .child(
                         div()
+                            .relative()
                             .flex()
                             .flex_col()
                             .gap(px(t.spacing.lg))
@@ -266,7 +379,8 @@ impl Shell {
                                 false,
                                 felt::room_scale(&ui, self.room_w, t.spacing.xl),
                             ))
-                            .child(row),
+                            .child(row.child(span(&row_at)))
+                            .children(run.map(|r| watch(&r.seen, row_at))),
                     )
                     .child(panel),
             )
@@ -332,5 +446,123 @@ impl Shell {
                 .children(streets)
                 .into_any_element(),
         )
+    }
+}
+
+/// A child that reports where its parent is painted.
+fn span(at: &Rc<Cell<Bounds<Pixels>>>) -> impl IntoElement + use<> {
+    let at = at.clone();
+    canvas(|_, _, _| (), move |b, _, _, _| at.set(b))
+        .absolute()
+        .top_0()
+        .left_0()
+        .size_full()
+}
+
+/// The last child of the column with the table and, under it, the buttons
+/// painted at `row`: keeps in `seen` how much of them is on screen.
+fn watch(seen: &Rc<Cell<Seen>>, row: Rc<Cell<Bounds<Pixels>>>) -> impl IntoElement + use<> {
+    let seen = seen.clone();
+    canvas(
+        |_, _, _| (),
+        move |column, _, window, _| {
+            let clip = window.content_mask().bounds;
+            let clip = (f32::from(clip.top()), f32::from(clip.bottom()));
+            let row = row.get();
+            let now = Seen {
+                row: f32::from(row.top()) >= clip.0 && f32::from(row.bottom()) <= clip.1,
+                table: share((column.top().into(), row.top().into()), clip),
+                focused: crate::focus::mark_within(&row),
+            };
+            // The keys on the buttons follow in the next frame.
+            if seen.replace(now) != now {
+                window.request_animation_frame();
+            }
+        },
+    )
+    .absolute()
+    .top_0()
+    .left_0()
+    .size_full()
+}
+
+/// The key of each action's button. The sizes lose their digits while a
+/// quiz question takes them.
+fn spot_keys(actions: &[Action], digits_taken: bool) -> Vec<&'static str> {
+    let mut keys = felt::action_keys(actions);
+    if digits_taken {
+        for k in &mut keys {
+            if k.starts_with(|c: char| c.is_ascii_digit()) {
+                *k = "";
+            }
+        }
+    }
+    keys
+}
+
+/// The action `key` presses.
+fn key_hit(keys: &[&str], key: &str) -> Option<usize> {
+    keys.iter()
+        .position(|k| !k.is_empty() && k.eq_ignore_ascii_case(key))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_tables_letters_answer_a_spot() {
+        let one = [
+            Action::Fold,
+            Action::Call,
+            Action::Raise(900),
+            Action::AllIn,
+        ];
+        let keys = spot_keys(&one, false);
+        assert_eq!(keys, ["F", "C", "R", "A"]);
+        for (i, k) in ["f", "c", "r", "a"].into_iter().enumerate() {
+            assert_eq!(key_hit(&keys, k), Some(i));
+        }
+        assert_eq!(key_hit(&keys, "x"), None);
+    }
+
+    #[test]
+    fn letters_go_to_the_spot_in_view() {
+        let spot = |row, table, focused| Seen {
+            row,
+            table,
+            focused,
+        };
+        assert_eq!(takes_letters(&[]), None);
+        // Only the buttons are left at the page's top: the next spot, whole,
+        // takes them; alone, it takes none.
+        let left = spot(true, 0., false);
+        assert_eq!(takes_letters(&[left, spot(true, 1., false)]), Some(1));
+        assert_eq!(takes_letters(&[left]), None);
+        // Buttons cut by the edge.
+        assert_eq!(takes_letters(&[spot(false, 1., false)]), None);
+        // Two whole spots: the first, unless Tab is on the second.
+        let whole = spot(true, 1., false);
+        assert_eq!(takes_letters(&[whole, whole]), Some(0));
+        assert_eq!(takes_letters(&[whole, spot(true, 1., true)]), Some(1));
+    }
+
+    #[test]
+    fn the_share_in_view() {
+        assert_eq!(share((100., 200.), (0., 400.)), 1.);
+        assert_eq!(share((-50., 50.), (0., 400.)), 0.5);
+        assert_eq!(share((-300., -100.), (0., 400.)), 0.);
+    }
+
+    #[test]
+    fn a_typed_quiz_answer_keeps_the_digits() {
+        let sizes = [Action::Check, Action::Bet(200), Action::Bet(500)];
+        assert_eq!(spot_keys(&sizes, false), ["C", "1", "2"]);
+        let keys = spot_keys(&sizes, true);
+        assert_eq!(keys, ["C", "", ""]);
+        assert_eq!(key_hit(&keys, "1"), None);
+        assert_eq!(key_hit(&keys, "c"), Some(0));
+        // A key without a name presses nothing.
+        assert_eq!(key_hit(&keys, ""), None);
     }
 }

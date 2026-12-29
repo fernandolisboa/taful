@@ -26,6 +26,23 @@ pub fn button(
     b
 }
 
+/// A [`button`] with its key inside the raised face.
+pub fn button_keyed(
+    id: ElementId,
+    label: SharedString,
+    key: SharedString,
+    live: bool,
+    primary: bool,
+    ui: &Ui,
+    _: &Palette,
+) -> Stateful<Div> {
+    let fill = if primary { Fill::Amber } else { Fill::Cream };
+    let cap = crate::widgets::cap_opacity(live);
+    let mut b = kit::btn_capped(id, label, key, cap, fill, true, &bx(ui)).mb(px(0.));
+    b.style().align_self = Some(AlignSelf::FlexStart);
+    b
+}
+
 /// A selectable pill (exercise picker, language).
 pub fn chip(
     id: ElementId,
