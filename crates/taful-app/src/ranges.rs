@@ -4,9 +4,9 @@
 //! first (an open, or the answer to a single open); the user paints the
 //! hands they play there, calls and raises apart (#150), and gets the share
 //! of combos right. A hand the chart mixes is right with any answer the mix
-//! includes. The user can narrow the spots dealt with a [`RangeFilter`]. Each hand painted wrong becomes
-//! a review item ([`ItemKind::RangeHand`]): the review deals that hand in
-//! that spot at the table, like a spot review.
+//! includes. The user can narrow the spots dealt with a [`RangeFilter`].
+//! Each hand painted wrong becomes a review item ([`ItemKind::RangeHand`]):
+//! the review deals that hand in that spot at the table, like a spot review.
 
 use taful_core::action::Action;
 use taful_core::config::{BB_CHIPS, Stacks};

@@ -891,7 +891,9 @@ fn legend(spot: &RangeSpot, g: &RangeGrade, painted: &Grid<Answer>) -> Vec<Legen
         Look::Missed(Answer::Raise) => Some((5, "ranges-missed-raise")),
         Look::Missed(_) => Some((6, "ranges-missed-call")),
         Look::Mixed(..) if open => Some((7, "ranges-mixed-open")),
-        Look::Mixed(..) => Some((7, "ranges-mixed-play")),
+        Look::Mixed(Answer::Raise, Answer::Call) => Some((7, "ranges-mixed-raise-call")),
+        Look::Mixed(Answer::Raise, _) => Some((8, "ranges-mixed-raise-fold")),
+        Look::Mixed(..) => Some((9, "ranges-mixed-call-fold")),
     };
     let mut lines: Vec<(usize, LegendLine)> = Vec::new();
     for class in (0..13).flat_map(|r| (0..13).map(move |c| HandClass::from_grid_pos(r, c))) {
@@ -916,6 +918,43 @@ fn legend(spot: &RangeSpot, g: &RangeGrade, painted: &Grid<Answer>) -> Vec<Legen
     lines.into_iter().map(|(_, l)| l).collect()
 }
 
+/// The key to a spot's chart: the states of the grid painted right.
+pub(crate) fn chart_legend(spot: &RangeSpot, ui: &Ui, p: &Palette) -> Div {
+    let key = |look: Look| match (look, spot.mode()) {
+        (Look::Plain(Answer::Raise), RangeMode::Open) => Some((0, "ranges-chart-open")),
+        (Look::Mixed(..), RangeMode::Open) => Some((4, "ranges-mixed-open")),
+        (Look::Plain(Answer::Raise), _) => Some((0, "ranges-chart-raise")),
+        (Look::Plain(Answer::Call), _) => Some((1, "ranges-chart-call")),
+        (Look::Mixed(Answer::Raise, Answer::Call), _) => Some((2, "ranges-mixed-raise-call")),
+        (Look::Mixed(Answer::Raise, _), _) => Some((3, "ranges-mixed-raise-fold")),
+        (Look::Mixed(..), _) => Some((4, "ranges-mixed-call-fold")),
+        _ => None,
+    };
+    let mut lines: Vec<(i32, &'static str, Look)> = Vec::new();
+    for f in spot.freqs.iter() {
+        let look = Look::chart(f);
+        if let Some((order, key)) = key(look)
+            && lines.iter().all(|l| l.1 != key)
+        {
+            lines.push((order, key, look));
+        }
+    }
+    lines.sort_by_key(|l| l.0);
+    div()
+        .flex()
+        .flex_wrap()
+        .gap_x(px(18.))
+        .gap_y(px(8.))
+        .children(lines.into_iter().map(|(_, key, look)| {
+            div()
+                .flex()
+                .items_center()
+                .gap(px(8.))
+                .child(cell_box(look, SWATCH, p))
+                .child(muted(ui.i18n.tr(key), ui, p))
+        }))
+}
+
 fn legend_line(look: Look, text: String, ui: &Ui, p: &Palette) -> Div {
     div()
         .flex()
@@ -934,11 +973,12 @@ fn paint_color(a: Answer, p: &Palette) -> Rgba {
     }
 }
 
-/// The text color that reads best on a raise's or a call's color: a light
-/// style's call is too bright for the accent's cream (Baralho).
-fn on_paint(a: Answer, p: &Palette) -> Rgba {
+/// The text color that reads best on a raise's, a call's or a mark's color:
+/// a light style's are too bright for the accent's cream (Baralho). The
+/// theme rules check the better of the two (`Theme::text_pairs`).
+fn on_color(bg: Rgba, p: &Palette) -> Rgba {
     let lum = |c: Rgba| 0.2126 * c.r.powf(2.2) + 0.7152 * c.g.powf(2.2) + 0.0722 * c.b.powf(2.2);
-    let bg = lum(paint_color(a, p));
+    let bg = lum(bg);
     let contrast = |c: Rgba| (lum(c).max(bg) + 0.05) / (lum(c).min(bg) + 0.05);
     if contrast(p.text) > contrast(p.on_accent) {
         p.text
@@ -950,19 +990,23 @@ fn on_paint(a: Answer, p: &Palette) -> Rgba {
 /// A cell (or a legend swatch) drawn for `look`, `size` pixels square.
 pub(crate) fn cell_box(look: Look, size: f32, p: &Palette) -> Div {
     let blank = paint_color(Answer::Fold, p);
-    let shape = match look {
-        Look::Plain(a) | Look::WrongPlay(a) | Look::WrongAction(a) | Look::Missed(a) => a,
-        Look::Mixed(..) => Answer::Fold,
+    // A call is round, a raise square. A mix has each action's corners on
+    // its own half (the second half is the lower right one).
+    let round = |call: bool| px(if call { size * 0.3 } else { 3. });
+    let (first, second) = match look {
+        Look::Plain(a) | Look::WrongPlay(a) | Look::WrongAction(a) | Look::Missed(a) => (a, a),
+        Look::Mixed(a, Answer::Fold) => (a, a),
+        Look::Mixed(a, b) => (a, b),
     };
+    let (first, second) = (round(first == Answer::Call), round(second == Answer::Call));
     let d = div()
         .relative()
         .flex_none()
         .size(px(size))
-        .rounded(px(if shape == Answer::Call {
-            size * 0.3
-        } else {
-            3.
-        }))
+        .rounded_tl(first)
+        .rounded_tr(first)
+        .rounded_bl(second)
+        .rounded_br(second)
         .overflow_hidden()
         .border_1()
         .border_color(transparent(p));
@@ -1022,7 +1066,7 @@ pub(crate) fn corner(mark: &'static str, size: f32, color: Rgba, p: &Palette) ->
         .text_size(px(s))
         .line_height(px(s))
         .font_weight(FontWeight::BOLD)
-        .text_color(p.on_accent)
+        .text_color(on_color(color, p))
         .child(mark)
 }
 
@@ -1058,7 +1102,7 @@ pub(crate) fn cell_name(
         .text_color(match look {
             Look::Plain(Answer::Fold) if marked => p.text,
             Look::Plain(Answer::Fold) => alpha(p.text_muted, 0.7),
-            Look::Plain(a) | Look::WrongAction(a) => on_paint(a, p),
+            Look::Plain(a) | Look::WrongAction(a) => on_color(paint_color(a, p), p),
             Look::Mixed(..) | Look::WrongPlay(_) | Look::Missed(_) => p.text,
         })
         .child(SharedString::from(class.to_string()))
@@ -1123,6 +1167,7 @@ mod tests {
             of([0., 0., 1.], Fold),
             of([0.5, 0., 0.5], Raise),
             of([0., 0.5, 0.5], Raise),
+            of([0.5, 0.5, 0.], Call),
         ];
         for (i, a) in looks.iter().enumerate() {
             assert!(looks[i + 1..].iter().all(|b| a != b), "{a:?}");
@@ -1141,6 +1186,7 @@ mod tests {
                 Some("!"),
                 Some("+"),
                 Some("+"),
+                None,
                 None,
                 None
             ]

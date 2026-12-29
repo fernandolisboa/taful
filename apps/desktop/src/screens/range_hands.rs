@@ -11,7 +11,9 @@ use taful_app::preflop::{Action, Spot};
 use taful_app::range_hands::{HandOutcome, HandResult, HandTimer, SESSION_HANDS, SessionSummary};
 use taful_app::ranges::RangeSpot;
 
-use super::ranges::{GAP, Look, RangesMode, cell_box, cell_name, cell_size, corner, spot_label};
+use super::ranges::{
+    GAP, Look, RangesMode, cell_box, cell_name, cell_size, chart_legend, corner, spot_label,
+};
 use crate::Ui;
 use crate::felt::{action_keys, action_label, action_short, grade_key};
 use crate::screen::Screen;
@@ -421,6 +423,7 @@ impl Shell {
                         .children(rows),
                 ),
             )
+            .child(chart_legend(spot, ui, p))
     }
 
     /// The session card: the count and the clock while playing; the score,

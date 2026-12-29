@@ -133,7 +133,12 @@ ranges-missed-open = faltou abrir
 ranges-missed-raise = faltou dar raise
 ranges-missed-call = faltou dar call
 ranges-mixed-open = mista: abrir ou não, os dois valem
-ranges-mixed-play = mista: vale qualquer jogada da mistura
+ranges-mixed-raise-call = mista: raise ou call
+ranges-mixed-raise-fold = mista: raise ou fold
+ranges-mixed-call-fold = mista: call ou fold
+ranges-chart-open = abre
+ranges-chart-raise = raise
+ranges-chart-call = call
 ranges-reviews = { $count ->
     [one] 1 mão errada virou revisão.
    *[other] { $count } mãos erradas viraram revisão.

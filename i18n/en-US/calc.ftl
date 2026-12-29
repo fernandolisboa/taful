@@ -133,7 +133,12 @@ ranges-missed-open = missed open
 ranges-missed-raise = missed raise
 ranges-missed-call = missed call
 ranges-mixed-open = mixed: opening or not, both count
-ranges-mixed-play = mixed: any play in the mix counts
+ranges-mixed-raise-call = mixed: raise or call
+ranges-mixed-raise-fold = mixed: raise or fold
+ranges-mixed-call-fold = mixed: call or fold
+ranges-chart-open = opens
+ranges-chart-raise = raise
+ranges-chart-call = call
 ranges-reviews = { $count ->
     [one] 1 wrong hand became a review.
    *[other] { $count } wrong hands became reviews.

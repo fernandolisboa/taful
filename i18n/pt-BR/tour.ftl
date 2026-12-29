@@ -45,9 +45,9 @@ tour-ranges-modes-body = Pinte a grade inteira de um spot ou responda mão a mã
 tour-ranges-picker-title = Escolha o que treinar
 tour-ranges-picker-body = Abrir o pote ou jogar contra uma abertura, em uma posição ou em todas. O app lembra a escolha.
 tour-ranges-grid-title = Pinte a grade
-tour-ranges-grid-body = Cada casa é uma mão: pares na diagonal, suited acima, offsuit abaixo. Clique para marcar e arraste para marcar várias. Contra uma abertura, raise e call são pintados separados.
+tour-ranges-grid-body = Cada casa é uma mão: pares na diagonal, suited acima, offsuit abaixo. Clique para marcar e arraste para marcar várias. Contra uma abertura, você pinta raise e call separadamente.
 tour-ranges-side-title = Corrija e compare
-tour-ranges-side-body = Ao corrigir, a grade mostra o chart: o que você abriu a mais, o que faltou e as mãos mistas. Cada mão errada vira revisão.
+tour-ranges-side-body = Ao corrigir, a grade mostra o chart: o que você jogou a mais, o que faltou, onde trocou raise e call e as mãos mistas. Cada mão errada vira revisão.
 
 tour-drills-title = Treinos curtos
 tour-drills-body = Cada cartão abre um treino de poucos minutos. O que você errar volta nas suas revisões.
