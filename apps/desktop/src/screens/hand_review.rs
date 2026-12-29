@@ -534,6 +534,11 @@ impl Shell {
         // A page holds what the window's height leaves the rows.
         let row_h = (em * 3.3).round();
         let narrow = self.room_w < em * 82.;
+        // The smallest windows: the fixed columns close up, and where that
+        // is not enough the result goes (the open hand shows it), so how
+        // far the hand went is read whole.
+        let small = self.room_w < em * 60.;
+        let smallest = self.room_w < em * 54.;
         // A narrow window wraps the filters into one more row.
         let taken = by_style!(ui.style, hand_list_chrome(self))
             + em * if narrow { 18.5 } else { 15.5 }
@@ -686,19 +691,27 @@ impl Shell {
 
         // The table: fixed columns, and two that share what is left.
         let cols: Vec<Col> = [
-            Col::fixed("hand-col-hand", 6.2),
+            Col::fixed("hand-col-hand", if small { 3.9 } else { 6.2 }),
             Col::fixed("hand-col-position", 5.4),
             Col::fixed("hand-col-board", 10.6).wide(),
             Col::flex("hand-col-reach", 1.3),
             Col::flex("hand-col-source", 1.).wide(),
             Col::fixed("hand-col-net", 7.4).right(),
             Col::fixed("hand-col-ev-loss", 7.4).right(),
-            Col::fixed("hand-col-worst", if narrow { 8. } else { 9.4 }).gap(),
+            Col::fixed(
+                "hand-col-worst",
+                match (small, narrow) {
+                    (true, _) => 7.4,
+                    (_, true) => 8.,
+                    _ => 9.4,
+                },
+            )
+            .gap(),
             Col::fixed("hand-col-decisions", 6.6).right().wide(),
             Col::fixed("hand-col-when", 10.4).right().wide(),
         ]
         .into_iter()
-        .filter(|c| !(narrow && c.wide_only))
+        .filter(|c| !(narrow && c.wide_only || smallest && c.key == "hand-col-net"))
         .collect();
         let line = |cells: Vec<Div>| {
             let mut row = div().flex().items_center().gap(px(em * 0.9));
