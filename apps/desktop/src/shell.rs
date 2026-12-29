@@ -304,6 +304,13 @@ impl Shell {
         if shell.screen == Screen::Textures {
             shell.textures_enter();
         }
+        // Dev override (screenshots): TAFUL_HAND_OPEN=<n>[:<step>] opens a hand
+        // (0: the list), TAFUL_HAND_SORT=ev sorts by EV lost.
+        if shell.screen == Screen::HandReview
+            && let Ok(spec) = std::env::var("TAFUL_HAND_OPEN")
+        {
+            shell.hand_dev_open(&spec);
+        }
         // Dev override (screenshots): TAFUL_REVIEW_START=1 deals the first review.
         if shell.screen == Screen::Review && std::env::var_os("TAFUL_REVIEW_START").is_some() {
             shell.review_load_next(cx);
@@ -587,6 +594,11 @@ impl Shell {
         }
         // A review's buttons show their keys: letters answer it.
         if self.screen == Screen::Review && self.review_letter(ev) {
+            cx.notify();
+            return;
+        }
+        if self.screen == Screen::HandReview {
+            self.hand_review_key(ev, cx);
             cx.notify();
             return;
         }

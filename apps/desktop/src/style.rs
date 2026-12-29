@@ -26,7 +26,10 @@
 //!   table's "how the hand got here"), `level_look` (how the level question
 //!   of D25 is dressed; its layout is shared), `review` (the review
 //!   screen's frame around the item on screen, #152) and `review_look`
-//!   (how the shared frame is dressed, for a style that keeps it).
+//!   (how the shared frame is dressed, for a style that keeps it);
+//!   `hand_open` (the open hand of the hand review, #153) with the small
+//!   hooks of its list and timeline: `HAND_LIST_CARD`, `hand_list_chrome`,
+//!   `hand_ink`, `hand_scrub_ink`.
 //! - Felt: `felt_table`, `felt_card`, `explanation`, `felt_panel`.
 //! - Widgets: the ones the top of `widgets.rs` dispatches (the lesson text
 //!   renderer is shared).

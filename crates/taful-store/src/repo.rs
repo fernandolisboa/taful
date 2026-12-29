@@ -903,6 +903,18 @@ impl Store {
         Ok(rows.collect::<rusqlite::Result<_>>()?)
     }
 
+    /// The grade of every stored decision that belongs to a hand, as
+    /// `(hand id, grade id)`: the hand list counts and ranks them in one
+    /// read (#153).
+    pub fn hand_grades(&self) -> Result<Vec<(String, String)>> {
+        let mut stmt = self.conn().prepare(
+            "SELECT hand_id, grade FROM decisions
+             WHERE hand_id IS NOT NULL AND deleted_at IS NULL",
+        )?;
+        let rows = stmt.query_map([], |r| Ok((r.get(0)?, r.get(1)?)))?;
+        Ok(rows.collect::<rusqlite::Result<_>>()?)
+    }
+
     /// Marks a hand as imported from `source` (D31): its id there and when
     /// it was played.
     pub fn set_hand_source(

@@ -101,6 +101,30 @@ pub fn review_look(shell: &Shell) -> crate::screens::review::Look {
     crate::screens::review::classic_look(shell)
 }
 
+/// The open hand's page of the hand review (#153): the strip, the table
+/// with its step buttons, the side panel.
+pub fn hand_open(shell: &mut Shell, cx: &mut Context<Shell>) -> AnyElement {
+    shell.hand_open_layout(cx)
+}
+
+/// The size of a card in the hand list, against the table's.
+pub const HAND_LIST_CARD: f32 = 0.62;
+
+/// The window's height the style's chrome takes over the hand list.
+pub fn hand_list_chrome(shell: &Shell) -> f32 {
+    review_look(shell).chrome_h.0
+}
+
+/// The ink of the open hand's timeline, on the page.
+pub fn hand_scrub_ink(shell: &Shell) -> crate::theme::Ink {
+    shell.palette.text_muted
+}
+
+/// The ink of strong text on the hand list's sheet.
+pub fn hand_ink(shell: &Shell) -> crate::theme::Ink {
+    shell.palette.text
+}
+
 pub use crate::felt::{
     card_classic as felt_card, explanation_classic as explanation, panel_classic as felt_panel,
     table_classic as felt_table,

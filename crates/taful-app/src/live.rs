@@ -733,7 +733,7 @@ mod tests {
         assert!(d.grade > Grade::Correct, "{:?}", d.grade);
         let id = a.record_logged(&graded).unwrap();
 
-        let list = a.recent_hands().unwrap();
+        let list = a.hands().unwrap();
         let s = list.iter().find(|s| s.id == id).expect("listed");
         assert_eq!(s.source, Some(Site::Live));
         assert_eq!(s.hero_net_bb, Some(1.5));

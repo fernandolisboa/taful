@@ -30,6 +30,10 @@ pub fn hsl_of(c: Color) -> (f64, f64, f64) {
     c.hsl()
 }
 
+/// A color in a signature (a `-> Rgba` return reads as a literal to the
+/// color lint).
+pub type Ink = Rgba;
+
 /// `c` with its alpha multiplied by `a` (0–1): translucent tints, glows and
 /// shadows of a token color.
 pub fn alpha(c: Rgba, a: f32) -> Rgba {

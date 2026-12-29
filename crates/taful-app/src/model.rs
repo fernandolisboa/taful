@@ -19,4 +19,7 @@ pub use taful_core::grading::Grade;
 
 pub use crate::hand::{FullHand, HandEnd, LeftReason};
 pub use crate::template::{LeakBucket, NodeType, SpotContext, SpotTemplate};
-pub use crate::training::{DrillSpot, HandReview, HandSummary, Leak, ReviewedDecision, Trainers};
+pub use crate::training::{
+    DrillSpot, Ending, HandFilter, HandReview, HandSort, HandSummary, Leak, ReviewedDecision,
+    SourceFilter, TableKind, Trainers,
+};

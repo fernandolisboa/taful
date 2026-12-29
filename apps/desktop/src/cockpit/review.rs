@@ -40,7 +40,7 @@ fn button(shell: &Shell, id: &'static str, i: usize, cmd: &Cmd) -> Stateful<Div>
     kit::btn(
         (id, i),
         cmd.label.clone(),
-        Some(cmd.key),
+        (!cmd.key.is_empty()).then_some(cmd.key),
         if cmd.primary { Btn::Amber } else { Btn::Plain },
         &pal,
     )

@@ -292,7 +292,8 @@ fn sheet_page(
         .child(replay);
 
     // A review in its frame lies straight on the felt (#152).
-    let bare = shell.screen == Screen::Review && shell.review_framed();
+    let bare = (shell.screen == Screen::Review && shell.review_framed())
+        || (shell.screen == Screen::HandReview && shell.hand_framed());
     // What the sheet's padding leaves the screen, in window pixels.
     shell.room_w = (width - if bare { 0. } else { 2. * SHEET_PAD }) * super::scale();
     // The screens read their sizes from the theme: hand them a scaled one.

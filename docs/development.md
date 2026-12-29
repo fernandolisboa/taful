@@ -181,6 +181,15 @@ gpui 0.2.2 fails on Linux because `xattr` 0.2.3 uses `ENOATTR`. A local copy of 
 
 `TAFUL_HAND_LOG=<stage>` opens hand review's live logger on a sample hand at 1/2 (hero opens the button with QdJd, the small blind 3-bets, hero calls, the test library's flop): `setup`, `preflop`, `flop`, `turn`, `end`, `saved` (graded and opened in hand review), or `nine` (a 9-handed table). Pair it with `TAFUL_SCREEN=hand-review` and `TAFUL_LIBRARY_DIR=crates/taful-app/tests/fixtures/postflop`.
 
+## Hand review (#153)
+
+Two pages on one screen (`apps/desktop/src/screens/hand_review.rs`):
+
+- **The list** of every stored hand. `App::hands` reads all summaries once (one extra query for the grades); `HandFilter` (mistakes, source, position, sort) filters and sorts them in memory, and the page size follows the window's height. The list is shared by the four styles: it is dressed with the review frame's `Look` (#152) and the style's widgets, plus the hooks `HAND_LIST_CARD`, `hand_list_chrome` and `hand_ink`.
+- **The open hand** (`screens/hand_open.rs`): the review screen's frame around a stored hand. The parts (strip, step buttons, timeline, decisions, notes) are shared; `Shell::hand_open_layout` lays them out for Classic, Salão and Baralho, and Cockpit lays them out in its own panels (`cockpit/hands.rs`, the `hand_open` hook). The side panel explains the last decision hero had reached at the step on screen. Cockpit has no range matrix here: a stored hand keeps the action numbers, not the whole range.
+- Keys: the list takes ↑ ↓, Page Up/Down, Home/End and Enter; the open hand takes ← → (a step), ↑ ↓ (a decision), Home/End, Page Up/Down (the neighbor hand in the list's order) and Esc.
+- Dev hooks (screenshots): `TAFUL_HAND_OPEN=<n>[:<step>]` opens the list's n-th hand (0: stay on the list), `TAFUL_HAND_SORT=ev` sorts by EV lost first.
+
 ## Guided hands (D26)
 
 A guided hand is a scripted hand played on the real table: fixed seats, cards, board and opponent actions, a coach line at each pause, and one right button at each of hero's turns. A wrong button is explained and taken back; nothing is graded or stored but the fact that the hand was finished.

@@ -370,8 +370,8 @@ fn view(shell: &mut Shell, pal: &Pal, window: &mut Window, cx: &mut Context<Shel
         Screen::HandReview | Screen::Review => w,
         _ => w.min(CONTENT_MAX_WIDTH + 2. * t.spacing.xxl),
     };
-    // The review's panels reach the pane's edge, like the table's (#152).
-    let edge = if shell.screen == Screen::Review {
+    // The reviews' panels reach the pane's edge, like the table's (#152).
+    let edge = if matches!(shell.screen, Screen::Review | Screen::HandReview) {
         EDGE
     } else {
         t.spacing.xxl

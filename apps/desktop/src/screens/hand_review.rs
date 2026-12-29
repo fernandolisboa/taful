@@ -1,27 +1,42 @@
-//! Hand review (spec §15.1 item 5, M5): the stored full hands, each
-//! decision with its grade and explanation, and a replay that steps through
-//! every action and dealt street.
+//! Hand review (spec §15.1 item 5, #153): every stored hand in a list with
+//! filters, and the open hand, which steps through every action and dealt
+//! street with the grade of each decision. The open hand's page is in
+//! `hand_open.rs`.
 
-use gpui::{AnyElement, Context, FontWeight, PathPromptOptions, div, prelude::*, px};
+use gpui::{
+    AnyElement, Context, Div, FontWeight, KeyDownEvent, PathPromptOptions, div, prelude::*, px,
+};
 use taful_app::fmt;
 use taful_app::hand_history::Site;
 use taful_app::import::ImportReport;
-use taful_app::model::{HandReview, HandSummary};
+use taful_app::model::{HandFilter, HandReview, HandSort, HandSummary, SourceFilter, TableKind};
+use taful_app::preflop::{Card, Position};
 use taful_app::template::street_id;
 
-use crate::felt::{self, Explain};
+use crate::felt;
 use crate::screens::hand_log::{HandLog, Logged};
 use crate::shell::Shell;
-use crate::widgets::{button, muted, title};
+use crate::style::by_style;
+use crate::theme::alpha;
+use crate::widgets::{button, segment, segmented};
 
-#[derive(Default)]
 pub struct HandReviewView {
     /// The hand the table stored last (the table's "review hand").
     pub last_stored: Option<String>,
-    list: Vec<HandSummary>,
-    open: Option<HandReview>,
+    /// Every stored hand, newest first.
+    all: Vec<HandSummary>,
+    pub(crate) filter: HandFilter,
+    /// The hands the filter keeps, in its order: indexes into `all`.
+    pub(crate) shown: Vec<usize>,
+    /// The list's current row: an index into `shown`.
+    pub(crate) cursor: usize,
+    /// Rows a page of the list holds (follows the window's height).
+    per_page: usize,
+    pub(crate) open: Option<HandReview>,
+    /// The open hand's page is on screen (not the list).
+    pub(crate) viewing: bool,
     /// Index into the open hand's states.
-    step: usize,
+    pub(crate) step: usize,
     /// The list was read since the last stored hand.
     pub loaded: bool,
     /// Hand-history files are being imported (D31).
@@ -35,38 +50,223 @@ pub struct HandReviewView {
     pub(crate) logged: Option<Logged>,
 }
 
+impl Default for HandReviewView {
+    fn default() -> Self {
+        Self {
+            last_stored: None,
+            all: Vec::new(),
+            filter: HandFilter::default(),
+            shown: Vec::new(),
+            cursor: 0,
+            per_page: 12,
+            open: None,
+            viewing: false,
+            step: 0,
+            loaded: false,
+            importing: false,
+            import: None,
+            log: None,
+            log_inputs: None,
+            logged: None,
+        }
+    }
+}
+
+impl HandReviewView {
+    /// The summary under the list's cursor.
+    fn at(&self, row: usize) -> Option<&HandSummary> {
+        self.shown.get(row).and_then(|&i| self.all.get(i))
+    }
+
+    /// The first row of the page the cursor is on, and the page's number
+    /// and count (from 1).
+    fn page(&self) -> (usize, usize, usize) {
+        let per = self.per_page.max(1);
+        let pages = self.shown.len().div_ceil(per).max(1);
+        let page = (self.cursor / per).min(pages - 1);
+        (page * per, page + 1, pages)
+    }
+}
+
 impl Shell {
+    /// Reads the stored hands again and shows the list.
     pub(crate) fn hand_review_enter(&mut self) {
         self.hand_review.loaded = true;
-        self.hand_review.list = self.app.recent_hands().unwrap_or_else(|e| {
+        self.hand_review.viewing = false;
+        self.hand_list_read();
+    }
+
+    /// Reads every stored hand and applies the filter, keeping the cursor
+    /// on its hand where the filter still shows it.
+    fn hand_list_read(&mut self) {
+        let v = &mut self.hand_review;
+        let current = v.at(v.cursor).map(|h| h.id.clone());
+        v.all = self.app.hands().unwrap_or_else(|e| {
             taful_app::log_error!("hand list failed: {e}");
             Vec::new()
         });
-        let current = self.hand_review.open.as_ref().map(|h| h.summary.id.clone());
-        let keep = current.filter(|id| self.hand_review.list.iter().any(|h| &h.id == id));
-        match keep.or_else(|| self.hand_review.list.first().map(|h| h.id.clone())) {
-            Some(id) => self.open_hand(&id),
-            None => self.hand_review.open = None,
+        self.hand_filter_apply(current);
+    }
+
+    /// Applies the filter; the cursor follows `keep`, or goes to the top.
+    fn hand_filter_apply(&mut self, keep: Option<String>) {
+        let v = &mut self.hand_review;
+        v.shown = v.filter.apply(&v.all);
+        v.cursor = keep
+            .and_then(|id| v.shown.iter().position(|&i| v.all[i].id == id))
+            .unwrap_or(0);
+        if let Some(open) = &v.open
+            && !v.all.iter().any(|h| h.id == open.summary.id)
+        {
+            v.open = None;
+            v.viewing = false;
         }
     }
 
-    /// Open a stored hand at its first decision.
+    pub(crate) fn hand_filter_set(&mut self, filter: HandFilter, cx: &mut Context<Self>) {
+        let keep = self
+            .hand_review
+            .at(self.hand_review.cursor)
+            .map(|h| h.id.clone());
+        self.hand_review.filter = filter;
+        self.hand_filter_apply(keep);
+        cx.notify();
+    }
+
+    /// Open a stored hand at its first decision. A hand the filter hides
+    /// clears the filter: "hand 3 of 34" counts the list it came from.
     pub(crate) fn open_hand(&mut self, id: &str) {
-        if !self.hand_review.list.iter().any(|h| h.id == id) {
-            self.hand_review.list = self.app.recent_hands().unwrap_or_default();
+        if !self.hand_review.all.iter().any(|h| h.id == id) {
+            self.hand_list_read();
+        }
+        let row = |v: &HandReviewView| v.shown.iter().position(|&i| v.all[i].id == id);
+        if row(&self.hand_review).is_none() {
+            self.hand_review.filter = HandFilter::default();
+            self.hand_filter_apply(None);
         }
         match self.app.hand_review(id) {
             Ok(h) => {
-                self.hand_review.step = h.decisions.first().map_or(0, |d| d.step);
-                self.hand_review.open = Some(h);
+                let v = &mut self.hand_review;
+                v.cursor = row(v).unwrap_or(0);
+                v.step = h.decisions.first().map_or(0, |d| d.step);
+                v.open = Some(h);
+                v.viewing = true;
+                self.scroll_to_top();
             }
             Err(e) => taful_app::log_error!("hand review failed: {e}"),
         }
     }
 
+    /// The hand `by` rows from the open one, in the list's order.
+    pub(crate) fn hand_neighbor(&mut self, by: isize, cx: &mut Context<Self>) {
+        let v = &self.hand_review;
+        let to = v.cursor.saturating_add_signed(by);
+        if to != v.cursor
+            && let Some(id) = v.at(to).map(|h| h.id.clone())
+        {
+            self.open_hand(&id);
+        }
+        cx.notify();
+    }
+
+    /// Back from the open hand to the list.
+    pub(crate) fn hand_close(&mut self, cx: &mut Context<Self>) {
+        self.hand_review.viewing = false;
+        self.scroll_to_top();
+        cx.notify();
+    }
+
+    /// Whether the open hand's page is what the screen shows.
+    pub(crate) fn hand_framed(&self) -> bool {
+        let v = &self.hand_review;
+        v.loaded && v.viewing && v.open.is_some() && v.log.is_none()
+    }
+
+    /// Dev override (screenshots): `TAFUL_HAND_OPEN=<n>[:<step>]` opens the
+    /// list's n-th hand (from 1), at a step (from 1).
+    pub(crate) fn hand_dev_open(&mut self, spec: &str) {
+        let (n, step) = spec.split_once(':').unwrap_or((spec, ""));
+        self.hand_review_enter();
+        // `TAFUL_HAND_SORT=ev` lists the costliest hands first.
+        if std::env::var("TAFUL_HAND_SORT").is_ok_and(|s| s == "ev") {
+            self.hand_review.filter.sort = HandSort::EvLoss;
+            self.hand_filter_apply(None);
+        }
+        let Some(row) = n.parse::<usize>().ok().and_then(|n| n.checked_sub(1)) else {
+            return;
+        };
+        if let Some(id) = self.hand_review.at(row).map(|h| h.id.clone()) {
+            self.open_hand(&id);
+            if let (Ok(step), Some(h)) = (step.parse::<usize>(), &self.hand_review.open) {
+                self.hand_review.step = step.saturating_sub(1).min(h.states.len() - 1);
+            }
+        }
+    }
+
+    /// The screen's keys: the list's cursor and pages, the open hand's
+    /// steps, decisions and neighbors.
+    pub(crate) fn hand_review_key(&mut self, ev: &KeyDownEvent, cx: &mut Context<Self>) {
+        let ks = &ev.keystroke;
+        if ks.modifiers.control || ks.modifiers.alt || ks.modifiers.platform {
+            return;
+        }
+        if self.hand_review.log.is_some() || !self.hand_review.loaded {
+            return;
+        }
+        let key = ks.key.as_str();
+        if self.hand_framed() {
+            let Some(h) = &self.hand_review.open else {
+                return;
+            };
+            let (step, last) = (self.hand_review.step, h.states.len() - 1);
+            match key {
+                "left" => self.hand_step(step.saturating_sub(1), cx),
+                "right" => self.hand_step(step + 1, cx),
+                "home" => self.hand_step(0, cx),
+                "end" => self.hand_step(last, cx),
+                "up" => {
+                    if let Some(d) = h.decisions.iter().rev().find(|d| d.step < step) {
+                        self.hand_step(d.step, cx);
+                    }
+                }
+                "down" => {
+                    if let Some(d) = h.decisions.iter().find(|d| d.step > step) {
+                        self.hand_step(d.step, cx);
+                    }
+                }
+                "pageup" => self.hand_neighbor(-1, cx),
+                "pagedown" => self.hand_neighbor(1, cx),
+                "escape" | "backspace" => self.hand_close(cx),
+                _ => {}
+            }
+            return;
+        }
+        let v = &mut self.hand_review;
+        let (rows, per) = (v.shown.len(), v.per_page.max(1));
+        if rows == 0 {
+            return;
+        }
+        let to = match key {
+            "up" => v.cursor.saturating_sub(1),
+            "down" => v.cursor + 1,
+            "left" | "pageup" => v.cursor.saturating_sub(per),
+            "right" | "pagedown" => v.cursor + per,
+            "home" => 0,
+            "end" => rows - 1,
+            "enter" => {
+                if let Some(id) = v.at(v.cursor).map(|h| h.id.clone()) {
+                    self.open_hand(&id);
+                }
+                return;
+            }
+            _ => return,
+        };
+        v.cursor = to.min(rows - 1);
+    }
+
     /// Pick PokerStars or GG hand-history files and import them (D31): parse
     /// and grade off the UI thread (rivers are solved), store on it, then
-    /// open the newest imported hand.
+    /// show the list again.
     fn import_hands(&mut self, cx: &mut Context<Self>) {
         if self.hand_review.importing {
             return;
@@ -114,9 +314,16 @@ impl Shell {
                 s.hand_review.importing = false;
                 match s.app.record_import(batch) {
                     Ok(report) => {
+                        // The list, with the newest imported hand under
+                        // the cursor.
                         s.hand_review_enter();
-                        if let Some(id) = &report.last {
-                            s.open_hand(id);
+                        let v = &mut s.hand_review;
+                        if let Some(row) = report
+                            .last
+                            .as_ref()
+                            .and_then(|id| v.shown.iter().position(|&i| &v.all[i].id == id))
+                        {
+                            v.cursor = row;
                         }
                         s.hand_review.import = Some(Ok(report));
                     }
@@ -132,17 +339,9 @@ impl Shell {
         .detach();
     }
 
-    /// The import button and what the last import did.
-    fn import_bar(&self, cx: &mut Context<Self>) -> gpui::Div {
-        let (ui, p) = (self.ui.clone(), self.palette);
-        let t = &ui.theme;
-        let i18n = &ui.i18n;
-        let busy = self.hand_review.importing;
-        let label = i18n.tr(if busy {
-            "hand-import-running"
-        } else {
-            "hand-import-button"
-        });
+    /// What the last import or logged hand did, a line each.
+    fn import_lines(&self) -> Vec<String> {
+        let i18n = &self.ui.i18n;
         let mut lines: Vec<String> = Vec::new();
         if let Some(l) = &self.hand_review.logged {
             lines.push(i18n.tr_args(
@@ -202,86 +401,118 @@ impl Shell {
             Some(Err(e)) => {
                 lines.push(i18n.tr_args("hand-import-error", &[("error", e.clone().into())]))
             }
-            None if self.hand_review.logged.is_none() => lines.push(i18n.tr("hand-import-hint")),
             None => {}
         }
+        lines
+    }
+
+    /// "Log a live hand" and "Import hands".
+    fn hand_actions(&self, narrow: bool, cx: &mut Context<Self>) -> Div {
+        let (ui, p) = (&self.ui, &self.palette);
+        let busy = self.hand_review.importing;
+        let label = ui.i18n.tr(if busy {
+            "hand-import-running"
+        } else if narrow {
+            "hand-import-short"
+        } else {
+            "hand-import-button"
+        });
         div()
             .flex()
-            .flex_col()
-            .gap(px(t.spacing.xs))
-            .w(px(
-                (felt::FELT_W + felt::PANEL_W + t.spacing.xl).min(self.room_w)
-            ))
+            .flex_none()
+            .flex_wrap()
+            .gap(px(ui.theme.spacing.sm))
             .child(
-                div()
-                    .flex()
-                    .flex_wrap()
-                    .gap(px(t.spacing.sm))
-                    .child(
-                        button("hr_import", label, true, &ui, &p)
-                            .when(busy, |b| b.opacity(0.6))
-                            .on_click(cx.listener(|this, _, _, cx| this.import_hands(cx))),
-                    )
-                    .child(
-                        button("hr_log", i18n.tr("live-open"), false, &ui, &p)
-                            .on_click(cx.listener(|this, _, _, cx| this.log_open(cx))),
-                    ),
+                button("hr_log", ui.i18n.tr("live-open"), false, ui, p)
+                    .on_click(cx.listener(|this, _, _, cx| this.log_open(cx))),
             )
-            .children(lines.into_iter().map(|l| muted(l, &ui, &p)))
+            .child(
+                button("hr_import", label, true, ui, p)
+                    .when(busy, |b| b.opacity(0.6))
+                    .on_click(cx.listener(|this, _, _, cx| this.import_hands(cx))),
+            )
     }
 
-    fn hand_step(&mut self, step: usize, cx: &mut Context<Self>) {
-        if let Some(h) = &self.hand_review.open {
-            self.hand_review.step = step.min(h.states.len().saturating_sub(1));
-        }
-        cx.notify();
-    }
-
-    fn summary_line(&self, h: &HandSummary) -> String {
+    /// Where a hand came from: "No app", "PokerStars", "Ao vivo".
+    pub(crate) fn hand_source(&self, h: &HandSummary) -> String {
         let i18n = &self.ui.i18n;
-        let hand = h.hero_hand.map_or("?".into(), |x| x.to_string());
-        let net = h
-            .hero_net_bb
-            .map_or("–".into(), |n| felt::num(&self.ui, n, 1));
-        let line = i18n.tr_args(
-            "hand-review-summary",
-            &[
-                ("hand", hand.into()),
-                ("net", net.into()),
-                ("loss", felt::num(&self.ui, h.total_ev_loss_bb, 2).into()),
-            ],
-        );
         match h.source {
-            Some(site) => format!(
-                "{} · {line}",
-                i18n.tr(&format!("import-site-{}", site.id()))
-            ),
-            None => line,
+            None => i18n.tr("hand-filter-source-app"),
+            Some(Site::Live) => i18n.tr("hand-filter-source-live"),
+            Some(site) => i18n.tr(&format!("import-site-{}", site.id())),
+        }
+    }
+
+    /// Who sat at the table: a bot profile's name, "mixed", real players.
+    pub(crate) fn hand_table(&self, h: &HandSummary) -> String {
+        let i18n = &self.ui.i18n;
+        match &h.table {
+            TableKind::Real => i18n.tr("hand-table-real"),
+            TableKind::Mixed => i18n.tr("hand-table-mixed"),
+            TableKind::Bots(Some(id)) => i18n.tr(&format!("bot-profile-{id}")),
+            TableKind::Bots(None) => i18n.tr("hand-table-reference"),
+        }
+    }
+
+    /// "River · showdown", "Flop · você foldou".
+    pub(crate) fn hand_ending(&self, h: &HandSummary) -> String {
+        let i18n = &self.ui.i18n;
+        let street = i18n.tr(&format!("street-{}", street_id(h.street)));
+        i18n.tr_args(
+            &format!("hand-ending-{}", h.ending.id()),
+            &[("street", street.into())],
+        )
+    }
+
+    /// Hero's result in bb with its sign, or a dash where it is not known.
+    pub(crate) fn hand_net(&self, h: &HandSummary) -> String {
+        match h.hero_net_bb {
+            Some(n) if n > 0.049 => format!("+{}", felt::num(&self.ui, n, 1)),
+            Some(n) => felt::num(&self.ui, n, 1).replace('-', "−"),
+            None => "—".into(),
         }
     }
 
     pub(crate) fn hand_review_view(&mut self, cx: &mut Context<Self>) -> AnyElement {
-        let (ui, p) = (self.ui.clone(), self.palette);
-        let t = &ui.theme;
-        let loc = ui.i18n.locale();
         if !self.hand_review.loaded {
             self.hand_review_enter();
         }
         if self.hand_review.log.is_some() {
             return self.hand_log_view(cx).into_any_element();
         }
-        let Some(h) = &self.hand_review.open else {
-            let bar = self.import_bar(cx);
+        if self.hand_framed() {
+            return by_style!(self.ui.style, hand_open(self, cx));
+        }
+        self.hand_list(cx)
+    }
+
+    /// The list of stored hands: the tally with the two ways to add hands,
+    /// the filters, the table and its pages.
+    fn hand_list(&mut self, cx: &mut Context<Self>) -> AnyElement {
+        let (ui, p) = (self.ui.clone(), self.palette);
+        let (t, i18n) = (&ui.theme, &ui.i18n);
+        let loc = i18n.locale();
+        let look = by_style!(ui.style, review_look(self));
+        let em = t.text_size.sm;
+        let report = self.import_lines();
+        let report = (!report.is_empty()).then(|| {
+            div()
+                .flex()
+                .flex_col()
+                .gap(px(2.))
+                .children(report.into_iter().map(|l| (look.text)(self, l)))
+        });
+
+        if self.hand_review.all.is_empty() {
             let empty = crate::widgets::empty_state(
-                ui.i18n.tr("hand-review-empty-title"),
-                ui.i18n.tr("hand-review-empty"),
+                i18n.tr("hand-review-empty-title"),
+                i18n.tr("hand-review-empty"),
                 &ui,
                 &p,
             )
-            // Same width as the review screen's cards.
-            .w(px(self.card_width()))
+            .w(px(self.card_width().min(self.room_w)))
             .child(
-                button("hr_play", ui.i18n.tr("hand-review-play"), true, &ui, &p).on_click(
+                button("hr_play", i18n.tr("hand-review-play"), true, &ui, &p).on_click(
                     cx.listener(|this, _, window, cx| {
                         this.select(crate::screen::Screen::Table, window, cx)
                     }),
@@ -290,254 +521,466 @@ impl Shell {
             return div()
                 .flex()
                 .flex_col()
-                .gap(px(t.spacing.xl))
+                .gap(px(t.spacing.lg))
                 .child(empty)
-                .child(bar)
+                .child(self.hand_actions(false, cx))
+                .child((look.text)(self, i18n.tr("hand-import-hint")))
+                .children(report)
                 .into_any_element();
-        };
-        let bar = self.import_bar(cx);
-        let step = self.hand_review.step.min(h.states.len() - 1);
-        let last = h.states.len() - 1;
-        let state = &h.states[step];
+        }
 
-        // Replay controls.
-        let ctrl = |id: &'static str, key: &str, to: usize, enabled: bool| {
-            button(id, ui.i18n.tr(key), false, &ui, &p)
-                .when(!enabled, |b| b.opacity(0.4))
-                .on_click(cx.listener(move |this, _, _, cx| this.hand_step(to, cx)))
-        };
-        let controls = div()
+        // A page holds what the window's height leaves the rows.
+        let row_h = (em * 3.3).round();
+        let narrow = self.room_w < em * 82.;
+        // A narrow window wraps the filters into one more row.
+        let taken = by_style!(ui.style, hand_list_chrome(self))
+            + em * if narrow { 18.5 } else { 15.5 }
+            + 5. * t.spacing.lg;
+        let per_page = (((self.view_h - taken) / row_h).floor() as usize).clamp(4, 40);
+        self.hand_review.per_page = per_page;
+        let v = &self.hand_review;
+        let (first, page, pages) = v.page();
+        let filter = v.filter;
+
+        // The tally counts every stored hand, whatever the filter.
+        let mistakes = v.all.iter().filter(|h| h.has_mistake()).count();
+        let lost: f64 = v.all.iter().map(|h| h.total_ev_loss_bb).sum();
+        let tally = i18n.tr_args(
+            if narrow {
+                "hand-list-tally-short"
+            } else {
+                "hand-list-tally"
+            },
+            &[
+                ("hands", v.all.len().into()),
+                ("mistakes", mistakes.into()),
+                ("loss", felt::num(&ui, lost, 1).into()),
+            ],
+        );
+        let top = div()
             .flex()
             .flex_wrap()
             .items_center()
-            .gap(px(t.spacing.sm))
-            .child(ctrl("hr_first", "hand-review-first", 0, step > 0))
-            .child(ctrl(
-                "hr_prev",
-                "hand-review-prev",
-                step.saturating_sub(1),
-                step > 0,
-            ))
-            .child(ctrl(
-                "hr_next",
-                "hand-review-next",
-                (step + 1).min(last),
-                step < last,
-            ))
-            .child(ctrl("hr_last", "hand-review-last", last, step < last))
-            .child(muted(
-                ui.i18n.tr_args(
-                    "hand-review-step",
-                    &[("step", (step + 1).into()), ("total", (last + 1).into())],
-                ),
-                &ui,
-                &p,
-            ));
+            .justify_between()
+            .gap(px(t.spacing.md))
+            .child((look.name)(self, tally))
+            .child(self.hand_actions(narrow, cx));
 
-        // Decisions: click jumps to the table before the decision.
-        let rows = h.decisions.iter().enumerate().map(|(i, d)| {
-            let at = d.step;
-            let street = d
-                .street
-                .map(|s| ui.i18n.tr(&format!("street-{}", street_id(s))))
-                .unwrap_or_default();
+        // The filters: each control sets one field.
+        let group = |label: Option<String>, control: Div| {
             div()
-                .id(("hr_dec", i))
                 .flex()
-                .justify_between()
-                .px(px(t.spacing.sm))
-                .py(px(t.spacing.xs))
-                .rounded(px(t.radii.sm))
-                .cursor_pointer()
-                .text_size(px(t.text_size.sm))
-                .when(at == step, |r| r.bg(p.surface_raised))
-                .hover(|s| s.bg(p.surface_raised))
-                .on_click(cx.listener(move |this, _, _, cx| this.hand_step(at, cx)))
-                .child(format!(
-                    "{street} · {}",
-                    felt::action_short(&ui, d.actions[d.chosen])
-                ))
-                .child(felt::grade_label(&ui, &p, d.grade))
-        });
-        let mut panel = felt::panel(&ui, &p)
-            .child(title(self.summary_line(&h.summary), &ui))
-            .child(muted(fmt::datetime(h.summary.played_at, loc), &ui, &p))
-            .when_some(table_profile(h), |d, id| {
-                d.child(muted(
-                    ui.i18n.tr_args(
-                        "hand-review-table",
-                        &[("profile", ui.i18n.tr(&format!("bot-profile-{id}")).into())],
-                    ),
-                    &ui,
-                    &p,
-                ))
-            })
-            .when(is_mixed(h), |d| {
-                d.child(muted(ui.i18n.tr("hand-review-mixed"), &ui, &p))
-            })
-            .when(h.summary.source == Some(Site::Live), |d| {
-                d.child(muted(ui.i18n.tr("hand-review-logged"), &ui, &p))
-            })
-            .when_some(h.summary.source.filter(|&s| s != Site::Live), |d, site| {
-                d.child(muted(
-                    ui.i18n.tr_args(
-                        "hand-review-imported",
-                        &[(
-                            "site",
-                            ui.i18n.tr(&format!("import-site-{}", site.id())).into(),
-                        )],
-                    ),
-                    &ui,
-                    &p,
-                ))
-            })
-            .child(
-                div()
-                    .text_size(px(t.text_size.sm))
-                    .font_weight(FontWeight::SEMIBOLD)
-                    .child(ui.i18n.tr("table-decisions")),
+                .flex_none()
+                .items_center()
+                .gap(px(t.spacing.sm))
+                .children(label.filter(|_| !narrow).map(|l| (look.eyebrow)(self, l)))
+                .child(control)
+        };
+        let pick = |id: (&'static str, usize), label: String, on: bool, to: HandFilter| {
+            segment(id, label, on, &ui, &p)
+                .on_click(cx.listener(move |this, _, _, cx| this.hand_filter_set(to, cx)))
+        };
+        let count = |f: HandFilter| v.all.iter().filter(|h| f.keeps(h)).count();
+        let which = segmented(&ui, &p).children([false, true].into_iter().map(|m| {
+            let to = HandFilter {
+                mistakes: m,
+                ..filter
+            };
+            let key = if m {
+                "hand-filter-mistakes"
+            } else {
+                "hand-filter-all"
+            };
+            pick(
+                ("hr_which", m as usize),
+                format!("{} · {}", i18n.tr(key), count(to)),
+                filter.mistakes == m,
+                to,
             )
-            .children(rows);
-        if let Some(d) = h.decisions.iter().find(|d| d.step == step) {
-            panel = panel.child(felt::explanation(
-                &ui,
-                &p,
-                &Explain {
-                    grade: d.grade,
-                    ev_loss_bb: d.ev_loss_bb,
-                    context: Some((state.position(h.hero), d.hero_combo.clone())),
-                    actions: &d.actions,
-                    chosen: d.chosen,
-                    hand_freqs: &d.hand_freqs,
-                    hand_evs: &d.hand_evs,
-                    range_freqs: &d.range_freqs,
-                    vs_profile: d.vs_profile.as_ref(),
-                    to_call: None,
-                },
-            ));
-            // An imported size graded as the library's nearest one (D31).
-            let tree = d.actions[d.chosen];
-            let real = h
-                .states
-                .get(d.step + 1)
-                .and_then(|s| s.actions().iter().flatten().last())
-                .map(|&(_, a)| a);
-            if let Some(real) = real.filter(|&a| h.summary.source.is_some() && a != tree) {
-                panel = panel.child(muted(
-                    ui.i18n.tr_args(
-                        "hand-review-mapped",
-                        &[
-                            ("real", felt::action_short(&ui, real).into()),
-                            ("tree", felt::action_short(&ui, tree).into()),
-                        ],
-                    ),
-                    &ui,
-                    &p,
-                ));
-            }
-        }
-        if let Some(why) = h.summary.ungraded {
-            panel = panel.child(muted(
-                ui.i18n.tr(&format!("import-ungraded-{}", why.id())),
-                &ui,
-                &p,
-            ));
-        } else if h.decisions.is_empty() {
-            panel = panel.child(muted(ui.i18n.tr("hand-review-no-decisions"), &ui, &p));
-        } else if h.summary.is_unfinished() {
-            panel = panel.child(muted(ui.i18n.tr("hand-review-unfinished"), &ui, &p));
-        }
-
-        // A narrow pane draws the table smaller to keep the panel beside it;
-        // in one too narrow for that, the panel goes under the table.
-        let room_w = self.room_w;
-        let replay = div()
+        }));
+        let source =
+            segmented(&ui, &p).children(SourceFilter::ALL.into_iter().enumerate().map(|(i, s)| {
+                pick(
+                    ("hr_source", i),
+                    if narrow && s == SourceFilter::All {
+                        i18n.tr("hand-filter-source-any")
+                    } else {
+                        i18n.tr(&format!("hand-filter-source-{}", s.id()))
+                    },
+                    filter.source == s,
+                    HandFilter {
+                        source: s,
+                        ..filter
+                    },
+                )
+            }));
+        // The positions hero sat in, in the table's order.
+        let seats: Vec<Position> = Position::ALL
+            .into_iter()
+            .filter(|&x| v.all.iter().any(|h| h.position == Some(x)))
+            .collect();
+        let position = segmented(&ui, &p).children(
+            std::iter::once(None)
+                .chain(seats.into_iter().map(Some))
+                .enumerate()
+                .map(|(i, x)| {
+                    pick(
+                        ("hr_position", i),
+                        x.map_or_else(
+                            || {
+                                i18n.tr(if narrow {
+                                    "hand-filter-position-any"
+                                } else {
+                                    "hand-filter-all"
+                                })
+                            },
+                            |x| x.label().to_string(),
+                        ),
+                        filter.position == x,
+                        HandFilter {
+                            position: x,
+                            ..filter
+                        },
+                    )
+                }),
+        );
+        let sort = segmented(&ui, &p).children(
+            [HandSort::Recent, HandSort::EvLoss]
+                .into_iter()
+                .enumerate()
+                .map(|(i, s)| {
+                    let key = match s {
+                        HandSort::Recent => "hand-sort-recent",
+                        HandSort::EvLoss => "hand-sort-ev-loss",
+                    };
+                    pick(
+                        ("hr_sort", i),
+                        i18n.tr(key),
+                        filter.sort == s,
+                        HandFilter { sort: s, ..filter },
+                    )
+                }),
+        );
+        let filters = div()
             .flex()
             .flex_wrap()
-            .gap(px(t.spacing.xl))
-            .child(
-                div()
-                    .flex()
-                    .flex_col()
-                    .gap(px(t.spacing.lg))
-                    .child(felt::table_tagged(
-                        &ui,
-                        &p,
-                        state,
-                        h.hero,
-                        step == last,
-                        felt::room_scale(&ui, room_w, t.spacing.xl),
-                        felt::SeatExtras {
-                            tags: &felt::seat_tags(&ui, &h.seat_profiles),
-                            wins: &[],
-                            hidden: &h.unknown,
-                            quiet: false,
-                        },
-                    ))
-                    .child(controls),
-            )
-            .child(panel);
+            .items_center()
+            .gap_x(px(t.spacing.lg))
+            .gap_y(px(t.spacing.sm))
+            .child(group(None, which));
+        let sort = group(Some(i18n.tr("hand-sort")), sort);
+        let source = group(Some(i18n.tr("hand-filter-source")), source);
+        let position = group(Some(i18n.tr("hand-filter-position")), position);
+        // A narrow window has the sort beside the first control: a row less.
+        let filters = if narrow {
+            filters.child(sort).child(source).child(position)
+        } else {
+            filters
+                .child(source)
+                .child(position)
+                .child(div().flex_1())
+                .child(sort)
+        };
 
-        // The hand list, newest first.
-        let list = self.hand_review.list.iter().enumerate().map(|(i, s)| {
-            let id = s.id.clone();
-            let open = s.id == h.summary.id;
-            let worst = s.worst.map(|g| felt::grade_label(&ui, &p, g));
+        // The table: fixed columns, and two that share what is left.
+        let cols: Vec<Col> = [
+            Col::fixed("hand-col-hand", 6.2),
+            Col::fixed("hand-col-position", 5.4),
+            Col::fixed("hand-col-board", 10.6).wide(),
+            Col::flex("hand-col-reach", 1.3),
+            Col::flex("hand-col-source", 1.).wide(),
+            Col::fixed("hand-col-net", 7.4).right(),
+            Col::fixed("hand-col-ev-loss", 7.4).right(),
+            Col::fixed("hand-col-worst", if narrow { 8. } else { 9.4 }).gap(),
+            Col::fixed("hand-col-decisions", 6.6).right().wide(),
+            Col::fixed("hand-col-when", 10.4).right().wide(),
+        ]
+        .into_iter()
+        .filter(|c| !(narrow && c.wide_only))
+        .collect();
+        let line = |cells: Vec<Div>| {
+            let mut row = div().flex().items_center().gap(px(em * 0.9));
+            for (c, cell) in cols.iter().zip(cells) {
+                row = row.child(
+                    cell.flex()
+                        .items_center()
+                        .min_w_0()
+                        .overflow_hidden()
+                        .whitespace_nowrap()
+                        .when(c.right, |d| d.justify_end())
+                        .when(c.gap, |d| d.pl(px(em * 0.8)))
+                        .map(|d| match c.width {
+                            Width::Fixed(w) => d.flex_none().w(px(em * w)),
+                            Width::Flex(g) => d.flex_basis(px(em * 8. * g)).flex_grow(),
+                        }),
+                );
+            }
+            row
+        };
+        let header = line(
+            cols.iter()
+                .map(|c| div().child((look.eyebrow)(self, i18n.tr(c.key))))
+                .collect(),
+        )
+        .px(px(em * 0.9))
+        .pb(px(em * 0.5))
+        .border_b_1()
+        .border_color(look.rule);
+        let card_s = by_style!(ui.style, HAND_LIST_CARD);
+        let ink = by_style!(ui.style, hand_ink(self));
+        let cards = |cards: &[Card]| {
             div()
-                .id(("hr_hand", i))
                 .flex()
-                .justify_between()
-                .gap(px(t.spacing.lg))
-                .px(px(t.spacing.md))
-                .py(px(t.spacing.sm))
-                .rounded(px(t.radii.md))
-                .border_1()
-                .border_color(if open { p.accent } else { p.border })
-                .bg(p.surface)
-                .cursor_pointer()
-                .hover(|s| s.border_color(p.accent))
-                .text_size(px(t.text_size.sm))
+                .gap(px(2.))
+                .children(cards.iter().map(|&c| felt::card(&ui, &p, Some(c), card_s)))
+        };
+        let rows = v
+            .shown
+            .iter()
+            .enumerate()
+            .skip(first)
+            .take(per_page)
+            .map(|(row, &i)| {
+                let h = &v.all[i];
+                let id = h.id.clone();
+                let current = row == v.cursor;
+                let strong = |s: String| {
+                    div().child(
+                        (look.text)(self, s)
+                            .text_color(ink)
+                            .font_weight(FontWeight::SEMIBOLD),
+                    )
+                };
+                let soft = |s: String| div().child((look.text)(self, s));
+                let mut cells: Vec<(&str, Div)> = vec![
+                    (
+                        "hand-col-hand",
+                        match h.hero_hand {
+                            Some(hand) => cards(&hand.cards().into_iter().collect::<Vec<_>>()),
+                            None => soft("?".into()),
+                        },
+                    ),
+                    (
+                        "hand-col-position",
+                        match h.position {
+                            Some(x) => div().child(
+                                div()
+                                    .px(px(em * 0.55))
+                                    .py(px(1.))
+                                    .rounded(px(em * 0.35))
+                                    .border_1()
+                                    .border_color(look.rule)
+                                    .child(strong(x.label().into())),
+                            ),
+                            None => soft("—".into()),
+                        },
+                    ),
+                    (
+                        "hand-col-board",
+                        if h.board.is_empty() {
+                            soft(i18n.tr("hand-no-flop"))
+                        } else {
+                            cards(&h.board)
+                        },
+                    ),
+                    ("hand-col-reach", soft(self.hand_ending(h))),
+                    (
+                        "hand-col-source",
+                        soft(format!("{} · {}", self.hand_source(h), self.hand_table(h))),
+                    ),
+                    (
+                        "hand-col-net",
+                        strong(self.hand_net(h))
+                            .when(h.hero_net_bb.is_some_and(|n| n > 0.049), |d| {
+                                d.text_color(p.grade_best)
+                            }),
+                    ),
+                    (
+                        "hand-col-ev-loss",
+                        if h.decisions == 0 {
+                            soft("—".into())
+                        } else {
+                            strong(felt::num(&ui, h.total_ev_loss_bb, 2))
+                        },
+                    ),
+                    (
+                        "hand-col-worst",
+                        match h.worst {
+                            Some(g) => div()
+                                .gap(px(em * 0.5))
+                                .child(
+                                    div()
+                                        .flex_none()
+                                        .size(px(em * 0.62))
+                                        .rounded(px(em))
+                                        .bg(p.grade(g)),
+                                )
+                                .child(strong(i18n.tr(&felt::grade_key(g)))),
+                            None => soft(i18n.tr("hand-no-grade")),
+                        },
+                    ),
+                    ("hand-col-decisions", soft(h.decisions.to_string())),
+                    ("hand-col-when", soft(fmt::datetime(h.played_at, loc))),
+                ];
+                cells.retain(|(key, _)| cols.iter().any(|c| c.key == *key));
+                line(cells.into_iter().map(|(_, d)| d).collect())
+                    .id(("hr_row", row))
+                    .relative()
+                    .flex_none()
+                    .h(px(row_h))
+                    .px(px(em * 0.9))
+                    .border_b_1()
+                    .border_color(alpha(look.rule, 0.55))
+                    .cursor_pointer()
+                    .when(current, |d| {
+                        d.bg(alpha(p.accent, 0.13)).child(
+                            div()
+                                .absolute()
+                                .left_0()
+                                .top_0()
+                                .bottom_0()
+                                .w(px(3.))
+                                .bg(p.accent),
+                        )
+                    })
+                    .hover(|s| s.bg(alpha(p.accent, 0.08)))
+                    .on_click(cx.listener(move |this, _, _, cx| {
+                        this.open_hand(&id);
+                        cx.notify();
+                    }))
+            })
+            .collect::<Vec<_>>();
+        let none = v.shown.is_empty().then(|| {
+            div()
+                .py(px(em * 2.))
+                .flex()
+                .justify_center()
+                .child((look.text)(self, i18n.tr("hand-list-none")))
+        });
+
+        // The foot: what the page shows, the keys, the pages.
+        let turn = |id: &'static str, key: &str, to: Option<usize>| {
+            button(id, i18n.tr(key), false, &ui, &p)
+                .when(to.is_none(), |b| b.opacity(0.4))
                 .on_click(cx.listener(move |this, _, _, cx| {
-                    this.open_hand(&id);
+                    if let Some(to) = to {
+                        this.hand_review.cursor = to;
+                    }
                     cx.notify();
                 }))
-                .child(self.summary_line(s))
-                .child(
-                    div().flex().gap(px(t.spacing.md)).children(worst).child(
-                        div()
-                            .text_color(p.text_muted)
-                            .child(fmt::datetime(s.played_at, loc)),
-                    ),
-                )
-        });
+        };
+        let shown = v.shown.len();
+        let foot = div()
+            .flex()
+            .flex_wrap()
+            .items_center()
+            .gap(px(t.spacing.md))
+            .pt(px(em * 0.4))
+            .child((look.text)(
+                self,
+                i18n.tr_args(
+                    "hand-list-range",
+                    &[
+                        ("first", (first + 1).min(shown).into()),
+                        ("last", (first + per_page).min(shown).into()),
+                        ("total", shown.into()),
+                    ],
+                ),
+            ))
+            .child(div().flex_1())
+            .when(!narrow, |d| {
+                d.child((look.text)(self, i18n.tr("hand-list-keys")))
+                    .child(div().flex_1())
+            })
+            .child(turn(
+                "hr_page_prev",
+                "hand-list-prev",
+                (page > 1).then(|| first - per_page),
+            ))
+            .child((look.text)(
+                self,
+                i18n.tr_args(
+                    "hand-list-page",
+                    &[("page", page.into()), ("pages", pages.into())],
+                ),
+            ))
+            .child(turn(
+                "hr_page_next",
+                "hand-list-next",
+                (page < pages).then(|| first + per_page),
+            ));
+
+        let table = (look.lone)(
+            self,
+            div()
+                .flex()
+                .flex_col()
+                .child(header)
+                .children(rows)
+                .children(none)
+                .child(foot),
+        );
         div()
             .flex()
             .flex_col()
-            .gap(px(t.spacing.xl))
-            .child(bar)
-            .child(replay)
-            .child(
-                div()
-                    .flex()
-                    .flex_col()
-                    .gap(px(t.spacing.sm))
-                    .w(px((felt::FELT_W + felt::PANEL_W + t.spacing.xl).min(room_w)))
-                    .child(title(ui.i18n.tr("hand-review-recent"), &ui))
-                    .children(list),
-            )
+            .gap(px(t.spacing.lg))
+            .child(top)
+            .children(report)
+            .child(filters)
+            .child(table)
             .into_any_element()
+    }
+}
+
+/// A column of the list: its heading, its width in units of the small
+/// text's size (or its share of what the fixed ones leave).
+struct Col {
+    key: &'static str,
+    width: Width,
+    right: bool,
+    /// Room before the column (after a right-aligned one).
+    gap: bool,
+    /// Left out in a narrow window.
+    wide_only: bool,
+}
+
+enum Width {
+    Fixed(f32),
+    Flex(f32),
+}
+
+impl Col {
+    fn fixed(key: &'static str, w: f32) -> Col {
+        Col {
+            key,
+            width: Width::Fixed(w),
+            right: false,
+            gap: false,
+            wide_only: false,
+        }
+    }
+    fn flex(key: &'static str, share: f32) -> Col {
+        Col {
+            width: Width::Flex(share),
+            ..Col::fixed(key, 0.)
+        }
+    }
+    fn right(self) -> Col {
+        Col {
+            right: true,
+            ..self
+        }
+    }
+    fn gap(self) -> Col {
+        Col { gap: true, ..self }
+    }
+    fn wide(self) -> Col {
+        Col {
+            wide_only: true,
+            ..self
+        }
     }
 }
 
 /// Failed hands listed by name after an import; the rest are counted.
 const FAILED_SHOWN: usize = 5;
-
-/// Whether the bots played different profiles (a mixed table, #29).
-fn is_mixed(h: &HandReview) -> bool {
-    taful_app::mixed::is_mixed(&h.seat_profiles, h.hero)
-}
-
-/// The profile every bot seat played, when they all played the same one.
-fn table_profile(h: &HandReview) -> Option<&str> {
-    taful_app::mixed::uniform_profile(&h.seat_profiles, h.hero)
-}

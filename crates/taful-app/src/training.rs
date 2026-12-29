@@ -4,16 +4,19 @@
 //! library are counted as solve candidates, EV loss is aggregated into
 //! leaks, and drills deal spots for a template or a leak bucket.
 
+use std::collections::HashMap;
 use std::path::PathBuf;
 use std::sync::Arc;
 
 use serde_json::json;
-use taful_core::action::Street;
+use taful_core::action::{ActionHistory, Street};
+use taful_core::cards::Card;
 use taful_core::grading::{Grade, Thresholds};
 use taful_core::iso::Flop;
+use taful_core::position::Position;
 use taful_core::range::HandClass;
 use taful_core::srs::Rating;
-use taful_store::{DecisionContext, DecisionRow, HandRow, NewDecision, NewHand};
+use taful_store::{DecisionContext, HandRow, NewDecision, NewHand};
 
 use crate::difficulty::Difficulty;
 use crate::hand::{FullHand, HandEnd, Replay};
@@ -43,8 +46,6 @@ pub const LEAK_MIN_MISTAKES: u32 = 2;
 pub const LEAK_MIN_DECISIONS: u32 = 10;
 /// Leaks shown on the home screen.
 pub const TOP_LEAKS: usize = 3;
-/// Hands kept in the hand-review list.
-pub const RECENT_HANDS: u32 = 30;
 
 /// Which hand a spot of a template deals.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -380,6 +381,133 @@ pub struct HandSummary {
     pub source: Option<Site>,
     /// Why an imported hand's decisions stop having grades, if they do.
     pub ungraded: Option<Ungraded>,
+    /// Where hero sat.
+    pub position: Option<Position>,
+    /// The board cards that were dealt, in order.
+    pub board: Vec<Card>,
+    /// The last street hero saw, and how the hand ended there.
+    pub street: Street,
+    pub ending: Ending,
+    pub table: TableKind,
+}
+
+/// How a stored hand ended for hero (the hand list, #153).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Ending {
+    Showdown,
+    HeroFolded,
+    OthersFolded,
+    /// Hero left the table before the end (#148).
+    Unfinished,
+    /// The hand left the library, so the app stopped it (D4).
+    LeftLibrary,
+}
+
+impl Ending {
+    /// Stable id (i18n `hand-ending-<id>`).
+    pub fn id(self) -> &'static str {
+        match self {
+            Ending::Showdown => "showdown",
+            Ending::HeroFolded => "hero-folded",
+            Ending::OthersFolded => "others-folded",
+            Ending::Unfinished => "unfinished",
+            Ending::LeftLibrary => "left-library",
+        }
+    }
+}
+
+/// Who hero played against in a stored hand.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum TableKind {
+    /// Real opponents (an imported or a logged hand).
+    Real,
+    /// Bots that all play one profile; `None` is the reference.
+    Bots(Option<String>),
+    /// Bots with different profiles (#29).
+    Mixed,
+}
+
+/// Which stored hands the list shows, and in what order (#153).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub struct HandFilter {
+    /// Only hands with a mistake or a blunder.
+    pub mistakes: bool,
+    pub source: SourceFilter,
+    pub position: Option<Position>,
+    pub sort: HandSort,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum SourceFilter {
+    #[default]
+    All,
+    /// Played at the app's table.
+    App,
+    /// Imported from a site's hand history.
+    Imported,
+    /// Logged at a live table.
+    Live,
+}
+
+impl SourceFilter {
+    pub const ALL: [SourceFilter; 4] = [
+        SourceFilter::All,
+        SourceFilter::App,
+        SourceFilter::Imported,
+        SourceFilter::Live,
+    ];
+
+    /// Stable id (i18n `hand-filter-source-<id>`).
+    pub fn id(self) -> &'static str {
+        match self {
+            SourceFilter::All => "all",
+            SourceFilter::App => "app",
+            SourceFilter::Imported => "imported",
+            SourceFilter::Live => "live",
+        }
+    }
+
+    fn keeps(self, source: Option<Site>) -> bool {
+        match self {
+            SourceFilter::All => true,
+            SourceFilter::App => source.is_none(),
+            SourceFilter::Imported => source.is_some_and(|s| s != Site::Live),
+            SourceFilter::Live => source == Some(Site::Live),
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum HandSort {
+    /// Newest first.
+    #[default]
+    Recent,
+    /// Most EV lost first.
+    EvLoss,
+}
+
+impl HandFilter {
+    pub fn keeps(&self, h: &HandSummary) -> bool {
+        (!self.mistakes || h.has_mistake())
+            && self.source.keeps(h.source)
+            && self.position.is_none_or(|p| h.position == Some(p))
+    }
+
+    /// The indexes into `hands` (newest first) this filter shows, in its
+    /// order. Hands that lost the same EV stay newest first.
+    pub fn apply(&self, hands: &[HandSummary]) -> Vec<usize> {
+        let mut out: Vec<usize> = (0..hands.len())
+            .filter(|&i| self.keeps(&hands[i]))
+            .collect();
+        if self.sort == HandSort::EvLoss {
+            out.sort_by(|&a, &b| {
+                hands[b]
+                    .total_ev_loss_bb
+                    .total_cmp(&hands[a].total_ev_loss_bb)
+            });
+        }
+        out
+    }
 }
 
 /// `hands.ended_reason` of a full hand hero left before its end (#148).
@@ -389,6 +517,11 @@ impl HandSummary {
     /// Hero left the hand before its end.
     pub fn is_unfinished(&self) -> bool {
         self.ended_reason == UNFINISHED
+    }
+
+    /// Hero made a mistake or a blunder in the hand.
+    pub fn has_mistake(&self) -> bool {
+        self.worst.is_some_and(|g| g >= Grade::Mistake)
     }
 }
 
@@ -442,6 +575,55 @@ pub struct HandReview {
     /// Seats whose hole cards are not known (an imported hand's opponents
     /// who did not show): the replay has placeholders there, never shown.
     pub unknown: Vec<bool>,
+}
+
+/// The last street hero saw and how the hand ended there, from what was
+/// stored: the end reason and the action history.
+fn ending(
+    reason: &str,
+    source: Option<Site>,
+    hero: Option<Position>,
+    seats: usize,
+    history: Option<&ActionHistory>,
+) -> (Street, Ending) {
+    let streets = history.map_or(&[][..], |h| h.streets.as_slice());
+    let played = streets.iter().rposition(|s| !s.is_empty()).unwrap_or(0);
+    let last = Street::ALL[played.min(3)];
+    let folds = |pos: Option<Position>| {
+        streets.iter().enumerate().find_map(|(i, s)| {
+            s.iter()
+                .any(|&(p, a)| a == Action::Fold && pos.is_none_or(|h| p == h))
+                .then_some(Street::ALL[i.min(3)])
+        })
+    };
+    // Hero's fold ends the hand for hero, whatever the others did after.
+    if let Some(street) = hero.and_then(|h| folds(Some(h))) {
+        return (street, Ending::HeroFolded);
+    }
+    if reason == "hero-folded" {
+        return (last, Ending::HeroFolded);
+    }
+    // The app's own hands stop when hero leaves or the library ends; a real
+    // hand was played out whatever the grading covered.
+    if source.is_none() {
+        if reason == UNFINISHED {
+            return (last, Ending::Unfinished);
+        }
+        if reason.starts_with("left-") {
+            return (last, Ending::LeftLibrary);
+        }
+    }
+    let folded = streets
+        .iter()
+        .flatten()
+        .filter(|&&(_, a)| a == Action::Fold)
+        .count();
+    if seats > 0 && folded + 1 >= seats {
+        (last, Ending::OthersFolded)
+    } else {
+        // An all-in before the river still runs the board out.
+        (Street::River, Ending::Showdown)
+    }
 }
 
 fn grade_from_id(id: &str) -> Option<Grade> {
@@ -830,44 +1012,81 @@ impl App {
             .collect())
     }
 
-    fn summary(&self, h: &HandRow, decisions: &[DecisionRow]) -> HandSummary {
+    /// `grades`: the grade ids of the hand's decisions.
+    fn summary<'a>(&self, h: &HandRow, grades: impl Iterator<Item = &'a str>) -> HandSummary {
         let source = h.source.as_deref().and_then(Site::parse);
-        let hero_hand = h
+        let replay = h
             .replay
             .as_ref()
-            .and_then(|r| serde_json::from_value::<Replay>(r.clone()).ok())
-            .and_then(|r| r.holes.get(h.hero_seat as usize)?.parse().ok());
+            .and_then(|r| serde_json::from_value::<Replay>(r.clone()).ok());
+        let hero = h.hero_seat as usize;
+        let seats = replay.as_ref().map_or(0, |r| r.holes.len());
+        let position =
+            (hero < seats).then(|| Position::of(seats, replay.as_ref().unwrap().button, hero));
+        let history: Option<ActionHistory> = replay.as_ref().and_then(|r| r.history.parse().ok());
+        let reason = h.ended_reason.clone().unwrap_or_default();
+        let (street, ending) = ending(&reason, source, position, seats, history.as_ref());
+        let mut board = replay
+            .as_ref()
+            .and_then(|r| taful_core::cards::parse_cards(&r.board).ok())
+            .unwrap_or_default();
+        // A real hand goes on after hero folds; the list shows what hero saw.
+        board.truncate(street.board_len());
+        let (mut decisions, mut worst) = (0, None);
+        for g in grades {
+            decisions += 1;
+            worst = worst.max(grade_from_id(g));
+        }
         HandSummary {
             id: h.id.clone(),
             played_at: h.played_at.unwrap_or(h.created_at),
             source,
-            ungraded: h
-                .ended_reason
-                .as_deref()
-                .filter(|_| source.is_some())
-                .and_then(Ungraded::from_reason),
-            hero_hand,
-            ended_reason: h.ended_reason.clone().unwrap_or_default(),
+            ungraded: source.and_then(|_| Ungraded::from_reason(&reason)),
+            hero_hand: replay
+                .as_ref()
+                .and_then(|r| r.holes.get(hero)?.parse().ok()),
+            ended_reason: reason,
             total_ev_loss_bb: h.total_ev_loss.unwrap_or(0.0),
             hero_net_bb: h.hero_net,
-            decisions: decisions.len(),
-            worst: decisions
-                .iter()
-                .filter_map(|d| grade_from_id(&d.grade))
-                .max(),
+            decisions,
+            worst,
+            position,
+            board,
+            street,
+            ending,
+            table: if source.is_some() {
+                TableKind::Real
+            } else {
+                let profiles = seat_profiles(&h.bot_ids, seats);
+                if crate::mixed::is_mixed(&profiles, hero) {
+                    TableKind::Mixed
+                } else {
+                    TableKind::Bots(
+                        crate::mixed::uniform_profile(&profiles, hero).map(str::to_owned),
+                    )
+                }
+            },
         }
     }
 
-    /// The latest finished full hands and imported hands, newest first.
-    pub fn recent_hands(&self) -> Result<Vec<HandSummary>> {
+    /// Every finished full hand, imported hand and logged hand, newest
+    /// first.
+    pub fn hands(&self) -> Result<Vec<HandSummary>> {
         let hands = self.store.recent_hands(
             &["full_hand", crate::import::MODE, crate::live::MODE],
-            RECENT_HANDS,
+            u32::MAX,
         )?;
-        hands
+        let mut grades: HashMap<String, Vec<String>> = HashMap::new();
+        for (hand, grade) in self.store.hand_grades()? {
+            grades.entry(hand).or_default().push(grade);
+        }
+        Ok(hands
             .iter()
-            .map(|h| Ok(self.summary(h, &self.store.hand_decisions(&h.id)?)))
-            .collect()
+            .map(|h| {
+                let g = grades.get(&h.id).map_or(&[][..], Vec::as_slice);
+                self.summary(h, g.iter().map(String::as_str))
+            })
+            .collect())
     }
 
     /// A stored hand rebuilt for review and replay.
@@ -918,7 +1137,7 @@ impl App {
             .filter(|d| d.step < states.len())
             .collect();
         Ok(HandReview {
-            summary: self.summary(&h, &rows),
+            summary: self.summary(&h, rows.iter().map(|d| d.grade.as_str())),
             hero: h.hero_seat as usize,
             seat_profiles: seat_profiles(&h.bot_ids, usize::from(config.table_size)),
             states,
@@ -1608,8 +1827,34 @@ mod tests {
             }
             assert_eq!(r.summary.hero_hand, Some(h.hero_hand()));
         }
-        let recent = a.recent_hands().unwrap();
-        assert_eq!(recent.len(), stored.min(RECENT_HANDS as usize));
+        let all = a.hands().unwrap();
+        assert_eq!(all.len(), stored);
+        for h in &all {
+            assert!(h.position.is_some());
+            assert!(h.board.len() <= h.street.board_len());
+            assert_eq!(h.table, TableKind::Bots(None));
+        }
+        // Every filter shows a subset, in its order.
+        let f = HandFilter {
+            mistakes: true,
+            sort: HandSort::EvLoss,
+            ..HandFilter::default()
+        };
+        let shown = f.apply(&all);
+        assert!(shown.iter().all(|&i| all[i].has_mistake()));
+        assert!(
+            shown
+                .windows(2)
+                .all(|w| all[w[0]].total_ev_loss_bb >= all[w[1]].total_ev_loss_bb)
+        );
+        for p in Position::ALL {
+            let f = HandFilter {
+                position: Some(p),
+                ..HandFilter::default()
+            };
+            assert!(f.apply(&all).iter().all(|&i| all[i].position == Some(p)));
+        }
+        assert_eq!(HandFilter::default().apply(&all).len(), all.len());
         // Unsolved lines were counted as solve candidates.
         assert!(!a.store.solve_candidates(5).unwrap().is_empty());
     }
@@ -1657,7 +1902,7 @@ mod tests {
             h.state.history(),
             "the replay stops where hero left"
         );
-        assert!(a.recent_hands().unwrap().iter().any(|s| s.id == id));
+        assert!(a.hands().unwrap().iter().any(|s| s.id == id));
         let key = h.decisions[0].context.template.key();
         let item = a
             .store
@@ -1680,7 +1925,7 @@ mod tests {
         let r = a.hand_review(&id).unwrap();
         assert!(r.decisions.is_empty());
         assert_eq!(r.summary.hero_hand, Some(h.hero_hand()));
-        assert!(a.recent_hands().unwrap().iter().any(|s| s.id == id));
+        assert!(a.hands().unwrap().iter().any(|s| s.id == id));
     }
 
     /// The worst answer to `spot`, when it is a mistake.
