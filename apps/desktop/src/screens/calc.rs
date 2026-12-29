@@ -742,9 +742,14 @@ impl Shell {
         self.input.clear();
     }
 
-    pub(crate) fn calc_key(&mut self, key: KeyResult, _cx: &mut Context<Self>) {
+    pub(crate) fn calc_key(&mut self, key: KeyResult, held: bool, _cx: &mut Context<Self>) {
         match key {
-            KeyResult::Submit if !self.calc.running() => self.calc_new_round(),
+            // A held Enter must not skip the start card or a result.
+            KeyResult::Submit if !self.calc.running() => {
+                if !held {
+                    self.calc_new_round();
+                }
+            }
             KeyResult::Submit => {
                 if let Some(x) = fmt::parse_number(&self.input, self.ui.i18n.locale()) {
                     self.calc_answer(Some(x));
