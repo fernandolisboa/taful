@@ -17,8 +17,8 @@ pub struct Words {
     /// One line under the title: the lesson's place and reading time, the
     /// reviews' minutes, what the table practices.
     pub body: String,
-    /// The body cut to what one short line holds: the table's practice
-    /// alone, without the lesson it follows.
+    /// The body cut to what one short line holds: the reviews' minutes, or
+    /// the table's practice alone, without the lesson it follows.
     pub line: String,
     /// A second, optional sentence: the level test that opens the next
     /// level.
@@ -37,6 +37,16 @@ impl Words {
         match &self.note {
             Some(note) => format!("{} {note}", self.body),
             None => self.body.clone(),
+        }
+    }
+
+    /// The body when one line of `room` pixels holds it at about `letter`
+    /// pixels per letter, else the short line.
+    pub fn one_line(&self, room: f32, letter: f32) -> &str {
+        if self.body.chars().count() as f32 * letter <= room {
+            &self.body
+        } else {
+            &self.line
         }
     }
 }
@@ -66,17 +76,14 @@ pub fn practice_phrase(ui: &Ui, practice: Practice) -> String {
 pub fn words(ui: &Ui, step: &NextStep) -> Words {
     let i18n = &ui.i18n;
     match step {
-        NextStep::Review { due, minutes, .. } => {
-            let body = i18n.tr_args("next-step-review-body", &[("minutes", (*minutes).into())]);
-            Words {
-                about: i18n.tr("next-step-review"),
-                title: i18n.tr_args("next-step-review-title", &[("count", (*due).into())]),
-                line: body.clone(),
-                body,
-                note: None,
-                button: i18n.tr("next-step-review-go"),
-            }
-        }
+        NextStep::Review { due, minutes, .. } => Words {
+            about: i18n.tr("next-step-review"),
+            title: i18n.tr_args("next-step-review-title", &[("count", (*due).into())]),
+            body: i18n.tr_args("next-step-review-body", &[("minutes", (*minutes).into())]),
+            line: i18n.tr_args("next-step-review-line", &[("minutes", (*minutes).into())]),
+            note: None,
+            button: i18n.tr("next-step-review-go"),
+        },
         NextStep::Lesson(l) => Words {
             about: i18n.tr(&format!("level-{}", l.level)),
             title: l.title.clone(),

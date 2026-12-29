@@ -56,12 +56,15 @@ body{font-family:var(--sans);color:var(--text);font-size:14px;line-height:1.45;-
 /* ---------- home: the hero's art ----------
    The mockup's panel has room for 441px of the 470px drawing: the text
    column pushes it right and the panel's edge cuts it. The image is that
-   visible part. */
+   visible part. The mockup fades the felt into #15252c on the left; here it
+   fades to transparent by the same steps, because the app's panel is a
+   gradient and a flat color shows as a seam. */
 .hero-clip{width:441px;height:236px;border-radius:0 13px 13px 0;overflow:hidden}
-.hero-r{width:470px;height:236px;position:relative;
-  background:radial-gradient(360px 240px at 58% 42%, var(--felt-hi) 0%, var(--felt) 45%, var(--felt-lo) 100%)}
-.hero-r::before{content:"";position:absolute;inset:0;background:linear-gradient(90deg, #15252c 0%, rgba(21,37,44,.75) 14%, transparent 40%);z-index:1}
-.hero-r::after{content:"";position:absolute;inset:0;box-shadow:inset 0 0 60px rgba(0,0,0,.55)}
+.hero-r{width:470px;height:236px;position:relative}
+.hero-r::before,.hero-r::after{content:"";position:absolute;inset:0;
+  -webkit-mask-image:linear-gradient(90deg, transparent 0%, rgba(0,0,0,.25) 14%, #000 40%)}
+.hero-r::before{background:radial-gradient(360px 240px at 58% 42%, var(--felt-hi) 0%, var(--felt) 45%, var(--felt-lo) 100%)}
+.hero-r::after{box-shadow:inset 0 0 60px rgba(0,0,0,.55)}
 .fan{position:absolute;left:214px;top:178px;z-index:2}
 .fan .pc{position:absolute;left:-46px;top:-150px;transform-origin:50% 190%;box-shadow:-6px 12px 22px rgba(0,0,0,.45), 0 1px 0 rgba(255,255,255,.9) inset;
   align-items:flex-start;justify-content:flex-start;padding:9px 0 0 10px;gap:3px}
