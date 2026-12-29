@@ -286,6 +286,8 @@ mod tests {
     fn leaks_come_with_their_grades() {
         use taful_store::{DecisionContext, NewDecision};
 
+        use crate::training::LEAK_MIN_DECISIONS;
+
         let (mut a, clock) = app_at(1_800_000_000_000);
         let decide = |node_type: &str, grade: &str, loss: f64| {
             a.store
@@ -313,19 +315,27 @@ mod tests {
                 .unwrap();
             clock.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
         };
-        decide("unopened", "best", 0.0);
+        for _ in 2..LEAK_MIN_DECISIONS {
+            decide("unopened", "best", 0.0);
+            decide("vs-raise", "best", 0.0);
+        }
         decide("vs-raise", "mistake", 1.0);
         decide("unopened", "blunder", 3.0);
         decide("unopened", "inaccuracy", 0.4);
+        decide("vs-raise", "mistake", 1.0);
         let t = a.today(Locale::SOURCE).unwrap();
         // The biggest first, each with its own decisions, oldest first.
         assert_eq!(t.leaks.len(), 2);
         let (leak, grades) = &t.leaks[0];
         assert_eq!(leak.bucket.node_type.id(), "unopened");
-        assert_eq!((leak.decisions, leak.mistakes), (3, 2));
-        assert_eq!(grades, &[Grade::Best, Grade::Blunder, Grade::Inaccuracy]);
+        assert_eq!((leak.decisions, leak.mistakes), (LEAK_MIN_DECISIONS, 2));
+        assert_eq!(grades.len(), LEAK_MIN_DECISIONS as usize);
+        assert_eq!(
+            grades[grades.len() - 3..],
+            [Grade::Best, Grade::Blunder, Grade::Inaccuracy]
+        );
         let (leak, grades) = &t.leaks[1];
         assert_eq!(leak.bucket.node_type.id(), "vs-raise");
-        assert_eq!(grades, &[Grade::Mistake]);
+        assert_eq!(grades[grades.len() - 2..], [Grade::Mistake; 2]);
     }
 }

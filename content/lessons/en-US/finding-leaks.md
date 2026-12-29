@@ -36,7 +36,7 @@ The graded ones count: mistakes go to your Reviews, and the decisions enter the 
 
 ## Read the leak list
 
-Home shows your biggest leaks. Each one is a group of similar spots: configuration, street, type of decision, board texture and opponent. They are ordered by total [EV](term:ev) lost, not by the size of the worst mistake. That is on purpose:
+Home shows your biggest leaks. Each one is a group of similar spots: configuration, street, type of decision, board texture and opponent. A group only enters the list after 10 decisions with at least 2 mistakes. They are ordered by total [EV](term:ev) lost, not by the size of the worst mistake. That is on purpose:
 
 - **0.3 bb lost in each of 40 decisions:** {{ calc: mul(a=0.3, b=40) | bb(0) }};
 - **4 bb lost in each of 2 huge mistakes:** {{ calc: mul(a=4, b=2) | bb(0) }}.

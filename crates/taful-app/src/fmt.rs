@@ -9,6 +9,16 @@ pub fn number(x: f64, decimals: u8, locale: Locale) -> String {
     taful_content::format::number(x, decimals, locale.tag())
 }
 
+/// `x` with `decimals` decimals, a decimal point and no grouping, without a
+/// minus sign when it rounds to zero (`-0.04` → `0.0`).
+pub fn plain(x: f64, decimals: usize) -> String {
+    let s = format!("{x:.decimals$}");
+    match s.strip_prefix('-') {
+        Some(zero) if !zero.contains(|c: char| c.is_ascii_digit() && c != '0') => zero.to_owned(),
+        _ => s,
+    }
+}
+
 /// A number with up to `max_decimals` decimals, trailing zeros dropped.
 pub fn number_trim(x: f64, max_decimals: u8, locale: Locale) -> String {
     let s = number(x, max_decimals, locale);
@@ -82,6 +92,21 @@ pub fn parse_number(s: &str, locale: Locale) -> Option<f64> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn zero_has_no_minus_sign() {
+        for x in [0.0, -0.0, -0.04, 0.04] {
+            assert_eq!(plain(x, 1), "0.0", "{x}");
+            for locale in Locale::ALL {
+                assert!(!number(x, 1, locale).contains('-'), "{x} {locale:?}");
+                assert_eq!(number_trim(x, 1, locale), "0", "{x} {locale:?}");
+            }
+        }
+        assert_eq!(plain(-0.4, 0), "0");
+        assert_eq!(plain(-0.05001, 1), "-0.1");
+        assert_eq!(plain(-10.0, 1), "-10.0");
+        assert_eq!(plain(1234.5, 1), "1234.5");
+    }
 
     #[test]
     fn helpers() {
