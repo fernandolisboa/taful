@@ -36,15 +36,16 @@ const POD_MIN: f32 = 0.85;
 
 /// The scale a pod is drawn at on a stage at `s`.
 fn pod_scale(s: f32) -> f32 {
-    s.max(POD_MIN)
+    if crate::text_fit::floors(s) {
+        s.max(POD_MIN)
+    } else {
+        s
+    }
 }
 
-/// Tracked text of the design on a stage at `s`: where the text stopped
-/// shrinking, its letters close up so that a pod's line still holds it.
-fn tracked_at(text: &str, size: f32, em: f32, s: f32) -> gpui::Div {
-    let px = floored(size, s);
-    tracked(text, px, if px > size * s { em.min(0.02) } else { em })
-}
+/// The most seats whose pods can grow (see [`POD_MIN`]) without covering
+/// each other or the cards.
+const ROOMY_SEATS: usize = 6;
 /// Where the pot, the board and hero's hand are centered.
 const POT: (f32, f32) = (450., 164.);
 const BOARD: (f32, f32) = (450., 234.);
@@ -222,7 +223,7 @@ fn pod(sc: &Scene<'_>, seat: Seat, last: Option<&Ev>, s: f32) -> Div {
                 .items_end()
                 .justify_between()
                 .child(
-                    tracked_at(state.position(seat).label(), 12.5, 0.02, st)
+                    tracked(state.position(seat).label(), floored(12.5, st), 0.02)
                         .font_weight(FontWeight::BOLD)
                         .text_color(if pl.folded {
                             pal.dim
@@ -348,8 +349,8 @@ fn side_drops(n: usize, hero: Seat, tagged: &[bool], s: f32) -> Vec<f32> {
         // The bottom of the pod above, with its tag.
         let mut above = f32::MIN;
         for &(seat, top) in &column {
-            // A pod's cards stand 33 design pixels over its top edge.
-            let at = top.max(above + 4. + 33. * s);
+            // A pod's cards reach 47 design pixels over its top edge.
+            let at = top.max(above + 4. + 47. * s);
             drops[seat] = at - top;
             above = at + pod_h;
             if tagged.get(seat).copied().unwrap_or(false) {
@@ -403,6 +404,10 @@ pub(super) fn stage(sc: &Scene<'_>, w: f32, h: f32) -> Div {
     let s = (w / STAGE.0).min(h / STAGE.1).clamp(SCALES.0, SCALES.1);
     let state = sc.state();
     let n = state.players().len();
+    // Grown pods have no room around a table with more than six seats.
+    if n > ROOMY_SEATS && crate::text_fit::floors(0.) {
+        return crate::text_fit::crowded(true, || stage(sc, w, h));
+    }
     // A new deal animates even where it looks like the last one.
     let deal = {
         use std::hash::{Hash, Hasher};

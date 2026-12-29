@@ -1549,8 +1549,9 @@ pub(crate) fn name_size(ui: &Ui, cell: f32) -> f32 {
     (cell * 0.32).clamp(TEXT_FLOOR, 13.)
 }
 
-/// The smallest cell that holds a name at the floor ("AQs").
-pub(crate) const NAMED_MIN: f32 = TEXT_FLOOR * 2.2;
+/// The smallest cell that holds a name at [`TEXT_FLOOR`] ("AQs"), in whole
+/// pixels.
+pub(crate) const NAMED_MIN: f32 = 25.;
 
 /// The smallest cell of a grid with names in the style of `ui`.
 pub(crate) fn named_min(ui: &Ui) -> f32 {

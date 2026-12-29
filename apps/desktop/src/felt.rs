@@ -149,8 +149,12 @@ pub fn fit_scale(w: f32, h: f32) -> f32 {
 }
 
 /// The smallest table [`fit_scale`] gives: its seats, which keep their text
-/// readable, still stand clear of each other.
+/// readable, still stand clear of each other with up to [`CLEAR_SEATS`].
 const FIT_MIN: f32 = 0.6;
+/// The most seats, and the smallest table, whose seats can keep their text
+/// at a readable size without covering each other.
+const CLEAR_SEATS: usize = 6;
+const CLEAR_MIN: f32 = 0.56;
 
 /// The scale a table that stands alone (the review screens) is drawn at
 /// in the active visual style.
@@ -285,9 +289,24 @@ pub fn table_classic(
     // On a small table the text stops shrinking where it would be hard to
     // read, and the cards with it: a seat takes what they need from the
     // felt.
-    let cs = text_fit::floor_scale(t.text_size.sm, s);
-    let (sm, md) = (t.text_size.sm * cs, text_fit::floored(t.text_size.md, s));
-    let tag_px = text_fit::floored(t.text_size.sm * 0.85, s);
+    // Seats that keep their size on a shrinking ellipse meet their
+    // neighbours sooner the more of them there are: past six seats, or on
+    // a table under [`CLEAR_MIN`] (the layout editor's), it is a miniature.
+    let floors = n <= CLEAR_SEATS && s >= CLEAR_MIN;
+    let cs = if floors {
+        text_fit::floor_scale(t.text_size.sm, s)
+    } else {
+        s
+    };
+    let floored = |size: f32| {
+        if floors {
+            text_fit::floored(size, s)
+        } else {
+            size * s
+        }
+    };
+    let (sm, md) = (t.text_size.sm * cs, floored(t.text_size.md));
+    let tag_px = floored(t.text_size.sm * 0.85);
     let seat_line = sm * SEAT_LEADING;
     // The name, the cards and the last action, whatever the theme's text
     // size, and a pixel of border on each side.

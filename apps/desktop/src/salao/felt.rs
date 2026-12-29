@@ -61,7 +61,11 @@ const PILL_H: f32 = 54.;
 
 /// The scale a seat's pill is drawn at on a table at `k`.
 fn pill_scale(k: f32) -> f32 {
-    k.max(PILL_MIN)
+    if crate::text_fit::floors(k) {
+        k.max(PILL_MIN)
+    } else {
+        k
+    }
 }
 
 /// Where a seat and its things sit: centers, in zone coordinates.
@@ -175,19 +179,10 @@ fn spot(place: Place, k: f32, hero: bool, pill_w: f32, tag_w: f32) -> Spot {
     let out = if upper { -1. } else { 1. };
     let kb = pill_scale(k);
     let half_h = PILL_H / 2. * kb;
-    if kb <= k {
-        // The tab sits on the pill's outer edge.
-        let tag = (seat.0, seat.1 + out * half_h);
-        return Spot {
-            seat,
-            hole,
-            bet,
-            dealer,
-            tag,
-        };
-    }
     let side = (place.seat.0 - CENTER.0).abs() > 200.;
-    if side {
+    // A pill wider than its place (its text stopped shrinking before the
+    // pill did) stays inside the box.
+    if side && crate::text_fit::floors(k) && pill_w / 2. > 75. * k {
         let (was, half) = (75. * k, pill_w / 2.);
         let x = seat
             .0
@@ -200,6 +195,17 @@ fn spot(place: Place, k: f32, hero: bool, pill_w: f32, tag_w: f32) -> Spot {
         bet.0 += moved;
         dealer.0 += moved;
     }
+    if kb <= k {
+        // The tab sits on the pill's outer edge.
+        let tag = (seat.0, seat.1 + out * half_h);
+        return Spot {
+            seat,
+            hole,
+            bet,
+            dealer,
+            tag,
+        };
+    }
     if !hero {
         // Away from its cards, which are on the side of the pot.
         let away = if place.hole.1 < place.seat.1 { 1. } else { -1. };
@@ -209,7 +215,13 @@ fn spot(place: Place, k: f32, hero: bool, pill_w: f32, tag_w: f32) -> Spot {
     // the seat at the top, which has the screen's controls above.
     let tag_h = floored(11., k) * kit::LEADING + 2. * k + 2.;
     let tag = if upper && !side {
-        (seat.0 + pill_w / 2. + 3. + tag_w / 2., seat.1)
+        // On the side away from the middle, where a second top seat is.
+        let away = if place.seat.0 < CENTER.0 - 1. {
+            -1.
+        } else {
+            1.
+        };
+        (seat.0 + away * (pill_w / 2. + 3. + tag_w / 2.), seat.1)
     } else {
         (seat.0, seat.1 + out * (half_h + tag_h / 2. - 2.))
     };
@@ -389,10 +401,14 @@ fn seat_pill(p: &Palette, k: f32, kind: SeatKind, text: SeatText) -> Div {
         .flex()
         .items_center()
         .justify_center()
-        .h(px(40. * k))
-        .min_w(px(40. * k))
-        // A long position ("UTG1") widens the disc.
-        .when(grown, |d| d.px(px(3.)))
+        .map(|d| {
+            if grown {
+                // A long position ("UTG1") widens the disc.
+                d.h(px(40. * k)).min_w(px(40. * k)).px(px(3.))
+            } else {
+                d.size(px(40. * k))
+            }
+        })
         .rounded(px(20. * k));
     let avatar = match kind {
         SeatKind::Hero => avatar
@@ -616,6 +632,11 @@ fn draw_with(
     k: f32,
     extra: SeatExtras<'_>,
 ) -> Div {
+    // Tabs beside grown pills have no room around more than six seats.
+    let tabs = extra.tags.iter().any(Option::is_some);
+    if state.players().len() > 6 && tabs && crate::text_fit::floors(0.) {
+        return crate::text_fit::crowded(true, || draw_with(ui, p, state, hero, show, k, extra));
+    }
     let SeatExtras { tags, wins, .. } = extra;
     let Show {
         reveal,

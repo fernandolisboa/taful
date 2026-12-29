@@ -62,7 +62,7 @@ const AS_DESIGNED: f32 = 0.88;
 /// print is brought up to it); larger text stops a little above the floor,
 /// so the small print still reads as smaller.
 pub fn floored(size: f32, k: f32) -> f32 {
-    if k >= AS_DESIGNED {
+    if !floors(k) {
         return size * k;
     }
     let least = TEXT_FLOOR + ((size - 13.) * 0.5).clamp(0., 1.5);
@@ -72,7 +72,32 @@ pub fn floored(size: f32, k: f32) -> f32 {
 /// The scale at which a box is drawn to hold text of `size` in a drawing
 /// at `k`: the drawing's, or the one [`floored`] stops the text at.
 pub fn floor_scale(size: f32, k: f32) -> f32 {
+    if !floors(k) {
+        return k;
+    }
     floored(size, k) / size
+}
+
+thread_local! {
+    /// Set while a drawing that has no room for larger text is built.
+    static CROWDED: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+}
+
+/// Whether text stops shrinking in a drawing at `k`: in one smaller than
+/// designed, unless it is being built [`crowded`].
+pub fn floors(k: f32) -> bool {
+    k < AS_DESIGNED && !CROWDED.get()
+}
+
+/// Builds a drawing whose text follows its scale all the way down when
+/// `on`: a table with more seats than fit around it at a readable size
+/// stays a faithful miniature instead of a pile of boxes. The elements
+/// have to take their sizes while `build` runs, not in a later paint.
+pub fn crowded<R>(on: bool, build: impl FnOnce() -> R) -> R {
+    let was = CROWDED.replace(on || CROWDED.get());
+    let built = build();
+    CROWDED.set(was);
+    built
 }
 
 /// One line that ends in an ellipsis where its box ends. GPUI's `truncate`
@@ -96,13 +121,20 @@ mod tests {
 
     #[test]
     fn small_drawings_keep_text_readable() {
-        use super::{TEXT_FLOOR, floor_scale, floored};
+        use super::{TEXT_FLOOR, crowded, floor_scale, floored};
         // At the designed size and above, nothing changes.
         assert_eq!(floored(12., 1.), 12.);
         assert_eq!(floored(12., 1.5), 18.);
         assert_eq!(floored(10., 1.), 10.);
         // Smaller, text stops at the floor, and larger text above it.
         assert_eq!(floored(10., 0.9), 9.);
+        assert_eq!(floor_scale(13., 0.9), 0.9);
+        // A crowded drawing is a miniature, text and all.
+        crowded(true, || {
+            assert_eq!(floored(12., 0.5), 6.);
+            assert_eq!(floor_scale(12., 0.5), 0.5);
+        });
+        assert_eq!(floored(12., 0.5), 11.);
         assert_eq!(floored(12., 0.4), TEXT_FLOOR);
         assert_eq!(floored(10., 0.4), TEXT_FLOOR);
         assert_eq!(floored(30., 0.4), 12.5);
