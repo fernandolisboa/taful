@@ -269,7 +269,20 @@ pub fn lessons(shell: &mut Shell, cx: &mut Context<Shell>) -> AnyElement {
                     )))
                     .text_color(p.text_muted)
                     .child(i18n.tr_args("salao-of", &[("total", count.into())])),
-            );
+            )
+            // Lessons with only the guided hand left (#155).
+            .when(track.half() > 0, |d| {
+                d.child(
+                    kit::sans_text(13., FontWeight::NORMAL)
+                        .ml(px(8.))
+                        .mb(px(Face::lift(
+                            (kit::COUNT, 18., kit::LEADING),
+                            (kit::SANS, 13., kit::LEADING),
+                        )))
+                        .text_color(c.gold2)
+                        .child(i18n.tr_args("tree-half-count", &[("count", track.half().into())])),
+                )
+            });
         // The level test, before the count: a button, or a tag once passed.
         let test_el = test.filter(|t| t.state != TestState::Locked).map(|t| {
             if t.state == TestState::Passed {
@@ -555,6 +568,11 @@ fn lesson_row(
     let loc = i18n.locale();
     let locked = l.state == LessonState::Locked;
     let done = l.state == LessonState::Done;
+    // Quiz passed, guided hand still to play (#155): the row says so and
+    // its button goes to the hand.
+    let hand = l.guided_pending.clone();
+    let half = hand.is_some();
+    let lit = is_next || half;
 
     let icon = div()
         .relative()
@@ -568,7 +586,10 @@ fn lesson_row(
         .border_color(alpha(p.text, 0.14))
         .text_color(c.dim)
         .map(|d| {
-            if done {
+            if half {
+                d.border_color(p.accent)
+                    .bg(crate::theme::half_fill(alpha(p.accent, 0.55)))
+            } else if done {
                 d.border_color(alpha(p.accent, 0.6))
                     .bg(alpha(p.accent, 0.1))
                     .child(kit::icon(kit::SVG_CHECK, 15., c.gold2))
@@ -592,7 +613,13 @@ fn lesson_row(
         small.push(i18n.tr("tree-state-locked"));
     }
     small.extend(minutes);
-    if is_next {
+    if half {
+        if let Some(s) = l.best_score {
+            let score = format!("{}%", fmt::number(s * 100.0, 0, loc));
+            small.push(i18n.tr_args("salao-lesson-quiz", &[("score", score.into())]));
+        }
+        small.push(i18n.tr("tree-half"));
+    } else if is_next {
         small.push(i18n.tr("salao-lesson-next"));
     }
     let text = div()
@@ -606,7 +633,7 @@ fn lesson_row(
         )
         .child(
             kit::sans_text(12., FontWeight::NORMAL)
-                .text_color(if is_next {
+                .text_color(if lit {
                     c.gold2
                 } else if locked {
                     c.lesson_locked_muted
@@ -617,7 +644,23 @@ fn lesson_row(
         );
 
     let (id, id2) = (l.id.clone(), l.id.clone());
-    let side = if is_next {
+    let side = if let Some(hand) = hand {
+        let lesson = l.id.clone();
+        Some(
+            kit::btn(
+                ("salao_lesson_hand", n),
+                i18n.tr("tree-half-play"),
+                true,
+                true,
+                &p,
+            )
+            .on_click(cx.listener(move |this, _, window, cx| {
+                cx.stop_propagation();
+                this.play_lesson_hand(&lesson, &hand, window, cx);
+            }))
+            .into_any_element(),
+        )
+    } else if is_next {
         Some(
             kit::btn(
                 ("salao_lesson_go", n),
@@ -656,13 +699,13 @@ fn lesson_row(
         .rounded(px(10.))
         // Locked lessons open too (read-only preview, no quiz).
         .cursor_pointer()
-        .when(is_next, |d| {
+        .when(lit, |d| {
             d.bg(kit::hgrad(alpha(p.accent, 0.16), alpha(p.accent, 0.05), 1.))
                 .shadow(vec![kit::shadow(alpha(c.black, 0.3), 0., 8., 20., 0.)])
                 .child(kit::ring(10., alpha(p.accent, 0.5)))
-                .child(crate::tour::anchor("tree_next"))
+                .when(is_next, |d| d.child(crate::tour::anchor("tree_next")))
         })
-        .when(!is_next, |d| d.hover(|s| s.bg(alpha(p.text, 0.03))))
+        .when(!lit, |d| d.hover(|s| s.bg(alpha(p.text, 0.03))))
         .on_click(cx.listener(move |this, _, window, cx| {
             this.open_lesson(&id);
             this.select(Screen::Lesson, window, cx);

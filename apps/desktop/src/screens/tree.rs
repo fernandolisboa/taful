@@ -170,6 +170,7 @@ impl Shell {
                 .iter()
                 .filter(|l| l.state == LessonState::Done)
                 .count();
+            let half = track.half();
             let open = track.lessons.iter().any(|l| l.state != LessonState::Locked);
             let expanded = open || self.group_expanded(&track);
             let header = div()
@@ -185,14 +186,32 @@ impl Shell {
                             title(ui.i18n.tr(&track.title_key()), &ui)
                                 .when(!open, |d| d.text_color(p.text_muted)),
                         )
-                        .child(muted(
-                            ui.i18n.tr_args(
-                                "tree-track-progress",
-                                &[("done", done.into()), ("total", total.into())],
-                            ),
-                            &ui,
-                            &p,
-                        )),
+                        .child(
+                            div()
+                                .flex()
+                                .items_center()
+                                .gap(px(t.spacing.sm))
+                                .child(muted(
+                                    ui.i18n.tr_args(
+                                        "tree-track-progress",
+                                        &[("done", done.into()), ("total", total.into())],
+                                    ),
+                                    &ui,
+                                    &p,
+                                ))
+                                // Quiz passed, guided hand still to play (#155).
+                                .when(half > 0, |d| {
+                                    d.child(
+                                        div()
+                                            .text_size(px(t.text_size.sm))
+                                            .text_color(p.accent)
+                                            .child(ui.i18n.tr_args(
+                                                "tree-half-count",
+                                                &[("count", half.into())],
+                                            )),
+                                    )
+                                }),
+                        ),
                 )
                 .when(open, |d| {
                     d.child(progress(done as f32 / total.max(1) as f32, &ui, &p))
@@ -256,11 +275,15 @@ impl Shell {
                     ));
                 }
                 let badge = match lesson.state {
+                    _ if lesson.guided_pending.is_some() => String::new(),
                     LessonState::Done => "✓".to_owned(),
                     _ => (k + 1).to_string(),
                 };
                 let id = lesson.id.clone();
                 let id2 = lesson.id.clone();
+                let id3 = lesson.id.clone();
+                let hand = lesson.guided_pending.clone();
+                let is_half = hand.is_some();
                 c = c.child(
                     div()
                         .id(("lesson", n))
@@ -275,10 +298,12 @@ impl Shell {
                         .hover(|s| s.bg(p.surface_raised))
                         .relative()
                         .when(is_next, |d| d.child(crate::tour::anchor("tree_next")))
-                        .when(is_next, |d| {
-                            d.bg(p.surface_raised)
-                                .border_1()
-                                .border_color(p.accent_muted)
+                        .when(is_next || is_half, |d| {
+                            d.bg(p.surface_raised).border_1().border_color(if is_half {
+                                p.accent
+                            } else {
+                                p.accent_muted
+                            })
                         })
                         .on_click(cx.listener(move |this, _, window, cx| {
                             this.open_lesson(&id);
@@ -296,6 +321,11 @@ impl Shell {
                                 .text_size(px(t.text_size.sm))
                                 .font_weight(FontWeight::SEMIBOLD)
                                 .map(|d| match lesson.state {
+                                    // Half done: half the badge is filled.
+                                    _ if is_half => d
+                                        .border_color(p.accent)
+                                        .bg(crate::theme::half_fill(p.accent))
+                                        .text_color(p.on_accent),
                                     LessonState::Done => d
                                         .bg(p.accent)
                                         .border_color(p.accent)
@@ -323,12 +353,32 @@ impl Shell {
                                 )
                                 .child(
                                     div()
+                                        .flex()
+                                        .flex_wrap()
+                                        .gap_x(px(t.spacing.xs))
                                         .text_size(px(t.text_size.sm))
                                         .text_color(p.text_muted)
-                                        .child(meta.join(" · ")),
+                                        .child(meta.join(" · "))
+                                        .when(is_half, |d| {
+                                            d.child(
+                                                div().text_color(p.accent).child(format!(
+                                                    "· {}",
+                                                    ui.i18n.tr("tree-half")
+                                                )),
+                                            )
+                                        }),
                                 ),
                         )
-                        .when(is_next, |d| {
+                        .when_some(hand, |d, hand| {
+                            d.child(
+                                button(("hand", n), ui.i18n.tr("tree-half-play"), true, &ui, &p)
+                                    .on_click(cx.listener(move |this, _, window, cx| {
+                                        cx.stop_propagation();
+                                        this.play_lesson_hand(&id3, &hand, window, cx);
+                                    })),
+                            )
+                        })
+                        .when(is_next && !is_half, |d| {
                             d.child(
                                 button(("start", n), ui.i18n.tr("tree-start"), true, &ui, &p)
                                     .on_click(cx.listener(move |this, _, window, cx| {

@@ -9,6 +9,7 @@ pub mod hand_open;
 pub mod hand_review;
 pub mod home;
 pub mod lesson;
+pub mod lesson_head;
 pub mod lesson_spot;
 pub mod range_hands;
 pub mod ranges;

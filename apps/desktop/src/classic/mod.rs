@@ -136,3 +136,24 @@ pub use crate::widgets::{
     segment_classic as segment, segmented_classic as segmented, subhead_classic as subhead,
     title_classic as title, toggle_classic as toggle,
 };
+
+/// The lesson page's heading (#155), drawn at the top of the page's body:
+/// `None` when the style draws it in its own title place.
+pub fn lesson_head_in_body(shell: &Shell, cx: &mut Context<Shell>) -> Option<AnyElement> {
+    use crate::screens::lesson_head::HeadLook;
+    use gpui::prelude::*;
+    let (ui, p) = (&shell.ui, &shell.palette);
+    let names = shell.lesson_title()?;
+    let title = gpui::div()
+        .text_size(gpui::px(ui.theme.text_size.xl))
+        .font_weight(gpui::FontWeight::BOLD)
+        .child(names.title)
+        .into_any_element();
+    shell.lesson_head(
+        &HeadLook::of(p),
+        &|text| crate::widgets::eyebrow_classic(text, ui, p),
+        Some(title),
+        Some(shell.tour_replay(cx)),
+        cx,
+    )
+}

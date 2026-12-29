@@ -200,6 +200,12 @@ A guided hand is a scripted hand played on the real table: fixed seats, cards, b
 - **Table:** `Mode::Guided` in `screens/table.rs` drives the run (`guided_*` helpers); each style draws the coach line where its evaluation goes. Dev overrides: `TAFUL_GUIDED=<id>` opens a hand, `TAFUL_GUIDED_LESSON=<id>` as if from that lesson, `TAFUL_GUIDED_AT=<n>[w]` moves it `n` pauses on (then a wrong click with `w`); `TAFUL_LESSON=<id>` opens a lesson.
 - **Who wins:** the coach lines say who takes the pot, so `shipped_guided_hands_end_as_the_coach_says` (in `taful-content`) pins hero's net and whether the hand reached a showdown for every shipped hand. A new hand adds a row there.
 
+## Lesson page (#155)
+
+`screens/lesson_head.rs` holds what the four styles share on the lesson and level-test pages: the heading (back link, level and position with one pip per lesson, title, the Reading → Quiz → Guided hand strip or the test's progress bar) and the next-step card after the quiz. Each style places the heading through its `lesson_head_in_body` hook: Classic and Salão in the page body, Cockpit in its top bar plus a bare strip, Baralho on the felt above the sheet (`baralho::chrome::sheet_page`). The lesson's own leading H1 is not drawn, since the heading carries the title.
+
+What comes next is decided in `taful-app` (`lessons::after_lesson`, `AfterLesson`): the next open lesson of the level, then the level test when the level is read and the test not passed. Enter takes the primary step (`Shell::lesson_primary`). `LessonCard::guided_pending` marks a lesson whose quiz is passed and guided hand unplayed; the lessons list draws it as half done with a "play the hand" button in every style.
+
 ## Lesson pictures (D26)
 
 A fenced block whose info string is `cards` or `seats` is drawn as a picture instead of shown as code (`crates/taful-content/src/picture.rs`, drawn by `apps/desktop/src/picture.rs` in every style):
