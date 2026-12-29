@@ -47,8 +47,17 @@ fn index(n: usize, size: f32, pip_size: f32, pip: Pip, number: Tone, tone: Tone)
         .child(kit::icon(pip.path(), pip_size, tone).mt(u(2.)))
 }
 
-/// A face-up card; `done` adds the check.
-fn open_card(n: usize, title: &str, pip: Pip, tone: Tone, done: Option<Tone>, bx: &Bx) -> Div {
+/// A face-up card; `done` adds the check, `half` a half-filled badge (quiz
+/// passed, guided hand still to play; #155).
+fn open_card(
+    n: usize,
+    title: &str,
+    pip: Pip,
+    tone: Tone,
+    done: Option<Tone>,
+    half: bool,
+    bx: &Bx,
+) -> Div {
     let face = div()
         .relative()
         .flex()
@@ -64,6 +73,26 @@ fn open_card(n: usize, title: &str, pip: Pip, tone: Tone, done: Option<Tone>, bx
                 .border_color(alpha(bx.ink, 0.12)),
         )
         .child(index(n, 21., 13., pip, bx.ink, tone))
+        .when(half, |d| {
+            d.child(
+                div()
+                    .absolute()
+                    .right(u(7.))
+                    .top(u(7.))
+                    .size(u(20.))
+                    .rounded_full()
+                    .bg(bx.deep)
+                    .p(u(2.))
+                    .child(
+                        div().size_full().rounded_full().bg(bx.cream).child(
+                            div()
+                                .size_full()
+                                .rounded_full()
+                                .bg(crate::theme::half_fill(bx.amber)),
+                        ),
+                    ),
+            )
+        })
         .when_some(done, |d, best| {
             d.child(
                 div()
@@ -448,7 +477,14 @@ pub fn view(shell: &mut Shell, cx: &mut Context<Shell>) -> AnyElement {
                         })
                         .child(count),
                 )
-                .child(format!(" · {state}"))
+                .when(track.half() > 0, |d| {
+                    d.child(format!(
+                        " · {}",
+                        i18n.tr_args("tree-half-count", &[("count", track.half().into())])
+                    ))
+                })
+                // The label's width holds the count and one more thing.
+                .when(track.half() == 0, |d| d.child(format!(" · {state}")))
         };
         let label = div()
             .flex()
@@ -572,7 +608,15 @@ pub fn view(shell: &mut Shell, cx: &mut Context<Shell>) -> AnyElement {
                         this.select(Screen::Lesson, window, cx);
                     });
                 let card = if next.as_deref() == Some(lesson.id.as_str()) {
-                    next_card(k, lesson, pip, tone, n, &bx, i18n)
+                    // With only the guided hand left, the button plays it.
+                    let play = lesson.guided_pending.clone().map(|hand| {
+                        let lesson = lesson.id.clone();
+                        cx.listener(move |this: &mut Shell, _: &gpui::ClickEvent, window, cx| {
+                            cx.stop_propagation();
+                            this.play_lesson_hand(&lesson, &hand, window, cx);
+                        })
+                    });
+                    next_card(k, lesson, pip, tone, n, &bx, i18n, play)
                 } else {
                     match lesson.state {
                         LessonState::Locked => locked_card(k + 1, &lesson.title, &bx),
@@ -582,6 +626,7 @@ pub fn view(shell: &mut Shell, cx: &mut Context<Shell>) -> AnyElement {
                             pip,
                             tone,
                             (state == LessonState::Done).then_some(p.grade_best),
+                            lesson.guided_pending.is_some(),
                             &bx,
                         ),
                     }
@@ -626,6 +671,7 @@ pub fn view(shell: &mut Shell, cx: &mut Context<Shell>) -> AnyElement {
 }
 
 /// The wide card of the lesson to continue, with its button.
+#[allow(clippy::too_many_arguments)]
 fn next_card(
     k: usize,
     lesson: &LessonCard,
@@ -634,8 +680,11 @@ fn next_card(
     n: usize,
     bx: &Bx,
     i18n: &taful_app::i18n::Localizer,
+    play: Option<impl Fn(&gpui::ClickEvent, &mut gpui::Window, &mut gpui::App) + 'static>,
 ) -> Div {
+    let half = play.is_some();
     let meta = match lesson.minutes {
+        _ if half => i18n.tr("tree-half"),
         Some(m) => i18n.tr_args("baralho-lessons-next-meta", &[("minutes", m.into())]),
         None => i18n.tr("baralho-lessons-next-meta-plain"),
     };
@@ -675,12 +724,17 @@ fn next_card(
         .child(
             kit::btn(
                 ("tree_start", n),
-                i18n.tr("baralho-lessons-continue"),
+                i18n.tr(if half {
+                    "tree-half-play"
+                } else {
+                    "baralho-lessons-continue"
+                }),
                 Fill::Amber,
                 true,
                 bx,
             )
-            .w_full(),
+            .w_full()
+            .when_some(play, |d, play| d.on_click(play)),
         );
     div()
         .relative()

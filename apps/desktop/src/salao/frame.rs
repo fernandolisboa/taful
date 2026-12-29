@@ -341,8 +341,9 @@ fn main(shell: &mut Shell, vw: f32, window: &mut Window, cx: &mut Context<Shell>
         }
         screen => {
             // Home and the lessons open with their own header.
-            let header =
-                (!matches!(screen, Screen::Home | Screen::SkillTree)).then(|| page_title(shell));
+            // The lesson page's heading comes with its body (#155).
+            let header = (!matches!(screen, Screen::Home | Screen::SkillTree | Screen::Lesson))
+                .then(|| page_title(shell));
             let body = shell.screen_body(window, cx);
             div()
                 .id("salao_main")
@@ -372,4 +373,21 @@ fn main(shell: &mut Shell, vw: f32, window: &mut Window, cx: &mut Context<Shell>
                 .into_any_element()
         }
     }
+}
+
+/// The lesson page's heading (#155): the lesson's name in the title serif.
+pub fn lesson_head_in_body(shell: &Shell, cx: &mut Context<Shell>) -> Option<AnyElement> {
+    let p = shell.palette;
+    let names = shell.lesson_title()?;
+    let title = kit::H1
+        .text(38., kit::LEADING)
+        .child(names.title)
+        .into_any_element();
+    shell.lesson_head(
+        &crate::screens::lesson_head::HeadLook::of(&p),
+        &|text| kit::eyebrow(text, p.accent),
+        Some(title),
+        None,
+        cx,
+    )
 }

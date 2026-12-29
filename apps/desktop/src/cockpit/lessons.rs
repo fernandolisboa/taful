@@ -554,7 +554,23 @@ fn column(
         .when(first, |d| d.child(crate::tour::anchor("tree_first")))
         .child(head(
             &i18n.tr(&track.title_key()),
-            (!track.is_soon()).then(|| mono(format!("{done}/{total}")).into_any_element()),
+            (!track.is_soon()).then(|| {
+                div()
+                    .flex()
+                    .items_center()
+                    .gap(px(8.))
+                    .child(mono(format!("{done}/{total}")))
+                    // Lessons with only the guided hand left (#155).
+                    .when(track.half() > 0, |d| {
+                        d.child(
+                            mono(
+                                i18n.tr_args("tree-half-count", &[("count", track.half().into())]),
+                            )
+                            .text_color(pal.amber),
+                        )
+                    })
+                    .into_any_element()
+            }),
             open,
             pal,
         ))
@@ -760,7 +776,27 @@ fn row(
         .gap(px(5.))
         .font_family(MONO)
         .text_size(px(11.));
+    // Quiz passed, guided hand still to play (#155).
+    let hand = lesson.guided_pending.clone();
+    let half = hand.is_some();
+    let lit = is_next || half;
     let state = match lesson.state {
+        _ if half => {
+            let (lesson_id, hand) = (lesson.id.clone(), hand.unwrap_or_default());
+            state.child(
+                btn(
+                    ("cockpit_hand", k * 100 + i),
+                    i18n.tr("tree-half-play"),
+                    None,
+                    Btn::SmallAmber,
+                    pal,
+                )
+                .on_click(cx.listener(move |this, _, window, cx| {
+                    cx.stop_propagation();
+                    this.play_lesson_hand(&lesson_id, &hand, window, cx);
+                })),
+            )
+        }
         LessonState::Done => state
             .text_color(pal.teal)
             .child(icon("check", 12., pal.teal))
@@ -791,13 +827,13 @@ fn row(
         .min_h(px(ROW_H))
         .px(px(12.))
         .py(px(ROW_PAD))
-        .when(is_next, |d| {
+        .when(lit, |d| {
             d.bg(linear_gradient(
                 90.,
                 linear_color_stop(pal.amber_at(0.13), 0.),
                 linear_color_stop(pal.amber_at(0.03), 1.),
             ))
-            .child(crate::tour::anchor("tree_next"))
+            .when(is_next, |d| d.child(crate::tour::anchor("tree_next")))
             .child(
                 div()
                     .absolute()
@@ -810,7 +846,7 @@ fn row(
         })
         .when(!locked, |d| {
             d.cursor_pointer()
-                .when(!is_next, |d| d.hover(move |s| s.bg(hover)))
+                .when(!lit, |d| d.hover(move |s| s.bg(hover)))
                 .on_click(cx.listener(move |this, _, window, cx| {
                     this.open_lesson(&id);
                     this.select(Screen::Lesson, window, cx);
@@ -822,7 +858,7 @@ fn row(
                 .w(px(26.))
                 .font_family(MONO)
                 .text_size(px(11.))
-                .text_color(if is_next { pal.amber } else { pal.dim })
+                .text_color(if lit { pal.amber } else { pal.dim })
                 .child(format!("{:02}", i + 1)),
         )
         .child(
@@ -844,7 +880,17 @@ fn row(
                         .text_size(px(10.))
                         .text_color(pal.dim)
                         .child(m)
-                })),
+                }))
+                .when(half, |d| {
+                    d.child(
+                        div()
+                            .mt(px(2.))
+                            .font_family(MONO)
+                            .text_size(px(10.))
+                            .text_color(pal.amber)
+                            .child(i18n.tr("tree-half")),
+                    )
+                }),
         )
         .child(state)
 }
