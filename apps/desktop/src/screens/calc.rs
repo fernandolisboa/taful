@@ -592,7 +592,7 @@ pub fn outcome_view(round: &CalcRound, o: &CalcOutcome, ui: &Ui, p: &Palette) ->
 /// Width of the exercise list and of the session card, and the room the
 /// three columns need: below it the list becomes a row of chips and the
 /// session card is dropped.
-const LIST_W: f32 = 264.;
+const LIST_W: f32 = 280.;
 const SESSION_W: f32 = 280.;
 const COLUMNS_MIN: f32 = 1040.;
 /// A window lower than this shows the answer screen tightened.
@@ -942,23 +942,23 @@ impl Shell {
                         },
                     )),
             )
-            .child(line())
-            .child(eyebrow(ui.i18n.tr("calc-rule-title"), ui, p))
             .when_some(target, |d, target| {
                 let within = |key: &str, x: f64| {
                     ui.i18n
                         .tr_args(key, &[("secs", fmt::number_trim(x, 1, loc).into())])
                 };
-                d.child(
-                    div()
-                        .flex()
-                        .flex_col()
-                        .gap(px(t.spacing.sm))
-                        .child(rule(Rating::Easy, within("calc-rule-within", target / 2.)))
-                        .child(rule(Rating::Good, within("calc-rule-within", target)))
-                        .child(rule(Rating::Hard, within("calc-rule-slow", target)))
-                        .child(rule(Rating::Again, ui.i18n.tr("calc-rule-again"))),
-                )
+                d.child(line())
+                    .child(eyebrow(ui.i18n.tr("calc-rule-title"), ui, p))
+                    .child(
+                        div()
+                            .flex()
+                            .flex_col()
+                            .gap(px(t.spacing.sm))
+                            .child(rule(Rating::Easy, within("calc-rule-within", target / 2.)))
+                            .child(rule(Rating::Good, within("calc-rule-within", target)))
+                            .child(rule(Rating::Hard, within("calc-rule-slow", target)))
+                            .child(rule(Rating::Again, ui.i18n.tr("calc-rule-again"))),
+                    )
             })
     }
 
