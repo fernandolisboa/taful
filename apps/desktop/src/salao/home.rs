@@ -111,7 +111,10 @@ pub fn home(shell: &mut Shell, cx: &mut Context<Shell>) -> AnyElement {
             shell.salao.overview = Some((visit, o.clone()));
             o
         }
-        Err(e) => return crate::widgets::muted(e.to_string(), &ui, &p).into_any_element(),
+        Err(e) => {
+            return crate::widgets::muted(crate::failure::read_failed(&ui, &e), &ui, &p)
+                .into_any_element();
+        }
     };
     if shell.leaks.is_none() {
         shell.leaks = Some(shell.app.leaks().unwrap_or_else(|e| {

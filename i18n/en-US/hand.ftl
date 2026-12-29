@@ -116,6 +116,7 @@ import-ungraded-not-in-range = No grades from here on: your hand left the solved
 import-site-live = Live
 hand-review-logged = Logged by you at a live table. Other players' cards show only if you wrote them down.
 live-open = Log a live hand
+live-save-failed = The hand was not saved. It is still here: check that the disk has free space and try again.
 live-saved = Hand logged: { $graded ->
     [0] no decisions graded
     [1] 1 decision graded

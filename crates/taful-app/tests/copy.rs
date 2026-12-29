@@ -113,6 +113,61 @@ fn says(text: &str, phrase: &str) -> bool {
     })
 }
 
+/// [`says`], also in the regular plural: "oponentes".
+fn says_name(text: &str, name: &str) -> bool {
+    says(text, name) || says(text, &format!("{name}s"))
+}
+
+/// The prose of the lessons and the questions of the quizzes, a line each:
+/// where it is, its language and its text.
+fn content_lines() -> Vec<(String, Locale, String)> {
+    let mut out = Vec::new();
+    let mut paths = Vec::new();
+    files(&root().join("content/lessons"), "md", &mut paths);
+    files(&root().join("content/quizzes"), "toml", &mut paths);
+    for path in paths {
+        let text = fs::read_to_string(&path).unwrap().replace("\r\n", "\n");
+        let file = path.file_name().unwrap().to_string_lossy().into_owned();
+        let lesson = path.extension().is_some_and(|e| e == "md");
+        let folder = Locale::ALL
+            .into_iter()
+            .find(|l| path.parent().unwrap().ends_with(l.tag()));
+        let mut fences = 0;
+        for (i, line) in text.lines().enumerate() {
+            fences += usize::from(line == "+++");
+            if lesson {
+                let locale = folder.expect("a lesson sits in its language's folder");
+                // Of the front matter, only the title is on screen.
+                if fences >= 2 || line.starts_with("title") {
+                    let line = without(&without(line, "{{", "}}"), "](", ")");
+                    out.push((format!("{} {file}:{}", locale.tag(), i + 1), locale, line));
+                }
+                continue;
+            }
+            for locale in Locale::ALL {
+                if let Some((_, rest)) = line.split_once(&format!("{} = \"", locale.tag())) {
+                    let said = rest.split('"').next().unwrap_or_default().to_owned();
+                    out.push((format!("{} {file}:{}", locale.tag(), i + 1), locale, said));
+                }
+            }
+        }
+    }
+    assert!(out.len() > 1000, "the scan found {} lines", out.len());
+    out
+}
+
+/// `text` without what stands between `open` and `close`.
+fn without(text: &str, open: &str, close: &str) -> String {
+    let mut out = String::new();
+    let mut rest = text;
+    while let Some((before, after)) = rest.split_once(open) {
+        out.push_str(before);
+        out.push(' ');
+        rest = after.split_once(close).map_or("", |(_, r)| r);
+    }
+    out + rest
+}
+
 // ---- unused keys ---------------------------------------------------------------
 
 /// The string literals of a Rust file, without its test modules and comments.
@@ -166,8 +221,9 @@ fn template(lit: &str) -> Option<Vec<&str>> {
         p.chars()
             .all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_')
     };
-    (parts.len() > 1 && parts.iter().any(|p| p.contains('-')) && parts.iter().all(id))
-        .then_some(parts)
+    // `{}-{}` formats many things that are not keys.
+    let named = |p: &str| p.contains('-') && p.contains(|c: char| c.is_ascii_alphabetic());
+    (parts.len() > 1 && parts.iter().any(|p| named(p)) && parts.iter().all(id)).then_some(parts)
 }
 
 /// Whether `key` is `parts` with a known value in each gap.
@@ -245,6 +301,7 @@ fn templates_need_a_known_value() {
     assert!(fills("node-vs-open-about", &t, &known));
     assert!(!fills("node-vs-open", &t, &known));
     assert!(template("{a} of {b}").is_none());
+    assert!(template("{a}-{b}").is_none());
     assert!(template("plain-key").is_none());
 }
 
@@ -293,7 +350,37 @@ fn no_internal_words() {
             ));
         }
     }
+    for (at, _, text) in content_lines() {
+        for word in INTERNAL.iter().filter(|w| says(&text, w)) {
+            // An ordinary word in a lesson, a repo folder in the interface.
+            if *word == "tools" {
+                continue;
+            }
+            hits.push(format!("{at} says “{word}”"));
+        }
+    }
     assert!(hits.is_empty(), "{}", hits.join("\n"));
+}
+
+/// A screen never shows an error's own text (it is in English and says
+/// nothing to do): it shows a message, and the error goes to the log.
+#[test]
+fn no_raw_error_on_screen() {
+    let mut rust = Vec::new();
+    files(&root().join("apps/desktop/src"), "rs", &mut rust);
+    let mut hits = Vec::new();
+    for path in rust {
+        let code = fs::read_to_string(&path).unwrap();
+        for (i, line) in code.lines().enumerate() {
+            let shown = [".child(", "muted(", "error = Some("]
+                .iter()
+                .any(|f| line.contains(&format!("{f}e.to_string()")));
+            if shown {
+                hits.push(format!("{}:{}", path.display(), i + 1));
+            }
+        }
+    }
+    assert!(hits.is_empty(), "shows a raw error:\n{}", hits.join("\n"));
 }
 
 // ---- one name per term -----------------------------------------------------------
@@ -317,6 +404,10 @@ fn ruled_out() -> Vec<(Locale, String)> {
     out
 }
 
+/// Names the lessons may use: "a mesa (o board)" teaches the word players
+/// hear, and "meta" is also an ordinary word.
+const IN_LESSONS: &[&str] = &["board", "meta", "villain"];
+
 #[test]
 fn one_name_per_term() {
     let ruled_out = ruled_out();
@@ -324,8 +415,15 @@ fn one_name_per_term() {
     // The glossary explains the other names of a term.
     for m in messages().iter().filter(|m| m.file != "glossary.ftl") {
         for (_, name) in ruled_out.iter().filter(|(l, _)| Some(*l) == m.locale) {
-            if says(&m.text, name) {
+            if says_name(&m.text, name) {
                 hits.push(format!("{} says “{name}”", m.name()));
+            }
+        }
+    }
+    for (at, locale, text) in content_lines() {
+        for (_, name) in ruled_out.iter().filter(|(l, _)| *l == locale) {
+            if says_name(&text, name) && !IN_LESSONS.contains(&name.as_str()) {
+                hits.push(format!("{at} says “{name}”: {text}"));
             }
         }
     }
@@ -366,12 +464,20 @@ const NAMES: &[&str] = &[
     "token",
 ];
 
+/// Words that end in "s" and may follow a 1.
+const NOT_PLURALS: &[&str] = &[
+    "das", "dos", "nas", "nos", "mais", "menos", "has", "was", "less", "across",
+];
+
 /// The first plural word after a lone 1, as in "1 erros" or "faltam 1".
 fn plural_after_one(text: &str) -> Option<String> {
     let words: Vec<&str> = text.split_whitespace().collect();
     words.windows(2).find_map(|w| {
         let word: String = w[1].chars().take_while(|c| c.is_alphabetic()).collect();
-        let plural = w[0] == "1" && word.chars().count() > 2 && word.ends_with('s');
+        let plural = w[0] == "1"
+            && word.chars().count() > 2
+            && word.ends_with('s')
+            && !NOT_PLURALS.contains(&word.as_str());
         let verb = w[1] == "1" && ["faltam", "são", "are"].contains(&w[0].trim_matches('('));
         (plural || verb).then(|| w.join(" "))
     })

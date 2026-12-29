@@ -40,6 +40,7 @@ settings-done = Feito: { $path }
 settings-failed-backup = O backup não foi feito. Veja se a pasta de backup ainda existe e se há espaço livre no disco, ou escolha outra pasta.
 settings-failed-backup-folder = A pasta de backup não mudou: não foi possível salvar a escolha. Veja se há espaço livre no disco e tente de novo.
 settings-failed-export = Seus dados não foram exportados. Veja se há espaço livre no disco, ou escolha outra pasta.
+settings-failed-import-backup = Nada foi importado: o backup dos dados atuais, feito antes de importar, falhou. Veja se a pasta de backup ainda existe e se há espaço livre no disco, ou escolha outra pasta.
 settings-failed-import = Não foi possível importar esse arquivo. Veja se ele ainda está lá e se há espaço livre no disco, e tente de novo.
 settings-failed-import-other = Esse arquivo não tem dados do { -product }, e nada foi substituído. Escolha um backup ou um arquivo exportado pelo app.
 settings-failed-import-newer = Esse arquivo é de uma versão mais nova do { -product }, e nada foi substituído. Atualize o app e importe de novo.

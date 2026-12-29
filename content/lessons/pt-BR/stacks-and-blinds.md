@@ -21,4 +21,4 @@ Os blinds começam o pote: 0,5 bb do SB e 1 bb do BB, 1,5 bb no total. Quando o 
 
 Você nunca ganha de um jogador mais do que o menor dos dois stacks. Esse stack menor é o [stack efetivo](term:effective-stack). Se você tem 150 bb e o adversário tem 80 bb, o stack efetivo é 80 bb: os 70 bb a mais que você tem não contam nesta mão.
 
-A primeira etapa do Taful treina cash game com **100 bb**, o formato mais comum online. A profundidade dos stacks muda muito a estratégia: quanto mais fundo, mais espaço para apostar nas rodadas seguintes.
+O Taful treina cash game com **100 bb**, o formato mais comum online. A profundidade dos stacks muda muito a estratégia: quanto mais fundo, mais espaço para apostar nas rodadas seguintes.

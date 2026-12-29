@@ -403,7 +403,9 @@ impl Shell {
         let job = match self.app.live_job(hand) {
             Ok(job) => job,
             Err(e) => {
-                self.hand_review.log.as_mut().expect("open").error = Some(e.to_string());
+                taful_app::log_error!("grading a logged hand failed: {e}");
+                self.hand_review.log.as_mut().expect("open").error =
+                    Some(self.ui.i18n.tr("live-save-failed"));
                 cx.notify();
                 return;
             }
@@ -437,7 +439,7 @@ impl Shell {
                         taful_app::log_error!("storing a logged hand failed: {e}");
                         if let Some(log) = s.hand_review.log.as_mut() {
                             log.saving = false;
-                            log.error = Some(e.to_string());
+                            log.error = Some(s.ui.i18n.tr("live-save-failed"));
                         }
                     }
                 }

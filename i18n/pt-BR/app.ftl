@@ -50,6 +50,7 @@ tray-install-update = Reiniciar e atualizar para { $version }
 tray-quit = Sair
 
 # Falhas ao salvar.
+screen-read-failed = Não foi possível ler seus dados. Feche o app e abra de novo.
 notice-save-failed = Não foi possível salvar o que você acabou de fazer. Veja se há espaço livre no disco.
 notice-backup-failed = O backup automático falhou. Confira a pasta de backup.
 notice-open-data = Abrir Dados

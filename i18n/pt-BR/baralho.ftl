@@ -28,7 +28,7 @@ baralho-month-12 = dezembro
 baralho-home-title = Sua mão de hoje
 baralho-home-body = A primeira carta é o seu próximo passo. As outras ficam à mão.
 baralho-home-continue = Continuar · { $track }
-baralho-home-lesson-body = Lição { $n } de { $total }. Uns { $minutes } min de leitura e um quiz.
+baralho-home-lesson-body = Lição { $n } de { $total }. Cerca de { $minutes } min de leitura e um quiz.
 baralho-home-lesson-body-plain = Lição { $n } de { $total }. Uma leitura e um quiz.
 baralho-home-lesson-go = Continuar lição
 baralho-home-lessons-done = Lições
@@ -40,7 +40,7 @@ baralho-home-review-title =
         [1] 1 revisão
        *[other] { $count } revisões
     }
-baralho-home-review-body = Uns { $minutes } min pra não esquecer o que já aprendeu.
+baralho-home-review-body = Cerca de { $minutes } min pra não esquecer o que já aprendeu.
 baralho-home-review-tomorrow = Amanhã tem { $count }.
 baralho-home-review-go = Começar revisão
 baralho-home-review-none-title = Nada pra revisar

@@ -319,6 +319,9 @@ impl Shell {
                         for (_, e) in &report.unreadable {
                             taful_app::log_error!("reading a hand history failed: {e}");
                         }
+                        for place in report.failed.iter().filter_map(|f| f.why.place()) {
+                            taful_app::log_error!("a hand was not imported: {place}");
+                        }
                         // The list gets the newest imported hand under
                         // the cursor; a hand opened meanwhile stays open.
                         s.hand_list_read();

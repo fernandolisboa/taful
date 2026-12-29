@@ -302,8 +302,8 @@ impl Shell {
                 self.settings.optimizer_status = Some(s.clone());
                 s
             }
-            // Not logged: this runs on every render.
-            Err(_) => {
+            Err(e) => {
+                crate::failure::read_failed(&ui, &e);
                 return card(&ui, &p)
                     .child(title(ui.i18n.tr("settings-optimizer"), &ui))
                     .child(muted(ui.i18n.tr("settings-optimizer-unread"), &ui, &p));
@@ -1221,6 +1221,7 @@ impl Shell {
 fn import_failed(r: &taful_app::Result<()>) -> &'static str {
     use taful_app::{Error, StoreError};
     match r {
+        Err(Error::SafetyBackup(_)) => "settings-failed-import-backup",
         Err(Error::Store(StoreError::NotATafulDatabase(_))) => "settings-failed-import-other",
         Err(Error::Store(StoreError::SchemaTooNew { .. })) => "settings-failed-import-newer",
         _ => "settings-failed-import",

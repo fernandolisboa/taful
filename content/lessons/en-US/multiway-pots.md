@@ -36,4 +36,4 @@ In the middle of two players you can get raised from behind after you call. Bein
 
 ## In Taful
 
-The first slice trains heads-up postflop spots, where the library has solved trees; full hands with three or more players after the flop end there. These principles help you when you play elsewhere.
+Taful trains heads-up postflop spots, the ones the postflop library has solved; full hands with three or more players after the flop end there. These principles help you when you play elsewhere.

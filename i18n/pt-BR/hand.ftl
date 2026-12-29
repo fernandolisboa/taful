@@ -125,6 +125,7 @@ import-ungraded-not-in-range = Sem nota daqui em diante: sua mão saiu dos range
 import-site-live = Ao vivo
 hand-review-logged = Registrada por você numa mesa ao vivo. As cartas dos outros jogadores só aparecem se você anotou.
 live-open = Registrar mão ao vivo
+live-save-failed = A mão não foi salva. Ela continua aqui: veja se há espaço livre no disco e tente de novo.
 live-saved = Mão registrada: { $graded ->
     [0] nenhuma decisão com nota
     [1] 1 decisão com nota

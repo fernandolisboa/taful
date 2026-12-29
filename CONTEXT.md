@@ -2,7 +2,7 @@
 
 A desktop No-Limit Hold'em coach: the user plays, gets each decision graded, reviews mistakes and drills leaks.
 
-One name per concept, in both languages, in the interface, the lessons and the code. The tables below are read by a test (`crates/taful-app/tests/copy.rs`): a word in a "Not" column cannot appear in `i18n/`. Leave the cell empty when nothing is banned. Every poker term has its definition in `i18n/<locale>/glossary.ftl`.
+One name per concept, in both languages, in the interface, the lessons and the code. The tables below are read by a test (`crates/taful-app/tests/copy.rs`): a word in a "Not" column, or its plural in "s", cannot appear in `i18n/`, the lessons or the quizzes (the few exceptions for lessons are in the test). Leave the cell empty when nothing is banned. Every poker term has its definition in `i18n/<locale>/glossary.ftl`.
 
 ## Poker terms
 
@@ -10,7 +10,7 @@ One name per concept, in both languages, in the interface, the lessons and the c
 | --- | --- | --- | --- | --- |
 | Betting before the flop | pré-flop | preflop | preflop, pre-flop | pre-flop |
 | Betting from the flop on | pós-flop | postflop | postflop, pos-flop | post-flop |
-| Player on the other side | adversário | opponent | oponente, vilão | villain |
+| Player on the other side | adversário | opponent | oponente, vilão, vilões | villain |
 | First raise before the flop | open (noun), abrir (verb) | open | abertura | |
 | Shared cards | mesa | board | board | |
 | Flop with three suits | rainbow | rainbow | arco-íris | |

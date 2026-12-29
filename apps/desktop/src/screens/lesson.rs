@@ -879,7 +879,12 @@ impl Shell {
         let level = run.level.clone();
         let mut c = card(&ui, &p);
         if run.failed {
-            c = c.child(muted(ui.i18n.tr("level-test-error"), &ui, &p));
+            // With the questions on screen, what failed is saving the result.
+            let key = match run.view {
+                Some(_) => "level-test-save-failed",
+                None => "level-test-error",
+            };
+            c = c.child(muted(ui.i18n.tr(key), &ui, &p));
         }
         match (&run.view, &run.result) {
             (None, _) => {

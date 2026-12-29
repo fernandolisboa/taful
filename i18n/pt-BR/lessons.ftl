@@ -116,6 +116,7 @@ level-test-title = Prova de { $level }
 level-test-intro = { $questions } perguntas das lições deste nível. Acerte { $need } para passar. Passar abre o próximo nível; as lições não ficam marcadas como concluídas, e as perguntas erradas não vão para as revisões.
 level-test-intro-last = { $questions } perguntas das lições deste nível. Acerte { $need } para passar. Este é o último nível: passar não marca as lições como concluídas, e as perguntas erradas não vão para as revisões.
 level-test-start = Começar a prova
+level-test-save-failed = O resultado da prova não foi salvo. Veja se há espaço livre no disco e escolha “Ver resultado” de novo.
 level-test-error = Não foi possível continuar a prova. Tente de novo daqui a pouco.
 level-test-passed = Aprovado com { $score }.
 level-test-opened = Aberto agora: { $levels }.

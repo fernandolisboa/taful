@@ -313,7 +313,7 @@ pub fn view(shell: &mut Shell, cx: &mut Context<Shell>) -> AnyElement {
                 .absolute()
                 .left(u(MARGIN))
                 .top(u(96.))
-                .child(e.to_string())
+                .child(crate::failure::read_failed(&ui, &e))
                 .into_any_element();
         }
     };

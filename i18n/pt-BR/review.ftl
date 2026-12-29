@@ -44,7 +44,7 @@ next-step-review-title = { $count ->
     [1] 1 revisão para hoje
    *[other] { $count } revisões para hoje
 }
-next-step-review-body = Cerca de { $minutes } min. O que você errou volta antes de esquecer.
+next-step-review-body = Cerca de { $minutes } min. O que você errou volta antes de você esquecer.
 next-step-review-line = Cerca de { $minutes } min
 next-step-review-go = Revisar agora
 next-step-lesson-place = Lição { $n } de { $total }

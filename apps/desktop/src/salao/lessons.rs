@@ -49,7 +49,10 @@ pub fn lessons(shell: &mut Shell, cx: &mut Context<Shell>) -> AnyElement {
     let i18n = &ui.i18n;
     let list = match shell.lesson_list() {
         Ok(list) => list,
-        Err(e) => return crate::widgets::muted(e.to_string(), &ui, &p).into_any_element(),
+        Err(e) => {
+            return crate::widgets::muted(crate::failure::read_failed(&ui, &e), &ui, &p)
+                .into_any_element();
+        }
     };
     let next = list.next.clone();
     let next_test = list.next_test.clone();
