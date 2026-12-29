@@ -156,8 +156,8 @@ textures-no-library = Needs the postflop library
 textures-no-library-body = This drill uses the flops of the postflop library, which is not on this computer. Pick its folder in Settings › Data.
 textures-deal-failed = Could not deal a flop right now. Try another spot.
 textures-who = { $aggressor } made the last bet before the flop; { $defender } called.
-textures-step-read = 1. Read the flop
-textures-step-solver = 2. Guess the solver
+textures-step-read = Read the flop
+textures-step-solver = Guess the solver
 textures-q-wet = Dry or wet?
 textures-q-paired = Is the board paired?
 textures-q-suits = Suits
@@ -319,3 +319,23 @@ ranges-before-queued = { $count ->
     [1] { $count } hand of this spot is in reviews.
    *[other] { $count } hands of this spot are in reviews.
 }
+
+## Start card (#175).
+
+calc-about-mixed = Each question draws one of the calculations in the list, from outs to equity vs range.
+calc-about-outs = You see both hands and the board. Count the cards that put you ahead.
+calc-about-rule_of_2_and_4 = You get the number of outs and how many cards are to come. Estimate your equity, in %.
+calc-about-pot_odds = Your opponent bets. Say how much equity you need to call, in %.
+calc-about-mdf = Your opponent bets. Say how often you must defend so that the bluff makes no profit, in %.
+calc-about-alpha = You bluff. Say how often your opponent must fold for you to break even, in %.
+calc-about-spr = You get the effective stack and the pot. Say how many pots fit in the stack.
+calc-about-equity_vs_range = You see your hand, the board and your opponent's range. Estimate your equity, in %.
+calc-start-example = Example
+calc-start-target = Target time
+calc-start-target-half = Right within { $secs } s rates Easy
+calc-start-target-range = { $from } to { $to } s
+calc-start-target-varies = Depends on the calculation drawn
+calc-start-last = Last result
+calc-start-last-note = { $kind }, in { $secs } s
+calc-start-last-none = No answers yet
+calc-start-how = The clock only starts with the first question. Type a number and press Enter; Esc skips.
