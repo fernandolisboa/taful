@@ -962,6 +962,22 @@ impl Store {
         Ok(rows.collect::<rusqlite::Result<_>>()?)
     }
 
+    /// The hand of the latest decision on spot template `key` graded below
+    /// `correct`, if any.
+    pub fn last_missed_hand(&self, key: &str) -> Result<Option<String>> {
+        Ok(self
+            .conn()
+            .query_row(
+                "SELECT hero_combo FROM decisions
+                 WHERE template_key = ?1 AND deleted_at IS NULL
+                     AND grade IN ('inaccuracy', 'mistake', 'blunder')
+                 ORDER BY created_at DESC, id DESC LIMIT 1",
+                params![key],
+                |r| r.get(0),
+            )
+            .optional()?)
+    }
+
     /// EV loss per leak bucket over the last `window` decisions that have a
     /// context, worst total first.
     pub fn bucket_stats(&self, window: u32) -> Result<Vec<BucketStats>> {
@@ -1431,6 +1447,9 @@ mod tests {
         assert!((b[0].total_ev_loss - 4.25).abs() < 1e-9);
         assert_eq!(s.bucket_stats(1).unwrap()[0].decisions, 1, "window");
         assert_eq!(b[0].opponent, "reference");
+        assert_eq!(s.last_missed_hand("nothing").unwrap(), None);
+        let key = "v2|k|btn-bb-srp||A-r-u-0|BB|reference";
+        assert_eq!(s.last_missed_hand(key).unwrap().as_deref(), Some("AsKs"));
         assert_eq!(ds[0].opponent.as_deref(), Some("reference"));
 
         // Grades since a moment: everything so far, nothing after now.

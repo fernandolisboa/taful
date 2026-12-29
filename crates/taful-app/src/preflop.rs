@@ -17,6 +17,8 @@ use taful_core::range::HandClass;
 use taful_solver::format::FormatError;
 use taful_solver::preflop::{NodeId, PreflopChart};
 
+use crate::difficulty::{self, Aim, Candidate, MIN_REACH, Options};
+
 pub use crate::bots::{Bot, ProfiledBot, ReferenceBot};
 pub use taful_core::profile::Profile;
 
@@ -597,17 +599,7 @@ impl PreflopTrainer {
         let (evs, vs_profile) = match opponent {
             None => (reference_evs, None),
             Some(id) => {
-                let evs = if crate::mixed::is_table_key(id) {
-                    match table {
-                        Some(seats) => self.table_evs_at(seats, node, hand)?,
-                        None => self.table_evs(id, node, hand)?,
-                    }
-                } else {
-                    let p = self
-                        .profile(id)
-                        .ok_or_else(|| PreflopError::UnknownProfile(id.into()))?;
-                    p.chart.ev(node, hand).ok_or(PreflopError::NoData)?
-                };
+                let evs = self.evs_against(node, hand, opponent, table)?;
                 // The GTO line is what the reference plays most with this
                 // hand (ties by reference EV), not its EV argmax: at mixed
                 // nodes the EVs are near-equal by construction.
@@ -665,6 +657,30 @@ impl PreflopTrainer {
         })
     }
 
+    /// The EVs a decision is graded on: the reference's, or hero's best
+    /// response against `opponent` (at the whole `table`, if given).
+    fn evs_against(
+        &self,
+        node: NodeId,
+        hand: Hand,
+        opponent: Option<&str>,
+        table: Option<&[Option<String>]>,
+    ) -> Result<Vec<f32>, PreflopError> {
+        match (opponent, table) {
+            (None, _) => self.chart.ev(node, hand).ok_or(PreflopError::NoData),
+            (Some(id), Some(seats)) if crate::mixed::is_table_key(id) => {
+                self.table_evs_at(seats, node, hand)
+            }
+            (Some(id), None) if crate::mixed::is_table_key(id) => self.table_evs(id, node, hand),
+            (Some(id), _) => self
+                .profile(id)
+                .ok_or_else(|| PreflopError::UnknownProfile(id.into()))?
+                .chart
+                .ev(node, hand)
+                .ok_or(PreflopError::NoData),
+        }
+    }
+
     fn seat_of(&self, pos: Position) -> Seat {
         let n = usize::from(self.config().table_size);
         let offset = Position::by_button_offset(n)
@@ -675,7 +691,8 @@ impl PreflopTrainer {
     }
 
     /// A random spot of `kind` (spec §10.1): the node is drawn by how often
-    /// its line happens, hero's hand from hero's range there (by reach).
+    /// its line happens, hero's hand from hero's range there, favouring close
+    /// choices (D35, [`crate::difficulty`]).
     pub fn spot(&self, kind: SpotKind, seed: u64) -> Result<Spot, PreflopError> {
         self.spot_against(kind, None, seed)
     }
@@ -716,19 +733,113 @@ impl PreflopTrainer {
             .iter()
             .filter(|(k, n, _)| *k == kind && fits(*n))
             .collect();
-        let &&(_, node, _) = candidates
-            .choose_weighted(&mut rng, |(_, _, w)| *w)
-            .map_err(|_| PreflopError::NoData)?;
-        self.deal_at(kind, node, &mut rng)
+        // Some lines leave hero nothing but clear hands, or nothing but
+        // folds: look for a line that has a hand to aim at.
+        const TRIES: usize = 40;
+        let aim = Aim::draw(&mut rng);
+        let mut last = None;
+        for _ in 0..TRIES {
+            let &&(_, n, _) = candidates
+                .choose_weighted(&mut rng, |(_, _, w)| *w)
+                .map_err(|_| PreflopError::NoData)?;
+            let all = self.candidates(n, opponent)?;
+            if let Some(c) = aim.hit(&all, &mut rng) {
+                return self.deal_class(kind, n, c.item, &mut rng);
+            }
+            last = Some((n, all));
+        }
+        let (n, all) = last.ok_or(PreflopError::NoData)?;
+        let c = aim.nearest(&all, &mut rng).ok_or(PreflopError::NoData)?;
+        self.deal_class(kind, n, c.item, &mut rng)
     }
 
-    /// A spot at chart `node` (a review of a spot template): hero's hand is
-    /// drawn from hero's range there.
-    pub fn spot_at(&self, node: NodeId, seed: u64) -> Result<Spot, PreflopError> {
+    /// A spot at chart `node` against `opponent`, by difficulty as
+    /// [`spot`](Self::spot).
+    pub fn spot_at_against(
+        &self,
+        node: NodeId,
+        opponent: Option<&str>,
+        seed: u64,
+    ) -> Result<Spot, PreflopError> {
+        let kind = self.kind_at(node)?;
+        let mut rng = ChaCha8Rng::seed_from_u64(seed);
+        let all = self.candidates(node, opponent)?;
+        let c = Aim::draw(&mut rng)
+            .nearest(&all, &mut rng)
+            .ok_or(PreflopError::NoData)?;
+        self.deal_class(kind, node, c.item, &mut rng)
+    }
+
+    /// A spot at `node` that asks again about a hand missed there (D35):
+    /// `missed` itself or a neighbour in hero's range, whichever are a close
+    /// choice; `missed` when none is.
+    pub fn spot_near(
+        &self,
+        node: NodeId,
+        missed: HandClass,
+        opponent: Option<&str>,
+        seed: u64,
+    ) -> Result<Spot, PreflopError> {
+        let kind = self.kind_at(node)?;
+        let mut rng = ChaCha8Rng::seed_from_u64(seed);
+        let all = self.candidates(node, opponent)?;
+        let class =
+            difficulty::draw_near(&all, missed, |h| *h, &mut rng).map_or(missed, |c| c.item);
+        self.deal_class(kind, node, class, &mut rng)
+    }
+
+    fn kind_at(&self, node: NodeId) -> Result<SpotKind, PreflopError> {
         if node >= self.chart.len() {
             return Err(PreflopError::NoData);
         }
-        let kind = SpotKind::classify(&self.chart.line(node), self.chart.node(node).player);
+        Ok(SpotKind::classify(
+            &self.chart.line(node),
+            self.chart.node(node).player,
+        ))
+    }
+
+    /// The hand classes hero can be dealt at `node`, with how hard each is
+    /// against `opponent`.
+    fn candidates(
+        &self,
+        node: NodeId,
+        opponent: Option<&str>,
+    ) -> Result<Vec<Candidate<HandClass>>, PreflopError> {
+        let c = &self.chart;
+        let n = c.node(node);
+        let actions = self.actions(node);
+        let pot_bb = c.pot_bb(node);
+        let range = c.acting_range(node);
+        let reach = c.reach(node, n.player);
+        let top = reach.iter().copied().fold(0.0, f32::max);
+        HandClass::all()
+            .filter(|h| reach[h.index()] > 0.0 && reach[h.index()] >= MIN_REACH * top)
+            .map(|class| {
+                let hand = class.combos()[0];
+                let freqs = c.strategy(node, hand).ok_or(PreflopError::NoData)?;
+                let evs = self.evs_against(node, hand, opponent, None)?;
+                let o = Options {
+                    actions: &actions,
+                    freqs: &freqs,
+                    evs: &evs,
+                    pot_bb,
+                    tolerance_bb: f64::from(n.exploitability_pct) / 100.0 * pot_bb,
+                    vs_profile: opponent.is_some(),
+                };
+                Ok(Candidate::new(
+                    class,
+                    range[class.index()],
+                    &o,
+                    &self.thresholds,
+                ))
+            })
+            .collect()
+    }
+
+    /// A spot at chart `node` (the range trainer's hand-by-hand mode):
+    /// hero's hand is drawn from hero's range there, whatever its difficulty.
+    pub fn spot_at(&self, node: NodeId, seed: u64) -> Result<Spot, PreflopError> {
+        let kind = self.kind_at(node)?;
         self.deal_at(kind, node, &mut ChaCha8Rng::seed_from_u64(seed))
     }
 
@@ -774,10 +885,7 @@ impl PreflopTrainer {
         class: HandClass,
         seed: u64,
     ) -> Result<Spot, PreflopError> {
-        if node >= self.chart.len() {
-            return Err(PreflopError::NoData);
-        }
-        let kind = SpotKind::classify(&self.chart.line(node), self.chart.node(node).player);
+        let kind = self.kind_at(node)?;
         self.deal_class(kind, node, class, &mut ChaCha8Rng::seed_from_u64(seed))
     }
 
@@ -895,6 +1003,7 @@ impl Spot {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::difficulty::Difficulty;
 
     fn trainer() -> PreflopTrainer {
         PreflopTrainer::builtin().expect("built-in chart decodes")
@@ -1012,6 +1121,35 @@ mod tests {
                 let acts = t.actions(s.node);
                 let g = s.answer(&t, acts[0]).unwrap();
                 assert_eq!(s.answer(&t, acts[g.best()]).unwrap().grade, Grade::Best);
+            }
+        }
+    }
+
+    /// #147: at most 35% of the deals have an obvious answer, against the
+    /// reference and every profile, and folding is best in at most 60%.
+    /// (Against a profile folding can be right far more or less often: hero
+    /// opens any two cards into a table of nits.)
+    #[test]
+    fn spots_are_worth_thinking_about() {
+        let t = trainer();
+        let profiles = t.profiles().iter().map(|p| p.bot.profile().id.clone());
+        for opponent in std::iter::once(None).chain(profiles.map(Some)) {
+            let vs = opponent.as_deref();
+            let deals = if vs.is_none() { 1000 } else { 250 };
+            for kind in SpotKind::ALL {
+                let (mut clear, mut folds) = (0, 0);
+                for seed in 0..deals {
+                    let s = t.spot_against(kind, vs, seed).unwrap();
+                    let d = t.grade_vs(s.node, s.hand, 0, vs).unwrap();
+                    clear += u64::from(d.difficulty(&t.thresholds) == Difficulty::Clear);
+                    folds += u64::from(d.actions[d.best()] == Action::Fold);
+                }
+                let pct = |n: u64| 100 * n / deals;
+                assert!(
+                    (10..=35).contains(&pct(clear)),
+                    "{vs:?} {kind:?}: {clear} clear"
+                );
+                assert!(vs.is_some() || pct(folds) <= 60, "{kind:?}: {folds} folds");
             }
         }
     }

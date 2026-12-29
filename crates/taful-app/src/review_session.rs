@@ -13,7 +13,6 @@ use std::sync::Arc;
 
 use taful_content::quiz::{Answer, RenderedQuestion};
 use taful_core::calc::ExerciseKind;
-use taful_core::range::HandClass;
 use taful_core::srs::Rating;
 use taful_store::{Hold, ReviewItem};
 
@@ -23,7 +22,7 @@ use crate::preflop::{Action, GradedDecision};
 use crate::review::ItemKind;
 use crate::template::{KEY_GLOB, PREFLOP_KEY_GLOB, SpotTemplate};
 use crate::textures::TextureDrill;
-use crate::training::{DrillSpot, TemplateError, Trainers};
+use crate::training::{DrillSpot, HandPick, TemplateError, Trainers};
 use crate::{App, Error, Result};
 
 /// The next thing to review.
@@ -71,9 +70,9 @@ pub enum ReviewStep {
 pub struct TemplateDeal {
     pub item_id: String,
     pub template: SpotTemplate,
-    /// The hand to deal (a range trainer item, #103); `None` deals from
-    /// hero's range.
-    class: Option<HandClass>,
+    /// The hand to deal: a range trainer item's own (#103), or one near the
+    /// template's latest mistake (D35).
+    pick: HandPick,
     trainers: Arc<Trainers>,
     seeds: [u64; TEMPLATE_TRIES],
 }
@@ -83,9 +82,10 @@ impl TemplateDeal {
     pub fn run(&self) -> std::result::Result<DrillSpot, TemplateError> {
         let mut dealt = Err(TemplateError::Unavailable);
         for &seed in &self.seeds {
-            dealt = match self.class {
-                Some(c) => self.trainers.spot_for_hand(&self.template, c, seed),
-                None => self.trainers.spot_for_template(&self.template, seed),
+            dealt = match self.pick {
+                HandPick::Exactly(c) => self.trainers.spot_for_hand(&self.template, c, seed),
+                HandPick::Near(c) => self.trainers.spot_near_miss(&self.template, c, seed),
+                HandPick::Any => self.trainers.spot_for_template(&self.template, seed),
             };
             if !matches!(dealt, Err(TemplateError::Unavailable)) {
                 break;
@@ -247,13 +247,16 @@ impl App {
                         self.store.delete_review_item(&item.id)?;
                         continue;
                     };
+                    let pick = self
+                        .last_missed_class(&item.key)?
+                        .map_or(HandPick::Any, HandPick::Near);
                     let trainers = self.trainers()?;
                     // A few fresh seeds: a deal can miss by bad luck.
                     let seeds = std::array::from_fn(|_| self.next_seed());
                     return Ok(ReviewStep::Deal(TemplateDeal {
                         item_id: item.id,
                         template,
-                        class: None,
+                        pick,
                         trainers,
                         seeds,
                     }));
@@ -268,7 +271,7 @@ impl App {
                     return Ok(ReviewStep::Deal(TemplateDeal {
                         item_id: item.id,
                         template,
-                        class: Some(class),
+                        pick: HandPick::Exactly(class),
                         trainers,
                         seeds,
                     }));

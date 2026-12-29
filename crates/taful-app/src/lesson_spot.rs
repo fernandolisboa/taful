@@ -165,7 +165,7 @@ impl Trainers {
         }
         // The villain's cards stay face down: any fixed draw will do.
         let mut rng = ChaCha8Rng::seed_from_u64(0);
-        post.spot_at(cfg, walk, Some(d.hand), None, &mut rng)
+        post.spot_at(cfg, walk, d.hand, None, &mut rng)
             .map_err(lib)?
             .map(|s| DrillSpot::Postflop(Box::new(s)))
             .ok_or_else(|| not("the opponent has no hands here".into()))
