@@ -15,6 +15,7 @@ use taful_app::model::{HandReview, ReviewedDecision, Street, TableKind};
 use taful_app::template::street_id;
 
 use crate::felt::{self, Explain};
+use crate::focus::Press;
 use crate::screens::review::{Cmd, Look, Mark, Run, Strip, Tone};
 use crate::shell::Shell;
 use crate::style::by_style;
@@ -126,7 +127,7 @@ impl Shell {
         let neighbor = |id: &'static str, label: &str, by: isize, enabled: bool| {
             self.hand_button(look.button, id, label.to_string(), "", false)
                 .when(!enabled, |b| b.opacity(0.4))
-                .on_click(cx.listener(move |this, _, window, cx| {
+                .press(cx.listener(move |this, _, window, cx| {
                     this.hand_neighbor(by, cx);
                     window.focus(&this.focus);
                 }))
@@ -148,7 +149,7 @@ impl Shell {
                     if narrow { "" } else { "Esc" },
                     false,
                 )
-                .on_click(cx.listener(|this, _, window, cx| {
+                .press(cx.listener(|this, _, window, cx| {
                     this.hand_close(cx);
                     window.focus(&this.focus);
                 })),
@@ -236,7 +237,7 @@ impl Shell {
         .map(|(id, label, key, to, enabled)| {
             self.hand_button(draw, id, label, key, id == "hr_next")
                 .when(!enabled, |b| b.opacity(0.4))
-                .on_click(cx.listener(move |this, _, window, cx| {
+                .press(cx.listener(move |this, _, window, cx| {
                     this.hand_step(to, cx);
                     window.focus(&this.focus);
                 }))
@@ -321,9 +322,7 @@ impl Shell {
                                     .cursor_pointer()
                                     .when(on, |d| d.border_1().border_color(p.accent))
                                     .hover(|s| s.bg(alpha(p.accent, 0.2)))
-                                    .on_click(
-                                        cx.listener(move |this, _, _, cx| this.hand_step(i, cx)),
-                                    )
+                                    .press(cx.listener(move |this, _, _, cx| this.hand_step(i, cx)))
                                     .child(mark)
                             })),
                     )
@@ -351,7 +350,7 @@ impl Shell {
                     .cursor_pointer()
                     .when(current == Some(i), |r| r.bg(alpha(p.accent, 0.14)))
                     .hover(|s| s.bg(alpha(p.accent, 0.08)))
-                    .on_click(cx.listener(move |this, _, _, cx| this.hand_step(at, cx)))
+                    .press(cx.listener(move |this, _, _, cx| this.hand_step(at, cx)))
                     .child(
                         div()
                             .flex_1()

@@ -27,7 +27,7 @@ pub use self::felt::{
 pub use self::frame::{frame, lesson_head_in_body};
 pub use self::home::{ShellState, home};
 pub use self::lessons::{lessons, level_look};
-pub use self::review::review_look;
+pub use self::review::{key_cap, review_look};
 pub use self::table::{TableState, story, table};
 pub use self::widgets::{
     answer_box, button, card, chip, empty_state, eyebrow, figure, muted, progress, segment,

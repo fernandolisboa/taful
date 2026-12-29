@@ -13,6 +13,7 @@ mod classic;
 mod cockpit;
 mod failure;
 mod felt;
+mod focus;
 mod glossary_tab;
 mod instance;
 mod level_question;

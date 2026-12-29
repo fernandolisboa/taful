@@ -112,6 +112,17 @@ fn kinds(actions: &[Action]) -> Vec<Kind> {
         .collect()
 }
 
+/// The share of a bar taken by the light kinds: all but the folds, which
+/// come last.
+fn light_share(shares: [f32; 3]) -> f32 {
+    let total: f32 = shares.iter().sum();
+    if total > 0. {
+        (shares[0] + shares[1]) / total
+    } else {
+        0.
+    }
+}
+
 /// A stacked bar of the kinds' shares, left to right.
 fn mix_bar(shares: [f32; 3], tp: &TablePal) -> Div {
     let total: f32 = shares.iter().sum();
@@ -542,11 +553,47 @@ fn matrix(insight: Option<&Insight>, mixed: bool, s: f32, pal: &Pal, tp: &TableP
                         .size_full(),
                 );
             }
-            d = d.child(
+            // Raises and calls are light, folds dark: the name is dark on
+            // the light part and light on the rest, cut where they meet.
+            let light = match data {
+                Some((i, x)) if mixed && inside => light_share(by_kind(&i.actions, &x.mix)),
+                _ => 0.,
+            };
+            let name = || {
                 div()
                     .relative()
-                    .child(SharedString::from(class.to_string())),
-            );
+                    .child(SharedString::from(class.to_string()))
+            };
+            if light <= 0.02 {
+                d = d.child(name());
+            } else if light >= 0.98 {
+                d = d.child(name().text_color(pal.on_amber));
+            } else {
+                let part = |left: bool| {
+                    let (from, to) = if left { (0., light) } else { (light, 1.) };
+                    div()
+                        .absolute()
+                        .top_0()
+                        .left(px(from * cell))
+                        .w(px((to - from) * cell))
+                        .h_full()
+                        .overflow_hidden()
+                        .child(
+                            div()
+                                .absolute()
+                                .top_0()
+                                .left(px(-from * cell))
+                                .w(px(cell))
+                                .h_full()
+                                .flex()
+                                .items_center()
+                                .justify_center()
+                                .when(left, |d| d.text_color(pal.on_amber))
+                                .child(name()),
+                        )
+                };
+                d = d.child(part(true)).child(part(false));
+            }
             if mine {
                 d = d.child(
                     div()
@@ -942,7 +989,9 @@ pub(super) fn panel(shown: &Shown<'_>, scrolls: bool, pal: &Pal, tp: &TablePal) 
         .flex_col()
         .map(|d| {
             if scrolls {
-                d.size_full().overflow_y_scroll()
+                d.size_full()
+                    .overflow_y_scroll()
+                    .track_scroll(&crate::focus::pane("cockpit_eval"))
             } else {
                 d.w_full().flex_none()
             }
@@ -1006,7 +1055,9 @@ pub(super) fn coach(screen: &TableScreen, scrolls: bool, pal: &Pal) -> Stateful<
         .flex_col()
         .map(|d| {
             if scrolls {
-                d.size_full().overflow_y_scroll()
+                d.size_full()
+                    .overflow_y_scroll()
+                    .track_scroll(&crate::focus::pane("cockpit_coach"))
             } else {
                 d.w_full().flex_none()
             }

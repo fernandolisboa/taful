@@ -17,10 +17,12 @@ use super::felt;
 use super::frame::{pad, side_w};
 use super::kit::{self, CardSize};
 use crate::felt::{SeatExtras, TABLE_H, bb, num};
+use crate::focus::Press;
 use crate::screen::Screen;
 use crate::screens::table::{Mode, StoryTag, TableScreen, measure_height, places_like_default};
 use crate::theme::alpha;
 use crate::tour;
+use crate::widgets::key_tip;
 
 /// The mockup's numbers: the title and two rows of controls end here…
 const CONTROLS_H: f32 = 171.7;
@@ -179,7 +181,7 @@ fn controls(
     };
     let mut edit = Some(
         kit::btn("layout_edit", i18n.tr("layout-edit-start"), false, true, &p)
-            .on_click(cx.listener(|this, _, _, cx| this.start_edit(cx))),
+            .press(cx.listener(|this, _, _, cx| this.start_edit(cx))),
     );
     let mut spots = Some(spots).filter(|s| !s.is_empty());
     let beside = spots.take_if(|_| fit.mocked);
@@ -342,6 +344,7 @@ pub fn table(
         return page()
             .id("salao_table_grid")
             .overflow_y_scroll()
+            .track_scroll(&crate::focus::pane("salao_table_grid"))
             .child(title(screen))
             .child(grid)
             .into_any_element();
@@ -438,7 +441,7 @@ pub fn table(
             false,
             &p,
         )
-        .on_click(cx.listener(|this, _, _, cx| this.repeat_spot(cx)))
+        .press(cx.listener(|this, _, _, cx| this.repeat_spot(cx)))
     });
 
     let zone = div()
@@ -466,11 +469,12 @@ pub fn table(
                 .child(
                     div()
                         .relative()
+                        .max_w_full()
                         .flex()
                         .items_center()
                         .gap(px(10.))
                         .child(tour::anchor("table_actions"))
-                        .child(parts.actions)
+                        .child(parts.actions.min_w_0())
                         .children(repeat),
                 ),
         )
@@ -489,6 +493,7 @@ pub fn table(
                 .relative()
                 .size_full()
                 .overflow_y_scroll()
+                .track_scroll(&crate::focus::pane("salao_explanation"))
                 .flex()
                 .flex_col()
                 .px(px(22.))
@@ -511,6 +516,7 @@ pub fn table(
             .id("salao_table")
             .size_full()
             .overflow_y_scroll()
+            .track_scroll(&crate::focus::pane("salao_table"))
             .child(stage.flex_none().w_full().h(px(need_h)))
             .into_any_element();
     }
@@ -665,7 +671,7 @@ pub fn story(screen: &TableScreen, hero: Seat, cx: &mut Context<TableScreen>) ->
                         .cursor_pointer()
                         .when(playing && step == at, |d| d.bg(alpha(p.accent, 0.12)))
                         .hover(|s| s.bg(alpha(p.text, 0.05)))
-                        .on_click(cx.listener(move |this, _, _, cx| this.jump_to(step, cx)))
+                        .press(cx.listener(move |this, _, _, cx| this.jump_to(step, cx)))
                         .child(
                             div().w(px(118.)).flex_none().child(
                                 kit::sans_text(13., FontWeight::NORMAL)
@@ -701,19 +707,19 @@ pub fn story(screen: &TableScreen, hero: Seat, cx: &mut Context<TableScreen>) ->
                 i18n.tr("table-replay-again"),
                 !pb.story.events.is_empty(),
             )
-            .on_click(cx.listener(|this, _, _, cx| this.replay_again(cx))),
+            .press(cx.listener(|this, _, _, cx| this.replay_again(cx))),
         )
         .child(
             small("story_prev", "‹".into(), at > 0)
+                .tooltip(key_tip("←", &screen.ui, p))
                 .px(px(11.))
-                .on_click(
-                    cx.listener(move |this, _, _, cx| this.jump_to(at.saturating_sub(1), cx)),
-                ),
+                .press(cx.listener(move |this, _, _, cx| this.jump_to(at.saturating_sub(1), cx))),
         )
         .child(
             small("story_next", "›".into(), at < last)
+                .tooltip(key_tip("→", &screen.ui, p))
                 .px(px(11.))
-                .on_click(cx.listener(move |this, _, _, cx| this.jump_to((at + 1).min(last), cx))),
+                .press(cx.listener(move |this, _, _, cx| this.jump_to((at + 1).min(last), cx))),
         )
         .child(if narrow {
             div().w_full().h(px(0.))
@@ -725,7 +731,7 @@ pub fn story(screen: &TableScreen, hero: Seat, cx: &mut Context<TableScreen>) ->
                 .when(screen.auto_replay, |b| {
                     b.text_color(c.gold2).border_color(alpha(p.accent, 0.45))
                 })
-                .on_click(cx.listener(|this, _, _, cx| this.toggle_auto_replay(cx))),
+                .press(cx.listener(|this, _, _, cx| this.toggle_auto_replay(cx))),
         );
     Some(
         div()

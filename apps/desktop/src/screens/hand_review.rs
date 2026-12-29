@@ -14,6 +14,7 @@ use taful_app::preflop::{Card, Position};
 use taful_app::template::street_id;
 
 use crate::felt;
+use crate::focus::Press;
 use crate::screens::hand_log::{HandLog, Logged};
 use crate::shell::Shell;
 use crate::style::by_style;
@@ -427,12 +428,12 @@ impl Shell {
             .gap(px(ui.theme.spacing.sm))
             .child(
                 button("hr_log", ui.i18n.tr("live-open"), false, ui, p)
-                    .on_click(cx.listener(|this, _, _, cx| this.log_open(cx))),
+                    .press(cx.listener(|this, _, _, cx| this.log_open(cx))),
             )
             .child(
                 button("hr_import", label, true, ui, p)
                     .when(busy, |b| b.opacity(0.6))
-                    .on_click(cx.listener(|this, _, _, cx| this.import_hands(cx))),
+                    .press(cx.listener(|this, _, _, cx| this.import_hands(cx))),
             )
     }
 
@@ -515,11 +516,9 @@ impl Shell {
             )
             .w(px(self.card_width().min(self.room_w)))
             .child(
-                button("hr_play", i18n.tr("hand-review-play"), true, &ui, &p).on_click(
-                    cx.listener(|this, _, window, cx| {
-                        this.select(crate::screen::Screen::Table, window, cx)
-                    }),
-                ),
+                button("hr_play", i18n.tr("hand-review-play"), true, &ui, &p).press(cx.listener(
+                    |this, _, window, cx| this.select(crate::screen::Screen::Table, window, cx),
+                )),
             );
             return div()
                 .flex()
@@ -581,7 +580,7 @@ impl Shell {
         };
         let pick = |id: (&'static str, usize), label: String, on: bool, to: HandFilter| {
             segment(id, label, on, &ui, &p)
-                .on_click(cx.listener(move |this, _, _, cx| this.hand_filter_set(to, cx)))
+                .press(cx.listener(move |this, _, _, cx| this.hand_filter_set(to, cx)))
         };
         let count = |f: HandFilter| v.all.iter().filter(|h| f.keeps(h)).count();
         let which = segmented(&ui, &p).children([false, true].into_iter().map(|m| {
@@ -847,7 +846,7 @@ impl Shell {
                         )
                     })
                     .hover(|s| s.bg(alpha(p.accent, 0.08)))
-                    .on_click(cx.listener(move |this, _, _, cx| {
+                    .press(cx.listener(move |this, _, _, cx| {
                         this.open_hand(&id);
                         cx.notify();
                     }))
@@ -865,7 +864,7 @@ impl Shell {
         let turn = |id: &'static str, key: &str, to: Option<usize>| {
             button(id, i18n.tr(key), false, &ui, &p)
                 .when(to.is_none(), |b| b.opacity(0.4))
-                .on_click(cx.listener(move |this, _, _, cx| {
+                .press(cx.listener(move |this, _, _, cx| {
                     if let Some(to) = to {
                         this.hand_review.cursor = to;
                     }

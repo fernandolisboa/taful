@@ -570,14 +570,7 @@ pub fn table(
             .items_baseline()
             .text_color(tone)
             .child(typo::disp(34., 800, 30).on(div()).child(pot.clone()))
-            .child(
-                typo::text(15., 700)
-                    .lh(1.)
-                    .on(div())
-                    .ml(u(4.))
-                    .opacity(0.85)
-                    .child("bb"),
-            )
+            .child(typo::text(15., 700).lh(1.).on(div()).ml(u(4.)).child("bb"))
     };
     out = out.child(at(
         POT,
@@ -594,7 +587,6 @@ pub fn table(
                         .child(
                             typo::caps(11.5, 800, 160)
                                 .on(div())
-                                .opacity(0.8)
                                 .child(i18n.tr("baralho-pot").to_uppercase()),
                         )
                         .child(
@@ -750,9 +742,9 @@ pub fn table(
             (None, false) => None,
         };
         let tone = if mine {
-            p.suit_clubs
+            bx.clubs_ink
         } else if line.is_some_and(|l| l.aggressive) {
-            p.suit_hearts
+            bx.hearts_ink
         } else {
             bx.mut_ink
         };

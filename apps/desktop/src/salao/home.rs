@@ -12,6 +12,7 @@ use taful_app::overview::{Overview, date_parts};
 use super::colors::colors;
 use super::frame::page_title;
 use super::kit::{self, Face};
+use crate::focus::Press;
 use crate::screen::Screen;
 use crate::screens::table::TableScreen;
 use crate::shell::Shell;
@@ -227,7 +228,7 @@ pub fn home(shell: &mut Shell, cx: &mut Context<Shell>) -> AnyElement {
                         fit.art < 0.85,
                         &p,
                     )
-                    .on_click(crate::next_step::on_click(step.clone(), cx)),
+                    .press(crate::next_step::on_click(step.clone(), cx)),
                 )
                 .when(fit.ticks, |d| {
                     d.child(
@@ -353,7 +354,7 @@ pub fn home(shell: &mut Shell, cx: &mut Context<Shell>) -> AnyElement {
                 true,
                 &p,
             )
-            .on_click(cx.listener(|this, _, window, cx| this.select(Screen::Review, window, cx))),
+            .press(cx.listener(|this, _, window, cx| this.select(Screen::Review, window, cx))),
         ));
 
     let (right, answered) = o.home.calc_recent;
@@ -379,7 +380,7 @@ pub fn home(shell: &mut Shell, cx: &mut Context<Shell>) -> AnyElement {
                 true,
                 &p,
             )
-            .on_click(cx.listener(|this, _, window, cx| this.select(Screen::Calc, window, cx))),
+            .press(cx.listener(|this, _, window, cx| this.select(Screen::Calc, window, cx))),
         ));
 
     let week = o.week_total();
@@ -403,7 +404,7 @@ pub fn home(shell: &mut Shell, cx: &mut Context<Shell>) -> AnyElement {
                 true,
                 &p,
             )
-            .on_click(cx.listener(|this, _, window, cx| this.select(Screen::Table, window, cx))),
+            .press(cx.listener(|this, _, window, cx| this.select(Screen::Table, window, cx))),
         ));
 
     // ---- the leaks -------------------------------------------------------------
@@ -496,7 +497,7 @@ pub fn home(shell: &mut Shell, cx: &mut Context<Shell>) -> AnyElement {
                         true,
                         &p,
                     )
-                    .on_click(cx.listener(move |this, _, window, cx| {
+                    .press(cx.listener(move |this, _, window, cx| {
                         let b = bucket.clone();
                         this.table.update(cx, |t, cx| t.start_drill(b, cx));
                         this.select(Screen::Table, window, cx);

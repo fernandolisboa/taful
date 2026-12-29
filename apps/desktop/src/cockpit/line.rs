@@ -9,7 +9,9 @@ use super::kit::{self, Btn, MONO, Tile, btn, label, tile};
 use super::pal::Pal;
 use super::table::{Ev, Scene};
 use crate::felt::bb;
+use crate::focus::Press;
 use crate::screens::table::TableScreen;
+use crate::widgets::key_tip;
 
 /// Share of the line's width each street takes.
 const COLUMNS: [(Street, f32); 4] = [
@@ -28,9 +30,8 @@ enum Step {
     Back(bool),
 }
 
-/// The panel's header: its title and the replay's controls.
-pub(super) fn head(screen: &TableScreen, pal: &Pal, cx: &mut Context<TableScreen>) -> Div {
-    let i18n = &screen.ui.i18n;
+/// Where `‹` and `›` go now.
+fn steps(screen: &TableScreen) -> (Option<Step>, Option<Step>) {
     let (at, last) = screen
         .playback
         .as_ref()
@@ -39,7 +40,7 @@ pub(super) fn head(screen: &TableScreen, pal: &Pal, cx: &mut Context<TableScreen
     // answer played. `‹` first steps back to the table hero decided on.
     let answered = super::table::answered(screen);
     let back = screen.cockpit.back;
-    let (prev, next) = if answered && !back {
+    if answered && !back {
         (Some(Step::Back(true)), None)
     } else if answered {
         (last.checked_sub(1).map(Step::To), Some(Step::Back(false)))
@@ -48,21 +49,47 @@ pub(super) fn head(screen: &TableScreen, pal: &Pal, cx: &mut Context<TableScreen
             at.checked_sub(1).map(Step::To),
             (at < last).then_some(Step::To(at + 1)),
         )
-    };
+    }
+}
+
+fn go(screen: &mut TableScreen, to: Step, cx: &mut Context<TableScreen>) {
+    match to {
+        Step::To(at) => {
+            screen.cockpit.back = false;
+            screen.jump_to(at, cx);
+        }
+        Step::Back(back) => {
+            screen.cockpit.back = back;
+            cx.notify();
+        }
+    }
+}
+
+/// The left and right arrows: the same steps as `‹` and `›`.
+pub fn story_step(screen: &mut TableScreen, back: bool, cx: &mut Context<TableScreen>) -> bool {
+    let (prev, next) = steps(screen);
+    match if back { prev } else { next } {
+        Some(to) => {
+            go(screen, to, cx);
+            true
+        }
+        None => false,
+    }
+}
+
+/// The panel's header: its title and the replay's controls.
+pub(super) fn head(screen: &TableScreen, pal: &Pal, cx: &mut Context<TableScreen>) -> Div {
+    let i18n = &screen.ui.i18n;
+    let (prev, next) = steps(screen);
     let step = |id: &'static str, text: &'static str, to: Option<Step>| {
-        let b = btn(id, text, None, Btn::Small, pal);
+        let b = btn(id, text, None, Btn::Small, pal).tooltip(key_tip(
+            if id == "line_prev" { "←" } else { "→" },
+            &screen.ui,
+            screen.palette,
+        ));
         match to {
-            Some(to) => b.on_click(cx.listener(move |this, _, _, cx| match to {
-                Step::To(at) => {
-                    this.cockpit.back = false;
-                    this.jump_to(at, cx);
-                }
-                Step::Back(back) => {
-                    this.cockpit.back = back;
-                    cx.notify();
-                }
-            })),
-            None => b.text_color(pal.dim).cursor_default(),
+            Some(to) => b.press(cx.listener(move |this, _, _, cx| go(this, to, cx))),
+            None => b.text_color(pal.dim).opacity(0.5).cursor_default(),
         }
     };
     let auto = screen.auto_replay;
@@ -82,7 +109,7 @@ pub(super) fn head(screen: &TableScreen, pal: &Pal, cx: &mut Context<TableScreen
             )
             // Off reads as a dimmed button.
             .when(!auto, |b| b.text_color(pal.dim))
-            .on_click(cx.listener(|this, _, _, cx| this.toggle_auto_replay(cx))),
+            .press(cx.listener(|this, _, _, cx| this.toggle_auto_replay(cx))),
         );
     kit::head(
         &i18n.tr("cockpit-line-title"),
@@ -245,7 +272,7 @@ pub(super) fn body(
                         .id(("line_chip", e.step))
                         .flex_none()
                         .cursor_pointer()
-                        .on_click(cx.listener(move |this, _, _, cx| {
+                        .press(cx.listener(move |this, _, _, cx| {
                             this.cockpit.back = false;
                             this.jump_to(step, cx);
                         }))

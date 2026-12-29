@@ -3,6 +3,7 @@
 use gpui::{AnyElement, Context, div, prelude::*, px};
 use taful_app::fmt;
 
+use crate::focus::Press;
 use crate::screen::Screen;
 use crate::shell::Shell;
 use crate::widgets::{button, card, eyebrow, muted, progress};
@@ -63,7 +64,7 @@ impl Shell {
                     .child(
                         button("home_lesson", words.button.clone(), true, &ui, &p)
                             .flex_none()
-                            .on_click(crate::next_step::on_click(home.step.clone(), cx)),
+                            .press(crate::next_step::on_click(home.step.clone(), cx)),
                     ),
             )
             .child(
@@ -107,7 +108,7 @@ impl Shell {
             ))
             .when(home.due_now > 0, |d| {
                 d.child(
-                    button("home_review", ui.i18n.tr("review-start"), true, &ui, &p).on_click(
+                    button("home_review", ui.i18n.tr("review-start"), true, &ui, &p).press(
                         cx.listener(|this, _, window, cx| this.select(Screen::Review, window, cx)),
                     ),
                 )
@@ -136,7 +137,7 @@ impl Shell {
                 &p,
             ))
             .child(
-                button("home_calc", ui.i18n.tr("home-calc-start"), false, &ui, &p).on_click(
+                button("home_calc", ui.i18n.tr("home-calc-start"), false, &ui, &p).press(
                     cx.listener(|this, _, window, cx| this.select(Screen::Calc, window, cx)),
                 ),
             );
@@ -181,7 +182,7 @@ impl Shell {
                         &ui,
                         &p,
                     )
-                    .on_click(cx.listener(move |this, _, window, cx| {
+                    .press(cx.listener(move |this, _, window, cx| {
                         let b = bucket.clone();
                         this.table.update(cx, |t, cx| t.start_drill(b, cx));
                         this.select(Screen::Table, window, cx);

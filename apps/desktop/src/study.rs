@@ -14,6 +14,7 @@ use taful_app::fmt;
 use taful_app::lessons::{LessonGroup, TestState, UnlockMode};
 
 use crate::Ui;
+use crate::focus::Press;
 use crate::screen::Screen;
 use crate::shell::Shell;
 use crate::theme::alpha;
@@ -97,7 +98,7 @@ impl Shell {
                     .text_color(if open { look.icon_on } else { look.icon })
                     .group_hover("study_gear", move |s| s.text_color(look.icon_on)),
             )
-            .on_click(cx.listener(|this, _, _, cx| {
+            .press(cx.listener(|this, _, _, cx| {
                 this.lesson.gear_open = !this.lesson.gear_open;
                 this.lesson.gear_waits = 0;
                 cx.notify();
@@ -170,7 +171,7 @@ impl Shell {
                     .when(!on, |d| {
                         d.cursor_pointer()
                             .hover(|s| s.bg(alpha(p.text, 0.05)))
-                            .on_click(cx.listener(move |this, _, _, cx| {
+                            .press(cx.listener(move |this, _, _, cx| {
                                 this.pick_unlock_mode(mode);
                                 cx.notify();
                             }))
@@ -249,6 +250,7 @@ impl Shell {
             .w(px(w))
             .max_h(px((vh - top - EDGE).max(120.)))
             .overflow_y_scroll()
+            .track_scroll(&crate::focus::pane("study_popover"))
             .flex()
             .flex_col()
             .gap(px(t.spacing.sm))

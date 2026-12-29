@@ -10,6 +10,7 @@ use super::chrome::{MARGIN, NAV_H, heading};
 use super::kit::{self, Fill, Pip, Raised};
 use super::paint::{self, Tex};
 use super::{Bx, CANVAS_H, CANVAS_W, Tone, bx, typo, u};
+use crate::focus::Press;
 use crate::glossary_tab::{ChipLook, Look};
 use crate::screen::Screen;
 use crate::shell::Shell;
@@ -558,7 +559,7 @@ pub fn view(shell: &mut Shell, cx: &mut Context<Shell>) -> AnyElement {
                                 true,
                                 &bx,
                             )
-                            .on_click(on_test_click(track.id.clone(), cx))
+                            .press(on_test_click(track.id.clone(), cx))
                             .into_any_element()
                         };
                         div().flex().mt(u(8.)).child(el)
@@ -573,7 +574,7 @@ pub fn view(shell: &mut Shell, cx: &mut Context<Shell>) -> AnyElement {
                     .h(u(SOON_H))
                     .flex()
                     .items_center()
-                    .opacity(0.72)
+                    .opacity(0.9)
                     .child(label),
             );
             y += SOON_STEP;
@@ -635,7 +636,7 @@ pub fn view(shell: &mut Shell, cx: &mut Context<Shell>) -> AnyElement {
                     card.id(("lesson", n))
                         .cursor_pointer()
                         .hover(|s| s.opacity(0.94))
-                        .on_click(open_it),
+                        .press(open_it),
                 );
             }
             column = column.child(cards);
@@ -734,7 +735,7 @@ fn next_card(
                 bx,
             )
             .w_full()
-            .when_some(play, |d, play| d.on_click(play)),
+            .when_some(play, |d, play| d.press(play)),
         );
     div()
         .relative()

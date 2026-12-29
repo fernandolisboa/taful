@@ -7,6 +7,7 @@ use gpui::{
 
 use super::colors::colors;
 use super::kit;
+use crate::focus::Press;
 use crate::screen::{NAV_BOTTOM, NAV_GROUPS, Screen};
 use crate::shell::{Shell, WORKBENCH_MAX_WIDTH};
 use crate::theme::alpha;
@@ -142,7 +143,7 @@ fn sidebar(shell: &mut Shell, vw: f32, vh: f32, cx: &mut Context<Shell>) -> Div 
             .when(!on, |d| {
                 d.text_color(p.text_muted).hover(|s| s.text_color(p.text))
             })
-            .on_click(cx.listener(move |this, _, window, cx| this.select(screen, window, cx)))
+            .press(cx.listener(move |this, _, window, cx| this.select(screen, window, cx)))
             .child(kit::sans_text(14., FontWeight::NORMAL).child(label))
             .when(screen == Screen::Review && due > 0, |d| {
                 d.child(
@@ -187,7 +188,7 @@ fn sidebar(shell: &mut Shell, vw: f32, vh: f32, cx: &mut Context<Shell>) -> Div 
         .text_color(p.text_muted)
         .cursor_pointer()
         .hover(|s| s.text_color(p.text))
-        .on_click(cx.listener(|this, _, _, cx| {
+        .press(cx.listener(|this, _, _, cx| {
             this.tour_start();
             cx.notify();
         }))

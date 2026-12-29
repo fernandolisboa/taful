@@ -9,6 +9,7 @@ use taful_app::model::LessonState;
 use super::colors::colors;
 use super::frame::page_title;
 use super::kit::{self, Face};
+use crate::focus::Press;
 use crate::glossary_tab::{ChipLook, Look};
 use crate::screen::Screen;
 use crate::shell::Shell;
@@ -156,7 +157,7 @@ pub fn lessons(shell: &mut Shell, cx: &mut Context<Shell>) -> AnyElement {
                 )
                 .child(
                     kit::btn("salao_next_test", i18n.tr("tree-test-take"), true, true, &p)
-                        .on_click(on_test_click(level.clone(), cx)),
+                        .press(on_test_click(level.clone(), cx)),
                 ),
         ),
         _ => None,
@@ -298,7 +299,7 @@ pub fn lessons(shell: &mut Shell, cx: &mut Context<Shell>) -> AnyElement {
                     &p,
                 )
                 .mr(px(16.))
-                .on_click(on_test_click(track.id.clone(), cx))
+                .press(on_test_click(track.id.clone(), cx))
                 .into_any_element()
             }
         });
@@ -315,11 +316,10 @@ pub fn lessons(shell: &mut Shell, cx: &mut Context<Shell>) -> AnyElement {
             .when(stage != Stage::Soon, |d| d.child(tally))
             // The group in progress stays open; an empty one has nothing to show.
             .when(!matches!(stage, Stage::Current | Stage::Soon), |d| {
-                d.cursor_pointer()
-                    .on_click(cx.listener(move |this, _, _, cx| {
-                        this.toggle_group(&group);
-                        cx.notify();
-                    }))
+                d.cursor_pointer().press(cx.listener(move |this, _, _, cx| {
+                    this.toggle_group(&group);
+                    cx.notify();
+                }))
             });
 
         let mut panel = kit::panel(&p)
@@ -654,7 +654,7 @@ fn lesson_row(
                 true,
                 &p,
             )
-            .on_click(cx.listener(move |this, _, window, cx| {
+            .press(cx.listener(move |this, _, window, cx| {
                 cx.stop_propagation();
                 this.play_lesson_hand(&lesson, &hand, window, cx);
             }))
@@ -669,7 +669,7 @@ fn lesson_row(
                 true,
                 &p,
             )
-            .on_click(cx.listener(move |this, _, window, cx| {
+            .press(cx.listener(move |this, _, window, cx| {
                 cx.stop_propagation();
                 this.open_lesson(&id2);
                 this.select(Screen::Lesson, window, cx);
@@ -706,7 +706,7 @@ fn lesson_row(
                 .when(is_next, |d| d.child(crate::tour::anchor("tree_next")))
         })
         .when(!lit, |d| d.hover(|s| s.bg(alpha(p.text, 0.03))))
-        .on_click(cx.listener(move |this, _, window, cx| {
+        .press(cx.listener(move |this, _, window, cx| {
             this.open_lesson(&id);
             this.select(Screen::Lesson, window, cx);
         }))

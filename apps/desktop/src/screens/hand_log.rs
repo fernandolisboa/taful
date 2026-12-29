@@ -13,6 +13,7 @@ use taful_app::model::Grade;
 use taful_app::template::street_id;
 
 use crate::felt;
+use crate::focus::Press;
 use crate::screen::Screen;
 use crate::shell::Shell;
 use crate::text_input::{InputLook, TextInput};
@@ -501,7 +502,7 @@ impl Shell {
                     .when(!taken, |d| {
                         d.cursor_pointer()
                             .hover(|s| s.border_color(alpha(p.accent, 0.5)))
-                            .on_click(cx.listener(move |this, _, _, cx| this.log_pick(c, cx)))
+                            .press(cx.listener(move |this, _, _, cx| this.log_pick(c, cx)))
                     })
                     .child(felt::card(&ui, &p, Some(c), 1.))
             }))
@@ -542,7 +543,7 @@ impl Shell {
         };
 
         let seats = segmented(&ui, &p).children(PLAYERS.map(|n| {
-            segment(("log_players", n), n.to_string(), n == players, &ui, &p).on_click(cx.listener(
+            segment(("log_players", n), n.to_string(), n == players, &ui, &p).press(cx.listener(
                 move |this, _, _, cx| {
                     if let Some(log) = this.hand_review.log.as_mut() {
                         log.players = n;
@@ -558,7 +559,7 @@ impl Shell {
         let hero_row = div().flex().flex_wrap().gap(px(t.spacing.xs)).children(
             preflop_order(players).into_iter().map(|s| {
                 let pos = positions[s];
-                chip(("log_hero", s), pos.label(), pos == hero, &ui, &p).on_click(cx.listener(
+                chip(("log_hero", s), pos.label(), pos == hero, &ui, &p).press(cx.listener(
                     move |this, _, _, cx| {
                         if let Some(log) = this.hand_review.log.as_mut() {
                             log.hero = pos;
@@ -621,11 +622,11 @@ impl Shell {
             .gap(px(t.spacing.sm))
             .child(
                 button("log_start", i18n.tr("live-start"), true, &ui, &p)
-                    .on_click(cx.listener(|this, _, _, cx| this.log_start(cx))),
+                    .press(cx.listener(|this, _, _, cx| this.log_start(cx))),
             )
             .child(
                 button("log_cancel", i18n.tr("live-cancel"), false, &ui, &p)
-                    .on_click(cx.listener(|this, _, _, cx| this.log_cancel(cx))),
+                    .press(cx.listener(|this, _, _, cx| this.log_cancel(cx))),
             );
         felt::panel(&ui, &p)
             .w(px(width))
@@ -676,7 +677,7 @@ impl Shell {
                     .map(|min| self.log_field(&inputs.amount, money(min), cx));
                 let act = |id: &'static str, text: String, a: Action| {
                     button(id, text, false, &ui, &p)
-                        .on_click(cx.listener(move |this, _, _, cx| this.log_act(a, cx)))
+                        .press(cx.listener(move |this, _, _, cx| this.log_act(a, cx)))
                 };
                 let mut simple = div().flex().flex_wrap().gap(px(t.spacing.sm));
                 if b.to_call > 0 {
@@ -711,7 +712,7 @@ impl Shell {
                                 .child(field)
                                 .child(
                                     button("log_bet", i18n.tr(verb), true, &ui, &p)
-                                        .on_click(cx.listener(|this, _, _, cx| this.log_bet(cx))),
+                                        .press(cx.listener(|this, _, _, cx| this.log_bet(cx))),
                                 )
                                 .child(act(
                                     "log_allin",
@@ -770,7 +771,7 @@ impl Shell {
                                         &ui,
                                         &p,
                                     )
-                                    .on_click(cx.listener(
+                                    .press(cx.listener(
                                         move |this, _, _, cx| {
                                             if let Some(log) = this.hand_review.log.as_mut() {
                                                 if log.saving {
@@ -814,7 +815,7 @@ impl Shell {
                         &p,
                     )
                     .when(saving, |b| b.opacity(0.6))
-                    .on_click(cx.listener(|this, _, _, cx| this.log_save(cx))),
+                    .press(cx.listener(|this, _, _, cx| this.log_save(cx))),
                 );
             }
         }
@@ -847,11 +848,11 @@ impl Shell {
                     .gap(px(t.spacing.sm))
                     .child(
                         button("log_undo", i18n.tr("live-undo"), false, &ui, &p)
-                            .on_click(cx.listener(|this, _, _, cx| this.log_undo(cx))),
+                            .press(cx.listener(|this, _, _, cx| this.log_undo(cx))),
                     )
                     .child(
                         button("log_cancel", i18n.tr("live-cancel"), false, &ui, &p)
-                            .on_click(cx.listener(|this, _, _, cx| this.log_cancel(cx))),
+                            .press(cx.listener(|this, _, _, cx| this.log_cancel(cx))),
                     ),
             );
 

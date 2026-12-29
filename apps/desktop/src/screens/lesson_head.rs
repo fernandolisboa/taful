@@ -7,6 +7,7 @@ use taful_app::fmt;
 use taful_app::lessons::{AfterLesson, LockReason};
 use taful_app::model::{LessonState, OpenLesson};
 
+use crate::focus::Press;
 use crate::screen::Screen;
 use crate::shell::Shell;
 use crate::theme::Palette;
@@ -146,7 +147,7 @@ impl Shell {
                             .text_color(look.accent_text)
                             .cursor_pointer()
                             .hover(|s| s.opacity(0.8))
-                            .on_click(cx.listener(|this, _, window, cx| {
+                            .press(cx.listener(|this, _, window, cx| {
                                 this.select(Screen::SkillTree, window, cx)
                             }))
                             .child(ui.i18n.tr("lesson-back")),
@@ -384,12 +385,10 @@ impl Shell {
                             ui,
                             &self.palette,
                         )
-                        .on_click(cx.listener(
-                            move |this, _, window, cx| {
-                                this.play_guided(&id, window, cx);
-                                cx.notify();
-                            },
-                        )),
+                        .press(cx.listener(move |this, _, window, cx| {
+                            this.play_guided(&id, window, cx);
+                            cx.notify();
+                        })),
                     ),
                 );
             }
@@ -497,7 +496,7 @@ impl Shell {
             .text_color(self.palette.accent)
             .cursor_pointer()
             .hover(|s| s.opacity(0.8))
-            .on_click(cx.listener(move |this, _, window, cx| {
+            .press(cx.listener(move |this, _, window, cx| {
                 on(this, window, cx);
                 cx.notify();
             }))
@@ -526,13 +525,12 @@ impl Shell {
                 .when(!on_button, |d| d.text_color(p.text_muted))
                 .text_size(px(ui.theme.text_size.sm * 0.85))
                 .font_weight(FontWeight::SEMIBOLD)
-                .opacity(0.75)
                 .child(ui.i18n.tr("key-enter"))
         };
         let b = button("lesson_next", label, true, ui, p)
             .gap(px(8.))
             .when(!beside, |d| d.child(key(true)))
-            .on_click(cx.listener(move |this, _, window, cx| {
+            .press(cx.listener(move |this, _, window, cx| {
                 this.take_primary(step.clone(), window, cx);
             }));
         div()

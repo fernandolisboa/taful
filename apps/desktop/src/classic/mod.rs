@@ -2,10 +2,12 @@
 //! reference set of style hooks (see `style.rs`). The code itself lives
 //! where it always did; this module only names it.
 
-use gpui::{AnyElement, Context, KeyDownEvent, Window};
+use gpui::{AnyElement, Context, Div, KeyDownEvent, SharedString, Styled, Window, px};
 
+use crate::Ui;
 use crate::screens::table::TableScreen;
 use crate::shell::Shell;
+use crate::theme::{Ink, Palette};
 
 /// Offered in settings.
 pub const READY: bool = true;
@@ -52,6 +54,29 @@ pub fn frame(shell: &mut Shell, window: &mut Window, cx: &mut Context<Shell>) ->
 /// A key press, before the screens see it; `true` when the style used it.
 pub fn key(_: &mut Shell, _: &KeyDownEvent, _: &mut Window, _: &mut Context<Shell>) -> bool {
     false
+}
+
+/// Closes a list the table screen has open; `false` when none was.
+pub fn close_menu(_: &mut TableScreen) -> bool {
+    false
+}
+
+/// The left and right arrows on the table screen: one moment back or
+/// forward in the hand.
+pub fn story_step(screen: &mut TableScreen, back: bool, cx: &mut Context<TableScreen>) -> bool {
+    screen.step_story(back, cx)
+}
+
+/// The focus ring's line and the thinner one on both sides of it: one of
+/// the two shows on any surface of the style. Never red (that is for
+/// mistakes).
+pub fn focus_ring(_: &Ui, p: &Palette) -> (Ink, Ink) {
+    (p.accent, p.background)
+}
+
+/// A key's cap on a button.
+pub fn key_cap(ui: &Ui, p: &Palette, key: SharedString, primary: bool) -> Div {
+    crate::screens::review::key_cap(ui, p, key, primary).ml(px(ui.theme.spacing.sm))
 }
 
 /// The home screen's body.

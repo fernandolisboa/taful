@@ -6,6 +6,7 @@ use taful_app::fmt;
 use taful_app::lessons::{LessonGroup, LessonList, TestState, ViewBy};
 use taful_app::model::LessonState;
 
+use crate::focus::Press;
 use crate::glossary_tab::{ChipLook, Look};
 use crate::screen::Screen;
 use crate::shell::Shell;
@@ -54,7 +55,7 @@ impl Shell {
                 &ui,
                 &p,
             )
-            .on_click(cx.listener(move |this, _, _, cx| {
+            .press(cx.listener(move |this, _, _, cx| {
                 this.set_view_by(view);
                 cx.notify();
             }))
@@ -136,7 +137,7 @@ impl Shell {
                                 &p,
                             )
                             .flex_none()
-                            .on_click(on_test_click(level.clone(), cx)),
+                            .press(on_test_click(level.clone(), cx)),
                         ),
                 ),
             );
@@ -229,7 +230,7 @@ impl Shell {
                         .id(("track", g))
                         .cursor_pointer()
                         .hover(|s| s.opacity(0.8))
-                        .on_click(cx.listener(move |this, _, _, cx| {
+                        .press(cx.listener(move |this, _, _, cx| {
                             this.toggle_group(&group);
                             cx.notify();
                         }))
@@ -305,7 +306,7 @@ impl Shell {
                                 p.accent_muted
                             })
                         })
-                        .on_click(cx.listener(move |this, _, window, cx| {
+                        .press(cx.listener(move |this, _, window, cx| {
                             this.open_lesson(&id);
                             this.select(Screen::Lesson, window, cx);
                         }))
@@ -372,7 +373,7 @@ impl Shell {
                         .when_some(hand, |d, hand| {
                             d.child(
                                 button(("hand", n), ui.i18n.tr("tree-half-play"), true, &ui, &p)
-                                    .on_click(cx.listener(move |this, _, window, cx| {
+                                    .press(cx.listener(move |this, _, window, cx| {
                                         cx.stop_propagation();
                                         this.play_lesson_hand(&id3, &hand, window, cx);
                                     })),
@@ -381,7 +382,7 @@ impl Shell {
                         .when(is_next && !is_half, |d| {
                             d.child(
                                 button(("start", n), ui.i18n.tr("tree-start"), true, &ui, &p)
-                                    .on_click(cx.listener(move |this, _, window, cx| {
+                                    .press(cx.listener(move |this, _, window, cx| {
                                         cx.stop_propagation();
                                         this.open_lesson(&id2);
                                         this.select(Screen::Lesson, window, cx);
@@ -438,7 +439,7 @@ impl Shell {
                                 &ui,
                                 &p,
                             )
-                            .on_click(on_test_click(level, cx)),
+                            .press(on_test_click(level, cx)),
                         ),
                 );
             }

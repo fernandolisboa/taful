@@ -2,21 +2,21 @@
 //! gold seals and the lit panel of the table screen. The layout is the
 //! shared one ([`Shell::review_layout`]).
 
-use gpui::{Div, FontWeight, Stateful, div, prelude::*, px};
+use gpui::{Div, FontWeight, SharedString, Stateful, div, prelude::*, px};
 use taful_app::model::Grade;
 
 use super::colors::colors;
 use super::{felt, kit};
+use crate::Ui;
 use crate::screens::review::{Cmd, Look, Mark, Strip, Tone};
 use crate::shell::Shell;
-use crate::theme::alpha;
+use crate::theme::{Palette, alpha};
 
 /// The seal at the panel's head.
 const SEAL: f32 = 52.;
 
 /// A key cap on a button.
-fn key_cap(shell: &Shell, key: &'static str, gold: bool) -> Div {
-    let p = &shell.palette;
+pub fn key_cap(_: &Ui, p: &Palette, key: SharedString, gold: bool) -> Div {
     let ink = if gold { p.on_accent } else { p.text_muted };
     kit::sans_text(10.5, FontWeight::SEMIBOLD)
         .relative()
@@ -40,7 +40,12 @@ fn button(shell: &Shell, id: &'static str, i: usize, cmd: &Cmd) -> Stateful<Div>
         &shell.palette,
     )
     .when(!cmd.key.is_empty(), |b| {
-        b.child(key_cap(shell, cmd.key, cmd.primary))
+        b.child(key_cap(
+            &shell.ui,
+            &shell.palette,
+            cmd.key.into(),
+            cmd.primary,
+        ))
     })
 }
 

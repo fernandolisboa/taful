@@ -10,18 +10,22 @@
 //! [`Look`]).
 
 use gpui::{
-    AnyElement, Context, Div, FontWeight, KeyDownEvent, Rgba, Stateful, Task, div, prelude::*, px,
+    AnyElement, Context, Div, FontWeight, KeyDownEvent, Rgba, SharedString, Stateful, Task, div,
+    prelude::*, px,
 };
 use taful_app::fmt;
 use taful_app::model::{Answer, CalcOutcome, ReviewPrompt};
 use taful_app::preflop::{Action, GradedDecision};
 use taful_app::review_session::ReviewStep;
 
+use crate::Ui;
 use crate::felt::{self, Explain};
+use crate::focus::Press;
 use crate::screen::Screen;
 use crate::screens::textures::{Target, TextureRun};
 use crate::shell::{KeyResult, Shell};
 use crate::style::by_style;
+use crate::theme::Palette;
 use crate::widgets::{button, muted};
 
 /// Calc and quiz review cards keep a definite width (wrapped text measures
@@ -282,7 +286,7 @@ impl Shell {
             &self.ui,
             &self.palette,
         )
-        .on_click(cx.listener(|this, _, window, cx| {
+        .press(cx.listener(|this, _, window, cx| {
             this.review_run(Run::Next, cx);
             window.focus(&this.focus);
             cx.notify();
@@ -470,8 +474,8 @@ fn classic_tone(shell: &Shell, tone: Tone) -> (Rgba, Rgba, FontWeight) {
 }
 
 /// A key cap on a button, in theme tokens.
-pub(crate) fn key_cap(shell: &Shell, key: &'static str, primary: bool) -> Div {
-    let (p, t) = (&shell.palette, &shell.ui.theme);
+pub(crate) fn key_cap(ui: &Ui, p: &Palette, key: impl Into<SharedString>, primary: bool) -> Div {
+    let t = &ui.theme;
     let ink = if primary { p.on_accent } else { p.text_muted };
     div()
         .flex_none()
@@ -482,7 +486,7 @@ pub(crate) fn key_cap(shell: &Shell, key: &'static str, primary: bool) -> Div {
         .text_size(px(t.text_size.sm - 1.))
         .font_weight(FontWeight::MEDIUM)
         .text_color(ink)
-        .child(key)
+        .child(key.into())
 }
 
 /// Classic's look: the theme's tokens.
@@ -714,7 +718,7 @@ pub(crate) fn classic_look(shell: &Shell) -> Look {
             )
             .gap(px(shell.ui.theme.spacing.sm))
             .when(!cmd.key.is_empty(), |b| {
-                b.child(key_cap(shell, cmd.key, cmd.primary))
+                b.child(key_cap(&shell.ui, &shell.palette, cmd.key, cmd.primary))
             })
         },
         eyebrow: |shell, text| crate::widgets::eyebrow(text, &shell.ui, &shell.palette),
@@ -1039,13 +1043,11 @@ impl Shell {
             .enumerate()
             .map(|(i, cmd)| {
                 let run = cmd.run;
-                draw(self, "review_cmd", i, cmd).on_click(cx.listener(
-                    move |this, _, window, cx| {
-                        this.review_run(run, cx);
-                        window.focus(&this.focus);
-                        cx.notify();
-                    },
-                ))
+                draw(self, "review_cmd", i, cmd).press(cx.listener(move |this, _, window, cx| {
+                    this.review_run(run, cx);
+                    window.focus(&this.focus);
+                    cx.notify();
+                }))
             })
             .collect()
     }
@@ -1154,7 +1156,7 @@ impl Shell {
                         .when(!answered, |d| {
                             d.cursor_pointer()
                                 .hover(|s| s.border_color(p.accent))
-                                .on_click(cx.listener(move |this, _, window, cx| {
+                                .press(cx.listener(move |this, _, window, cx| {
                                     this.review_quiz_answer(Answer::Choice(i));
                                     window.focus(&this.focus);
                                     cx.notify();
@@ -1360,12 +1362,12 @@ impl Shell {
                 .gap(px(t.spacing.sm))
                 .pt(px(t.spacing.sm))
                 .child(
-                    button("rv_table", ui.i18n.tr("hand-review-play"), true, &ui, &p).on_click(
+                    button("rv_table", ui.i18n.tr("hand-review-play"), true, &ui, &p).press(
                         cx.listener(|this, _, window, cx| this.select(Screen::Table, window, cx)),
                     ),
                 )
                 .child(
-                    button("rv_calc", ui.i18n.tr("review-go-calc"), false, &ui, &p).on_click(
+                    button("rv_calc", ui.i18n.tr("review-go-calc"), false, &ui, &p).press(
                         cx.listener(|this, _, window, cx| this.select(Screen::Calc, window, cx)),
                     ),
                 ),

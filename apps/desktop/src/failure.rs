@@ -10,9 +10,11 @@ use gpui::{App, Context, FontWeight, Window, div, prelude::*, px};
 use taful_app::theme::Theme;
 
 use crate::Ui;
+use crate::focus::Press;
 use crate::instance::{self, Start};
 use crate::screens::settings::open_folder;
 use crate::style::Style;
+use crate::style::by_style;
 use crate::theme::Palette;
 use crate::widgets::{button, card, muted, title};
 
@@ -37,6 +39,8 @@ pub struct Failure {
     latest: Option<PathBuf>,
     /// A folder's button did nothing: its drive may be missing.
     folder_failed: bool,
+    /// The window's keys: Tab moves between its buttons.
+    focus: gpui::FocusHandle,
 }
 
 pub fn open(data_dir: &Path, reason: Reason, cx: &mut App) {
@@ -54,11 +58,19 @@ pub fn open(data_dir: &Path, reason: Reason, cx: &mut App) {
         latest: taful_app::latest_backup(&backup_dir),
         backup_dir,
         folder_failed: false,
+        focus: cx.focus_handle(),
         ui: ui.clone(),
     };
-    crate::open_window(ui.i18n.tr("window-title"), WINDOW, None, cx, |_, cx| {
-        cx.new(|_| view)
-    });
+    crate::open_window(
+        ui.i18n.tr("window-title"),
+        WINDOW,
+        None,
+        cx,
+        |window, cx| {
+            window.focus(&view.focus);
+            cx.new(|_| view)
+        },
+    );
 }
 
 impl Failure {
@@ -142,11 +154,11 @@ impl Failure {
                         ui,
                         p,
                     )
-                    .on_click(cx.listener(move |this, _, _, cx| this.show_folder(&backups, cx))),
+                    .press(cx.listener(move |this, _, _, cx| this.show_folder(&backups, cx))),
                 )
                 .child(
                     button("failure_data", i18n.tr("failure-open-data"), false, ui, p)
-                        .on_click(cx.listener(move |this, _, _, cx| this.show_folder(&data, cx))),
+                        .press(cx.listener(move |this, _, _, cx| this.show_folder(&data, cx))),
                 ),
         )
     }
@@ -154,6 +166,7 @@ impl Failure {
 
 impl Render for Failure {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        crate::focus::begin_frame(&self.focus, window, cx);
         let backups = match self.reason {
             Reason::NoAnswer => None,
             Reason::Database(_) => Some(self.backups(cx)),
@@ -164,7 +177,7 @@ impl Render for Failure {
         let (heading, body) = self.text();
         let mut buttons = div().flex().flex_wrap().gap(px(t.spacing.sm)).child(
             button("failure_retry", i18n.tr("failure-retry"), true, ui, p)
-                .on_click(cx.listener(|this, _, window, cx| this.retry(window, cx))),
+                .press(cx.listener(|this, _, window, cx| this.retry(window, cx))),
         );
         if newer {
             buttons = buttons.child(
@@ -175,7 +188,7 @@ impl Render for Failure {
                     ui,
                     p,
                 )
-                .on_click(|_, _, cx| cx.open_url(&taful_app::update::releases_page())),
+                .press(|_, _, cx| cx.open_url(&taful_app::update::releases_page())),
             );
         }
         let detail = match &self.reason {
@@ -204,9 +217,17 @@ impl Render for Failure {
             .child(buttons)
             .children(backups)
             .children(detail.map(|d| muted(d, ui, p)));
+        let (line, halo) = by_style!(ui.style, focus_ring(ui, p));
         div()
             .relative()
             .size_full()
+            .track_focus(&self.focus)
+            .on_key_down(cx.listener(|_, ev: &gpui::KeyDownEvent, window, cx| {
+                if ev.keystroke.key == "tab" {
+                    crate::focus::step(ev.keystroke.modifiers.shift, window, cx);
+                    cx.notify();
+                }
+            }))
             .bg(p.background)
             .text_color(p.text)
             .text_size(px(t.text_size.md))
@@ -219,6 +240,7 @@ impl Render for Failure {
                     .id("failure")
                     .size_full()
                     .overflow_y_scroll()
+                    .track_scroll(&crate::focus::pane("failure"))
                     .flex()
                     .flex_col()
                     .items_center()
@@ -233,5 +255,10 @@ impl Render for Failure {
                     .w_full()
                     .child(crate::caption::bar(p, window)),
             )
+            .child(crate::focus::overlay(
+                line,
+                halo,
+                &crate::focus::pane("failure"),
+            ))
     }
 }
