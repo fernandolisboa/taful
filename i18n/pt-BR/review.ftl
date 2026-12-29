@@ -62,3 +62,67 @@ next-step-practice-vs-3bet = responder a um 3-bet
 next-step-practice-vs-4bet = responder a um 4-bet
 next-step-practice-vs-allin = responder a um all-in antes do flop
 next-step-practice-bvb = jogar small blind contra big blind
+
+# A tela de Revisões (#152): a faixa da sessão, o painel ao lado e os botões.
+review-count-label = Revisão
+review-count-of = de { $total }
+review-kind-spot = Spot
+review-kind-range = Range
+review-kind-quiz = Quiz
+review-kind-calc = Cálculo
+review-kind-texture = Textura
+review-opponent = Oponente
+review-against = Contra { $profile }
+review-tally = { $done ->
+    [0] 0 feitas
+    [one] 1 feita
+   *[other] { $done } feitas
+} · { $queue } na fila
+review-next = Próxima revisão
+review-skip = Não sei
+review-your-turn = Sua vez
+review-turn-spot = Escolha uma ação embaixo da mesa.
+review-turn-choice = Escolha uma resposta.
+review-turn-type = Digite a resposta e aperte Enter.
+review-turn-texture = Marque o que vale para este flop.
+review-now = sua vez
+review-why = Por que está na fila
+review-why-spot = Você errou este spot na mesa.
+review-why-range = Você errou esta mão no treino de ranges.
+review-why-quiz = Você errou esta pergunta no quiz da lição.
+review-why-calc = Este cálculo saiu errado ou devagar da última vez.
+review-why-texture = Você errou este flop no treino de texturas.
+review-situation = Situação
+review-lesson = Lição
+review-exercise = Exercício
+review-since = Na fila desde
+review-since-value = { $day } · { $n }ª revisão
+review-until-here = Até aqui
+review-back = Volta para a fila
+review-back-in = { $days ->
+    [0] hoje
+    [one] em 1 dia
+   *[other] em { $days } dias
+}
+review-you-marked = Você marcou { $answer }
+review-you-typed = Você respondeu { $answer }
+review-right-answer = Resposta certa: { $answer }
+review-explanation = Explicação
+review-timer = { $secs } s · meta { $target } s
+review-how-graded = Como é avaliado
+review-how-graded-body = Conta a resposta e o tempo. Certo dentro da meta sai da fila por mais dias.
+review-target = Meta de tempo
+review-target-value = { $secs } s
+review-quiz-eyebrow = Quiz · da lição “{ $lesson }”
+review-calc-eyebrow = Cálculo mental · { $kind }
+review-answer-yours-right = sua resposta · certa
+review-answer-yours = sua resposta
+review-answer-right = resposta certa
+review-table-turn = { $street } · sua vez no { $position }
+review-table-answered = { $street } · você respondeu
+review-or-click = ou clique na ação
+review-evaluation = Avaliação
+review-hand-line = Linha da mão
+review-ev-loss = Perda de EV
+review-you = você
+review-back-short = volta { $when }

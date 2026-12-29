@@ -194,7 +194,7 @@ fn verdict(shown: &Shown<'_>, s: f32, pal: &Pal, tp: &TablePal) -> Div {
         insight,
         ..
     } = *shown;
-    let ui: &Ui = &shown.screen.ui;
+    let ui: &Ui = shown.ui;
     let i18n = &ui.i18n;
     let tag =
         |text: String| tracked(&text.to_uppercase(), 15. * s, 0.1).font_weight(FontWeight::BOLD);
@@ -328,7 +328,7 @@ fn actions_table(shown: &Shown<'_>, s: f32, pal: &Pal, tp: &TablePal) -> Div {
         insight,
         ..
     } = *shown;
-    let ui: &Ui = &shown.screen.ui;
+    let ui: &Ui = shown.ui;
     let i18n = &ui.i18n;
     let actions: &[Action] = match (graded, insight) {
         (Some(d), _) => &d.actions,
@@ -716,7 +716,11 @@ fn range_side(
 
 /// The lines Classic's panel shows around a decision: who the opponent
 /// is, what the library could not cover, and how a hand ended.
-fn remarks(screen: &TableScreen, t: &Trainers, graded: Option<&GradedDecision>) -> Vec<String> {
+pub(super) fn remarks(
+    screen: &TableScreen,
+    t: &Trainers,
+    graded: Option<&GradedDecision>,
+) -> Vec<String> {
     let (ui, i18n) = (&screen.ui, &screen.ui.i18n);
     let name = |id: &str| i18n.tr(&format!("bot-profile-{id}"));
     let about = |id: &str| i18n.tr(&format!("bot-profile-{id}-about"));
@@ -817,8 +821,11 @@ fn remarks(screen: &TableScreen, t: &Trainers, graded: Option<&GradedDecision>) 
 /// What the evaluation and the range are drawn from.
 #[derive(Clone, Copy)]
 pub(super) struct Shown<'a> {
-    pub screen: &'a TableScreen,
+    pub ui: &'a Ui,
     pub trainers: &'a Trainers,
+    pub palette: &'a crate::theme::Palette,
+    /// The lines under the actions ([`remarks`] on the table screen).
+    pub remarks: &'a [String],
     /// The table the decision was (or is to be) made on.
     pub state: Option<&'a GameState>,
     pub graded: Option<&'a GradedDecision>,
@@ -828,7 +835,7 @@ pub(super) struct Shown<'a> {
 /// The evaluation's header: its title and what the decision is graded
 /// against.
 pub(super) fn evaluation_head(shown: &Shown<'_>, pal: &Pal) -> Div {
-    let i18n = &shown.screen.ui.i18n;
+    let i18n = &shown.ui.i18n;
     let against = match shown.graded.and_then(|d| d.vs_profile.as_ref()) {
         Some(v) => i18n.tr_args(
             "leak-vs-profile",
@@ -847,8 +854,7 @@ pub(super) fn evaluation_head(shown: &Shown<'_>, pal: &Pal) -> Div {
 /// Under the evaluation's header: the grade, the actions' numbers and the
 /// remarks, drawn `s` times the design's size.
 pub(super) fn evaluation_body(shown: &Shown<'_>, s: f32, pal: &Pal, tp: &TablePal) -> Div {
-    let screen = shown.screen;
-    let remarks = remarks(screen, shown.trainers, shown.graded);
+    let remarks = shown.remarks;
     div()
         .flex()
         .flex_col()
@@ -871,8 +877,8 @@ pub(super) fn evaluation_body(shown: &Shown<'_>, s: f32, pal: &Pal, tp: &TablePa
                     .text_color(pal.muted)
                     .children(
                         remarks
-                            .into_iter()
-                            .map(|r| glossed(r, &screen.ui, &screen.palette)),
+                            .iter()
+                            .map(|r| glossed(r.clone(), shown.ui, shown.palette)),
                     ),
             )
         })
@@ -880,7 +886,7 @@ pub(super) fn evaluation_body(shown: &Shown<'_>, s: f32, pal: &Pal, tp: &TablePa
 
 /// The range's header: whose range it is.
 pub(super) fn range_head(shown: &Shown<'_>, pal: &Pal) -> Div {
-    let i18n = &shown.screen.ui.i18n;
+    let i18n = &shown.ui.i18n;
     let title = match shown.insight {
         Some(i) => i18n.tr_args(
             "cockpit-range-title",
@@ -911,14 +917,7 @@ pub(super) fn range_body(shown: &Shown<'_>, s: f32, pal: &Pal, tp: &TablePal) ->
         .py(px(RANGE_PAD * s))
         .px(px(PAD * s))
         .child(matrix(shown.insight, mixed, s, pal, tp))
-        .child(range_side(
-            &shown.screen.ui,
-            shown.insight,
-            mixed,
-            s,
-            pal,
-            tp,
-        ))
+        .child(range_side(shown.ui, shown.insight, mixed, s, pal, tp))
 }
 
 /// The scale the evaluation is drawn at in a box `w` wide: it follows the

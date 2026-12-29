@@ -49,7 +49,6 @@ home-leak-drill = Drill this
 
 ## Review session
 
-review-from-spot = Spot from a past mistake: { $spot }
 
 ## Hand review
 

@@ -12,6 +12,7 @@ mod kit;
 mod lessons;
 mod paint;
 mod result;
+mod review;
 mod table;
 mod tabletop;
 mod typo;
@@ -29,6 +30,7 @@ use crate::screens::table::TableScreen;
 use crate::shell::Shell;
 use crate::theme::Palette;
 
+pub use self::review::review_look;
 pub use self::table::TableState;
 pub use self::widgets::{
     answer_box, button, card, chip, empty_state, eyebrow, figure, muted, progress, segment,
@@ -256,9 +258,10 @@ pub fn felt_table(
 ) -> Div {
     let bx = bx(ui);
     let w = HOOK_TABLE_W * s;
+    let turn = !reveal && !extra.quiet;
     tabletop::fitted(w, w * tabletop::H / tabletop::W, || {
         // A revealed table is a hand that is over: nobody is to act.
-        tabletop::table(ui, p, &bx, state, hero, reveal, extra, None, !reveal)
+        tabletop::table(ui, p, &bx, state, hero, reveal, extra, None, turn)
     })
 }
 

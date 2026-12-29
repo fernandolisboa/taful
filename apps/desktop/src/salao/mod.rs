@@ -15,6 +15,7 @@ mod frame;
 mod home;
 mod kit;
 mod lessons;
+mod review;
 mod table;
 mod widgets;
 
@@ -26,6 +27,7 @@ pub use self::felt::{
 pub use self::frame::frame;
 pub use self::home::{ShellState, home};
 pub use self::lessons::{lessons, level_look};
+pub use self::review::review_look;
 pub use self::table::{TableState, story, table};
 pub use self::widgets::{
     answer_box, button, card, chip, empty_state, eyebrow, figure, muted, progress, segment,

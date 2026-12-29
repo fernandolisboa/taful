@@ -325,12 +325,15 @@ fn main(shell: &mut Shell, vw: f32, window: &mut Window, cx: &mut Context<Shell>
                         .pt(px(26.))
                         .px(px(pad))
                         .pb(px(28.))
-                        .child(
-                            div()
-                                .relative()
-                                .child(crate::tour::anchor("screen_title"))
-                                .child(title),
-                        )
+                        // A narrow review has its title in its strip.
+                        .when(!shell.review_compact(), |d| {
+                            d.child(
+                                div()
+                                    .relative()
+                                    .child(crate::tour::anchor("screen_title"))
+                                    .child(title),
+                            )
+                        })
                         .child(body),
                     ("screen_fade", visit),
                 ))

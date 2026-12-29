@@ -871,6 +871,7 @@ impl Shell {
                     tags: &[],
                     wins: &[],
                     hidden: &unknown,
+                    quiet: false,
                 },
             ))
             .child(panel);

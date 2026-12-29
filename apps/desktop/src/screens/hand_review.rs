@@ -471,6 +471,7 @@ impl Shell {
                             tags: &felt::seat_tags(&ui, &h.seat_profiles),
                             wins: &[],
                             hidden: &h.unknown,
+                            quiet: false,
                         },
                     ))
                     .child(controls),

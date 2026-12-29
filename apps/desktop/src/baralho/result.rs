@@ -44,6 +44,11 @@ fn grade_mark(bx: &Bx, grade: Grade) -> Div {
         .child(mark)
 }
 
+/// A grade's seal.
+pub fn grade_seal(bx: &Bx, p: &Palette, grade: Grade) -> Div {
+    seal(bx, p.grade(grade), grade_mark(bx, grade))
+}
+
 /// The head of the card: a seal, a title with a line under it and, at the
 /// right, a figure.
 pub fn head(
