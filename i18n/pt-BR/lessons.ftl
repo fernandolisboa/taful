@@ -60,7 +60,6 @@ lesson-glossary = Termos desta lição
 lesson-take-quiz = Fazer o quiz
 lesson-retake-quiz = Fazer o quiz de novo
 lesson-picture-you = Você
-lesson-back-to-tree = ← Voltar às lições
 lesson-render-error = Esta lição não pôde ser exibida: { $error }
 
 ## Quiz
@@ -73,12 +72,14 @@ quiz-next = Próxima
 quiz-finish = Ver resultado
 quiz-correct = Certo
 quiz-wrong = Quase. Resposta: { $answer }
-quiz-passed = Aprovado com { $score }.
 quiz-failed = { $score }. Para passar você precisa de { $pass }; as perguntas erradas foram para a sua fila de revisão.
 quiz-unlocked = Liberadas: { $lessons }
 
 tree-track-progress = { $done } de { $total }
 tree-start = Começar
+tree-half-count = +{ $count } pela metade
+tree-half = falta a mão guiada
+tree-half-play = Jogar a mão
 tree-lessons = { $count ->
     [one] 1 lição
    *[other] { $count } lições
@@ -112,7 +113,7 @@ tree-test-passed = Prova aprovada
 tree-test-meta = { $questions } perguntas · { $pass } para passar
 tree-opens-with = Abre com a prova de { $level }
 tree-next-test = Você terminou as lições abertas. A prova de { $level } abre o próximo nível.
-level-test-title = Prova: { $level }
+level-test-title = Prova de { $level }
 level-test-intro = { $questions } perguntas das lições deste nível. Acerte { $need } para passar. Passar abre o próximo nível; as lições não ficam marcadas como concluídas, e as perguntas erradas não vão para as revisões.
 level-test-intro-last = { $questions } perguntas das lições deste nível. Acerte { $need } para passar. Este é o último nível: passar não marca as lições como concluídas, e as perguntas erradas não vão para as revisões.
 level-test-start = Começar a prova
@@ -132,7 +133,6 @@ lesson-guided-body = Jogue uma mão na mesa de verdade, passo a passo. A lição
 lesson-guided-play = Jogar a mão guiada
 lesson-guided-again = Jogar a mão guiada de novo
 lesson-guided-finished = Mão concluída.
-quiz-guided-pending = Falta um passo: jogue a mão guiada para concluir a lição.
 
 ## Pergunta de nível (D25): primeira abertura, engrenagem e Configurações › Estudo
 
@@ -165,3 +165,44 @@ lesson-spot-unreadable = Não deu para ler a biblioteca pós-flop. Confira a pas
 lesson-spot-no-flop = A biblioteca instalada ainda não tem este flop. A lição funciona sem ele.
 lesson-spot-no-profile = A biblioteca instalada não tem dados do perfil deste spot. A lição funciona sem ele.
 lesson-spot-not-in-library = A biblioteca instalada não tem esta situação. A lição funciona sem ele.
+
+## Lesson page heading and next step (#155)
+
+lesson-back = ← Lições
+lesson-back-arrow = ←
+lesson-place = { $level } · Lição { $n } de { $total }
+lesson-place-short = { $level } · { $n } de { $total }
+lesson-place-test = { $level } · Prova do nível
+lesson-place-test-short = { $level } · prova do nível
+lesson-step-read = Leitura
+lesson-step-read-note = texto da lição
+lesson-step-minutes = { $minutes } min
+lesson-step-quiz = Quiz
+lesson-step-quiz-passed = aprovado com { $score }
+lesson-step-quiz-best = melhor até agora: { $score }
+lesson-step-quiz-todo = falta fazer
+lesson-step-guided = Mão guiada
+lesson-step-guided-todo = falta jogar
+lesson-step-done = concluída
+lesson-step-play = Jogar agora
+lesson-quiz-done = Quiz: aprovado com { $score }
+lesson-quiz-done-plain = Quiz: aprovado
+lesson-quiz-done-count = { $right } de { $total } perguntas certas. Passa com { $pass }.
+lesson-quiz-again = Refazer o quiz
+lesson-next-guided-eyebrow = Falta um passo para concluir
+lesson-next-guided-body = Jogue uma mão na mesa de verdade, passo a passo. Ela fecha a lição.
+lesson-next-lesson-eyebrow = Lição concluída · próxima do nível
+lesson-next-lesson-eyebrow-other = Lição concluída · próxima lição
+lesson-next-lesson-body = { $level } · lição { $n } de { $total } · { $minutes } min
+lesson-next-lesson-body-plain = { $level } · lição { $n } de { $total }
+lesson-next-open = Abrir a próxima lição
+lesson-next-link = Próxima lição →
+lesson-next-back = Voltar às lições
+lesson-next-test-eyebrow = Nível completo · { $total } de { $total } lições
+lesson-next-test-body = { $questions } perguntas sorteadas das lições do nível. Acerte { $need } para abrir { $opens }.
+lesson-next-test-body-plain = { $questions } perguntas sorteadas das lições do nível. Acerte { $need } para passar.
+lesson-next-test-start = Fazer a prova
+lesson-next-done-eyebrow = Lição concluída
+lesson-next-done-title = Tudo em dia por aqui
+lesson-next-done-body = Não há outra lição aberta agora. Volte às lições para rever alguma ou trocar de nível.
+key-enter = Enter

@@ -60,7 +60,6 @@ lesson-glossary = Terms in this lesson
 lesson-take-quiz = Take the quiz
 lesson-retake-quiz = Take the quiz again
 lesson-picture-you = You
-lesson-back-to-tree = ← Back to lessons
 lesson-render-error = This lesson failed to render: { $error }
 
 ## Quiz
@@ -73,12 +72,14 @@ quiz-next = Next
 quiz-finish = See result
 quiz-correct = Correct
 quiz-wrong = Not quite. Answer: { $answer }
-quiz-passed = Passed with { $score }.
 quiz-failed = { $score }. You need { $pass } to pass; the missed questions went to your review queue.
 quiz-unlocked = Unlocked: { $lessons }
 
 tree-track-progress = { $done } of { $total }
 tree-start = Start
+tree-half-count = +{ $count } half done
+tree-half = guided hand still to play
+tree-half-play = Play the hand
 tree-lessons = { $count ->
     [one] 1 lesson
    *[other] { $count } lessons
@@ -112,7 +113,7 @@ tree-test-passed = Test passed
 tree-test-meta = { $questions } questions · { $pass } to pass
 tree-opens-with = Opens with the { $level } test
 tree-next-test = You finished the open lessons. The { $level } test opens the next level.
-level-test-title = Level test: { $level }
+level-test-title = { $level } test
 level-test-intro = { $questions } questions from this level's lessons. Get { $need } right to pass. Passing opens the next level; it does not mark lessons as done, and wrong answers do not go to your reviews.
 level-test-intro-last = { $questions } questions from this level's lessons. Get { $need } right to pass. This is the last level: passing does not mark lessons as done, and wrong answers do not go to your reviews.
 level-test-start = Start the test
@@ -132,7 +133,6 @@ lesson-guided-body = Play a hand on the real table, step by step. The lesson is 
 lesson-guided-play = Play the guided hand
 lesson-guided-again = Play the guided hand again
 lesson-guided-finished = Hand finished.
-quiz-guided-pending = One step left: play the guided hand to finish the lesson.
 
 ## Level question (D25): first run, the gear and Settings › Study
 
@@ -165,3 +165,44 @@ lesson-spot-unreadable = The postflop library could not be read. Check its folde
 lesson-spot-no-flop = The installed library does not have this flop yet. The lesson works without it.
 lesson-spot-no-profile = The installed library has no data for this spot's profile. The lesson works without it.
 lesson-spot-not-in-library = The installed library does not have this situation. The lesson works without it.
+
+## Lesson page heading and next step (#155)
+
+lesson-back = ← Lessons
+lesson-back-arrow = ←
+lesson-place = { $level } · Lesson { $n } of { $total }
+lesson-place-short = { $level } · { $n } of { $total }
+lesson-place-test = { $level } · Level test
+lesson-place-test-short = { $level } · level test
+lesson-step-read = Reading
+lesson-step-read-note = the lesson's text
+lesson-step-minutes = { $minutes } min
+lesson-step-quiz = Quiz
+lesson-step-quiz-passed = passed with { $score }
+lesson-step-quiz-best = best so far: { $score }
+lesson-step-quiz-todo = still to take
+lesson-step-guided = Guided hand
+lesson-step-guided-todo = still to play
+lesson-step-done = done
+lesson-step-play = Play now
+lesson-quiz-done = Quiz: passed with { $score }
+lesson-quiz-done-plain = Quiz: passed
+lesson-quiz-done-count = { $right } of { $total } questions right. { $pass } passes.
+lesson-quiz-again = Take the quiz again
+lesson-next-guided-eyebrow = One step left to finish
+lesson-next-guided-body = Play a hand at the real table, step by step. It finishes the lesson.
+lesson-next-lesson-eyebrow = Lesson done · next in this level
+lesson-next-lesson-eyebrow-other = Lesson done · next lesson
+lesson-next-lesson-body = { $level } · lesson { $n } of { $total } · { $minutes } min
+lesson-next-lesson-body-plain = { $level } · lesson { $n } of { $total }
+lesson-next-open = Open the next lesson
+lesson-next-link = Next lesson →
+lesson-next-back = Back to lessons
+lesson-next-test-eyebrow = Level complete · { $total } of { $total } lessons
+lesson-next-test-body = { $questions } questions drawn from the level's lessons. Get { $need } right to open { $opens }.
+lesson-next-test-body-plain = { $questions } questions drawn from the level's lessons. Get { $need } right to pass.
+lesson-next-test-start = Take the test
+lesson-next-done-eyebrow = Lesson done
+lesson-next-done-title = All caught up here
+lesson-next-done-body = No other lesson is open right now. Go back to the lessons to revisit one or change level.
+key-enter = Enter

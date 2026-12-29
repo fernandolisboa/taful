@@ -43,6 +43,28 @@ pub fn frame(shell: &mut Shell, window: &mut Window, cx: &mut Context<Shell>) ->
     let wide = f32::from(crate::caption::viewport(window).width) - RAIL >= WIDE_PANE;
     let switch =
         (shell.screen == Screen::SkillTree).then(|| super::lessons::view_switch(shell, &pal, cx));
+    // The lesson page: the way back to the lessons, before its name (#155).
+    let back = (shell.screen == Screen::Lesson).then(|| {
+        div()
+            .id("lesson_back")
+            .flex()
+            .flex_none()
+            .items_center()
+            .justify_center()
+            .size(px(28.))
+            .rounded(px(5.))
+            .border_1()
+            .border_color(pal.line2)
+            .bg(pal.panel2)
+            .text_size(px(15.))
+            .font_weight(STRONG)
+            .text_color(pal.amber)
+            .cursor_pointer()
+            .hover(|s| s.border_color(pal.amber))
+            .on_click(cx.listener(|this, _, window, cx| this.select(Screen::SkillTree, window, cx)))
+            .child(shell.ui.i18n.tr("lesson-back-arrow"))
+            .into_any_element()
+    });
     let table_crumb = (shell.screen == Screen::Table)
         .then(|| super::table::crumb(shell.table.read(cx)))
         .flatten();
@@ -60,7 +82,7 @@ pub fn frame(shell: &mut Shell, window: &mut Window, cx: &mut Context<Shell>) ->
                 .h_full()
                 .flex()
                 .flex_col()
-                .child(bar(shell, table_crumb, switch, wide, &pal))
+                .child(bar(shell, table_crumb, switch, back, wide, &pal))
                 .child(view),
         )
         .into_any_element()
@@ -210,12 +232,20 @@ fn bar(
     shell: &Shell,
     table_crumb: Option<String>,
     switch: Option<Div>,
+    back: Option<AnyElement>,
     wide: bool,
     pal: &Pal,
 ) -> Div {
     let (ui, i18n) = (&shell.ui, &shell.ui.i18n);
     let today = shell.cockpit.today();
+    let lesson = (shell.screen == Screen::Lesson)
+        .then(|| shell.lesson_title())
+        .flatten();
     let crumb = match shell.screen {
+        Screen::Lesson => lesson
+            .as_ref()
+            .map(|l| l.crumb.clone())
+            .filter(|c| !c.is_empty()),
         Screen::Home => today.as_ref().map(|t| date(ui, t.day)),
         Screen::SkillTree if !wide => None,
         // The Glossário tab counts terms, not levels and lessons.
@@ -330,14 +360,22 @@ fn bar(
         .border_color(pal.line)
         .bg(pal.bar_bg)
         .overflow_hidden()
+        .children(back)
         .child(
             div()
                 .relative()
-                .flex_none()
+                // A long lesson name gives way to the numbers.
+                .when(lesson.is_none(), |d| d.flex_none())
+                .when(lesson.is_some(), |d| {
+                    d.flex_shrink().min_w(px(0.)).truncate()
+                })
                 .text_size(px(15.))
                 .font_weight(STRONG)
                 .child(crate::tour::anchor("screen_title"))
-                .child(i18n.tr(shell.screen.nav_key())),
+                .child(match lesson {
+                    Some(l) => l.title,
+                    None => i18n.tr(shell.screen.nav_key()),
+                }),
         )
         .children(crumb.map(|c| {
             div()
@@ -432,4 +470,37 @@ fn view(shell: &mut Shell, pal: &Pal, window: &mut Window, cx: &mut Context<Shel
                 .child(kit::dots(pal.dot)),
         )
         .child(content)
+}
+
+/// The lesson page's heading (#155). Its name and the way back are on the
+/// bar: here go its place in the level and its steps, in a panel.
+pub fn lesson_head_in_body(shell: &Shell, cx: &mut Context<Shell>) -> Option<AnyElement> {
+    let pal = Pal::new(&shell.ui);
+    let look = crate::screens::lesson_head::HeadLook {
+        text: pal.text,
+        muted: pal.muted,
+        accent: pal.amber,
+        accent_text: pal.amber,
+        on_accent: pal.on_amber,
+        line: pal.line2,
+        pip: pal.track,
+        pip_here: pal.amber_dim,
+        square: true,
+        bare: true,
+    };
+    let head = shell.lesson_head(
+        &look,
+        &|text| kit::tracked(&text.to_uppercase(), 10.5, 0.09).text_color(pal.amber),
+        None,
+        None,
+        cx,
+    )?;
+    Some(
+        kit::panel(&pal)
+            .px(px(16.))
+            .pt(px(12.))
+            .pb(px(14.))
+            .child(head)
+            .into_any_element(),
+    )
 }

@@ -39,6 +39,15 @@ pub fn alpha(c: Rgba, a: f32) -> Rgba {
     }
 }
 
+/// A badge half filled with `c`, left to right: a lesson half done (#155).
+pub fn half_fill(c: Rgba) -> gpui::Background {
+    gpui::linear_gradient(
+        90.,
+        gpui::linear_color_stop(c, 0.5),
+        gpui::linear_color_stop(alpha(c, 0.), 0.5),
+    )
+}
+
 /// The close button's background under the pointer in the app's title bar
 /// (D22): the system's own, the same in every style and theme.
 pub fn caption_close_hover() -> Rgba {

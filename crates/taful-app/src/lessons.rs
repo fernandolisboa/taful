@@ -167,6 +167,9 @@ pub struct LessonCard {
     pub state: LessonState,
     pub minutes: Option<u32>,
     pub best_score: Option<f64>,
+    /// The quiz is passed and only the guided hand is left to play (D26):
+    /// the hand's id.
+    pub guided_pending: Option<String>,
 }
 
 /// A level or a theme with its lessons in Jornada order. A level with no
@@ -200,6 +203,14 @@ impl LessonGroup {
         self.lessons
             .iter()
             .filter(|l| l.state == LessonState::Done)
+            .count()
+    }
+
+    /// Lessons with the quiz passed and the guided hand still to play.
+    pub fn half(&self) -> usize {
+        self.lessons
+            .iter()
+            .filter(|l| l.guided_pending.is_some())
             .count()
     }
 }
@@ -266,6 +277,56 @@ pub struct OpenLesson {
     pub guided: Option<GuidedPart>,
     /// The quiz was passed at least once.
     pub quiz_passed: bool,
+    pub minutes: Option<u32>,
+    /// The best quiz score so far.
+    pub best_score: Option<f64>,
+    /// Where it sits in its level (`None` outside the catalog).
+    pub place: Option<Place>,
+    /// What comes after this lesson, if anything.
+    pub next: Option<AfterLesson>,
+}
+
+impl OpenLesson {
+    /// The guided hand left to play once the quiz is passed.
+    pub fn guided_pending(&self) -> Option<&GuidedPart> {
+        self.guided
+            .as_ref()
+            .filter(|g| self.quiz_passed && !g.finished && self.state != LessonState::Done)
+    }
+}
+
+/// A lesson's place in its level.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Place {
+    pub level: String,
+    /// Its index among the level's lessons, from 0.
+    pub index: usize,
+    /// Per lesson of the level, in order: done or not.
+    pub done: Vec<bool>,
+}
+
+/// What the reader offers after a lesson.
+#[derive(Debug, Clone, PartialEq)]
+pub enum AfterLesson {
+    /// The next lesson to read.
+    Lesson {
+        id: String,
+        title: String,
+        level: String,
+        /// Its index among its level's lessons, from 0.
+        index: usize,
+        total: usize,
+        minutes: Option<u32>,
+    },
+    /// The level is read: its test.
+    Test {
+        level: String,
+        questions: usize,
+        /// Right answers needed to pass.
+        need: usize,
+        /// The level a pass opens, when it is still closed.
+        opens: Option<String>,
+    },
 }
 
 /// A lesson's guided hand (D26).
@@ -666,6 +727,7 @@ impl App {
                 })
         };
         let catalog = &self.library.catalog;
+        let guided_done = self.store.guided_done()?;
         // Each lesson once, in Jornada order; the groups pick from it.
         let cards: Vec<(&taful_content::Entry, LessonCard)> = catalog
             .lessons
@@ -680,6 +742,15 @@ impl App {
                         state: self.state_of(&e.id, &prog),
                         minutes: l.meta.minutes,
                         best_score: best(&e.id),
+                        guided_pending: self.library.guided_for(&e.id).and_then(|g| {
+                            let state = self.state_of(&e.id, &prog);
+                            let passed = self
+                                .library
+                                .quiz_for(&e.id)
+                                .is_some_and(|q| best(&e.id).is_some_and(|s| s + 1e-9 >= q.pass));
+                            (state != LessonState::Done && passed && !guided_done.contains(&g.id))
+                                .then(|| g.id.clone())
+                        }),
                     },
                 ))
             })
@@ -852,7 +923,119 @@ impl App {
             missing,
             guided,
             quiz_passed: self.quiz_passed(id)?,
+            minutes: l.meta.minutes,
+            best_score: self
+                .store
+                .lesson_progress()?
+                .iter()
+                .filter(|p| p.lesson_id == id)
+                .filter_map(|p| p.best_score)
+                .reduce(f64::max),
+            place: self.place_of(id, &prog),
+            next: self.after_lesson(id, &prog, locale)?,
         })
+    }
+
+    fn place_of(&self, id: &str, prog: &Progress) -> Option<Place> {
+        let cat = &self.library.catalog;
+        let level = &cat.entry(id)?.level;
+        let in_level: Vec<&str> = cat
+            .lessons
+            .iter()
+            .filter(|e| e.level == *level)
+            .map(|e| e.id.as_str())
+            .collect();
+        Some(Place {
+            level: level.clone(),
+            index: in_level.iter().position(|l| *l == id)?,
+            done: in_level.iter().map(|l| prog.done.contains(*l)).collect(),
+        })
+    }
+
+    fn lesson_after(&self, id: &str, locale: Locale) -> Option<AfterLesson> {
+        let cat = &self.library.catalog;
+        let level = &cat.entry(id)?.level;
+        let l = self.library.lesson(id, locale.tag())?;
+        let mut in_level = cat.lessons.iter().filter(|e| e.level == *level);
+        let total = in_level.clone().count();
+        Some(AfterLesson::Lesson {
+            id: id.to_owned(),
+            title: l.meta.title.clone(),
+            level: level.clone(),
+            index: in_level.position(|e| e.id == id)?,
+            total,
+            minutes: l.meta.minutes,
+        })
+    }
+
+    fn test_after(&self, level: &str, prog: &Progress) -> Option<AfterLesson> {
+        let cat = &self.library.catalog;
+        let t = self.library.test_for(level)?;
+        let at = cat.levels.iter().position(|l| l == level)?;
+        let questions = t.draw.min(t.pool.len());
+        let opens = (at + 1..cat.levels.len())
+            .find(|&i| cat.lessons.iter().any(|e| e.level == cat.levels[i]))
+            .filter(|&i| !prog.unlocked[i])
+            .map(|i| cat.levels[i].clone());
+        Some(AfterLesson::Test {
+            level: level.to_owned(),
+            questions,
+            need: (t.pass * questions as f64 - 1e-9).ceil() as usize,
+            opens,
+        })
+    }
+
+    /// What follows lesson `id`: the next open lesson of its level, the
+    /// level's test once the level is read, else the next lesson anywhere.
+    fn after_lesson(
+        &self,
+        id: &str,
+        prog: &Progress,
+        locale: Locale,
+    ) -> Result<Option<AfterLesson>> {
+        let cat = &self.library.catalog;
+        let Some(level) = cat.entry(id).map(|e| e.level.clone()) else {
+            return Ok(None);
+        };
+        let open = |e: &&taful_content::Entry| {
+            e.id != id
+                && !prog.done.contains(&e.id)
+                && self.state_of(&e.id, prog) == LessonState::Available
+        };
+        let after = cat
+            .lessons
+            .iter()
+            .skip_while(|e| e.id != id)
+            .filter(|e| e.level == level)
+            .find(open);
+        if let Some(e) = after {
+            return Ok(self.lesson_after(&e.id, locale));
+        }
+        let read = cat
+            .lessons
+            .iter()
+            .filter(|e| e.level == level)
+            .all(|e| prog.done.contains(&e.id));
+        if read
+            && !prog.passed.contains(&level)
+            && let Some(t) = self.test_after(&level, prog)
+        {
+            return Ok(Some(t));
+        }
+        let list = self.journey(locale)?;
+        Ok(match (list.next, list.next_test) {
+            (Some(n), _) if n != id => self.lesson_after(&n, locale),
+            (None, Some(t)) => self.test_after(&t, prog),
+            _ => None,
+        })
+    }
+
+    /// The lesson to read after passing `level`'s test, if any.
+    pub fn after_test(&self, locale: Locale) -> Result<Option<AfterLesson>> {
+        Ok(self
+            .journey(locale)?
+            .next
+            .and_then(|n| self.lesson_after(&n, locale)))
     }
 
     /// A lesson file that is not in the catalog, rendered as an open lesson
@@ -867,6 +1050,10 @@ impl App {
             title: l.meta.title,
             state: LessonState::Available,
             glossary: l.meta.glossary,
+            minutes: l.meta.minutes,
+            best_score: None,
+            place: None,
+            next: None,
             locked_by: None,
             missing: Vec::new(),
             guided: None,
@@ -1872,7 +2059,36 @@ mod tests {
         assert_eq!(res.guided_pending.as_deref(), Some("first-hand"));
         assert!(res.unlocked.is_empty(), "nothing opens before the hand");
         assert_eq!(app.lesson_state(lesson).unwrap(), LessonState::Available);
+        // Half done: the list and the reader say only the hand is missing (#155).
+        let list = app.journey(Locale::EnUs).unwrap();
+        let group = list
+            .groups
+            .iter()
+            .find(|g| g.id == "primeiros-passos")
+            .unwrap();
+        assert_eq!(group.half(), 1);
+        let card = group.lessons.iter().find(|l| l.id == lesson).unwrap();
+        assert_eq!(card.guided_pending.as_deref(), Some("first-hand"));
+        let open = app.open_lesson(lesson, Locale::EnUs).unwrap();
+        assert_eq!(
+            open.guided_pending().map(|g| g.id.as_str()),
+            Some("first-hand")
+        );
+        let place = open.place.clone().unwrap();
+        assert_eq!(
+            (place.level.as_str(), place.index, place.done.len()),
+            ("primeiros-passos", 3, 8)
+        );
+        assert_eq!(place.done.iter().filter(|d| **d).count(), 3);
         let fin = app.finish_guided("first-hand").unwrap();
+        let list = app.journey(Locale::EnUs).unwrap();
+        assert_eq!(list.groups.iter().map(LessonGroup::half).sum::<usize>(), 0);
+        let open = app.open_lesson(lesson, Locale::EnUs).unwrap();
+        assert!(open.guided_pending().is_none());
+        assert!(matches!(
+            &open.next,
+            Some(AfterLesson::Lesson { id, index: 4, total: 8, .. }) if id == "your-actions"
+        ));
         assert_eq!(fin.done, vec![lesson]);
         assert!(fin.unlocked.iter().any(|l| l == "your-actions"));
         assert_eq!(app.lesson_state(lesson).unwrap(), LessonState::Done);
