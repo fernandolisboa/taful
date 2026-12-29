@@ -73,3 +73,4 @@ failure-restore-3 = 3. Volte aqui e escolha Tentar de novo.
 failure-open-backups = Abrir backups
 failure-open-data = Abrir pasta de dados
 failure-detail = Detalhe do erro: { $error }
+folder-open-failed = A pasta não abriu. Se ela fica em outro disco, veja se ele está conectado.

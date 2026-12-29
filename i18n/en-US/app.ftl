@@ -73,3 +73,4 @@ failure-restore-3 = 3. Come back here and choose Try again.
 failure-open-backups = Open backups
 failure-open-data = Open data folder
 failure-detail = Error detail: { $error }
+folder-open-failed = The folder did not open. If it is on another drive, check that the drive is connected.

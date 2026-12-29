@@ -907,6 +907,17 @@ impl App {
         answers: &[Answer],
         duration_ms: i64,
     ) -> Result<QuizResult> {
+        // All or nothing: after a failure the same answers are sent again.
+        self.store
+            .atomic(|_| self.submit_quiz_rows(lesson_id, answers, duration_ms))
+    }
+
+    fn submit_quiz_rows(
+        &self,
+        lesson_id: &str,
+        answers: &[Answer],
+        duration_ms: i64,
+    ) -> Result<QuizResult> {
         let view = self.quiz(lesson_id, Locale::SOURCE)?;
         if answers.len() != view.questions.len() {
             return Err(Error::NotFound(format!(
@@ -1059,6 +1070,16 @@ impl App {
     /// review queue (D25: a test is a way to see where one stands).
     pub fn submit_level_test(
         &mut self,
+        test: &LevelTestView,
+        answers: &[Answer],
+        duration_ms: i64,
+    ) -> Result<LevelTestResult> {
+        self.store
+            .atomic(|_| self.submit_level_test_rows(test, answers, duration_ms))
+    }
+
+    fn submit_level_test_rows(
+        &self,
         test: &LevelTestView,
         answers: &[Answer],
         duration_ms: i64,

@@ -95,6 +95,7 @@ impl Shell {
                             Some(job)
                         }
                         Err(e) => {
+                            taful_app::log_error!("starting the import failed: {e}");
                             s.hand_review.import = Some(Err(e.to_string()));
                             None
                         }

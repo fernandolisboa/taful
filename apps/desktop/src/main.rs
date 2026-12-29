@@ -236,11 +236,13 @@ fn main() {
         cx.spawn(async move |cx| {
             loop {
                 cx.background_executor().timer(instance::POLL).await;
-                if !instance::take_request(&data_dir) {
-                    continue;
-                }
                 let shown = cx.update(|cx| {
-                    if let Some(w) = cx.windows().first() {
+                    // Closing, the window is already gone: the request stays
+                    // and the other start takes over once the lock is free.
+                    if let Some(w) = cx.windows().first()
+                        && instance::is_first()
+                        && instance::take_request(&data_dir)
+                    {
                         let _ = w.update(cx, |_, window, _| window.activate_window());
                     }
                 });

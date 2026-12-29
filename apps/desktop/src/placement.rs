@@ -63,17 +63,25 @@ pub struct Placement {
     /// The screen it was on. Positions are scaled per screen, so with two
     /// scales the position alone can point at the wrong one.
     pub screen: Option<String>,
+    /// The scale of that screen, and of the main one when the window was
+    /// last seen there (every first start opens on it).
+    pub scale: f32,
+    pub main_scale: f32,
 }
 
 impl Placement {
     /// The window's place now, or `None` while no screen shows it (a
     /// minimized window reports a place far outside).
-    pub fn of(window: &Window, cx: &App) -> Option<Placement> {
+    /// `before` is the last place known.
+    pub fn of(window: &Window, before: Option<&Placement>, cx: &App) -> Option<Placement> {
         let now = window.bounds();
         if !cx.displays().iter().any(|d| d.bounds().intersects(&now)) {
             return None;
         }
         let bounds = window.window_bounds();
+        let scale = window.scale_factor();
+        let here = window.display(cx).map(|d| d.id());
+        let on_main = here.is_none() || here == cx.primary_display().map(|d| d.id());
         Some(Placement {
             rect: bounds.get_bounds().into(),
             maximized: matches!(bounds, WindowBounds::Maximized(_)),
@@ -81,14 +89,19 @@ impl Placement {
                 .display(cx)
                 .and_then(|d| d.uuid().ok())
                 .map(|id| id.to_string()),
+            scale,
+            main_scale: match before {
+                Some(b) if !on_main => b.main_scale,
+                _ => scale,
+            },
         })
     }
 
-    /// The setting's text: `x,y,w,h,<maximized|window>,<screen>`.
+    /// The setting's text: `x,y,w,h,<maximized|window>,<screen>,<scale>,<main scale>`.
     pub fn to_setting(&self) -> String {
         let r = &self.rect;
         format!(
-            "{},{},{},{},{},{}",
+            "{},{},{},{},{},{},{},{}",
             r.x,
             r.y,
             r.w,
@@ -98,38 +111,49 @@ impl Placement {
             } else {
                 "window"
             },
-            self.screen.as_deref().unwrap_or_default()
+            self.screen.as_deref().unwrap_or_default(),
+            self.scale,
+            self.main_scale
         )
     }
 
     pub fn from_setting(text: &str) -> Option<Placement> {
         let mut parts = text.split(',');
-        let mut number = || {
-            let n: f32 = parts.next()?.parse().ok()?;
+        let mut next = || parts.next();
+        let number = |text: Option<&str>| {
+            let n: f32 = text?.parse().ok()?;
             n.is_finite().then_some(n)
         };
         let rect = Rect {
-            x: number()?,
-            y: number()?,
-            w: number()?,
-            h: number()?,
+            x: number(next())?,
+            y: number(next())?,
+            w: number(next())?,
+            h: number(next())?,
         };
-        let maximized = match parts.next()? {
+        let maximized = match next()? {
             "maximized" => true,
             "window" => false,
             _ => return None,
         };
-        let screen = parts.next().filter(|s| !s.is_empty()).map(str::to_owned);
+        let screen = next().filter(|s| !s.is_empty()).map(str::to_owned);
+        let (scale, main_scale) = (number(next())?, number(next())?);
         (rect.w > 0. && rect.h > 0.).then_some(Placement {
             rect,
             maximized,
             screen,
+            scale,
+            main_scale,
         })
     }
 
     /// Which of `screens` (id, area; the main one first) to open on, and
     /// where: the screen it was left on if the window is still on it, else
     /// one that shows its middle, else the first.
+    ///
+    /// gpui 0.2.2 turns the position into device pixels with the main
+    /// screen's scale, whatever screen it is for. On a screen of another
+    /// scale the window would land elsewhere, even out of sight, so it opens
+    /// on the main screen instead.
     fn fit(&self, screens: &[(Option<String>, Rect)], min: (f32, f32)) -> Option<(usize, Rect)> {
         let shows = |s: &(Option<String>, Rect)| s.1.contains(self.rect.center());
         let same = |s: &(Option<String>, Rect)| self.screen.is_some() && s.0 == self.screen;
@@ -137,6 +161,7 @@ impl Placement {
             .iter()
             .position(|s| same(s) && shows(s))
             .or_else(|| screens.iter().position(shows))
+            .filter(|_| self.scale == self.main_scale)
             .unwrap_or(0);
         let (_, area) = screens.get(i)?;
         Some((i, self.rect.inside(area, min)))
@@ -179,6 +204,8 @@ mod tests {
             rect: r,
             maximized: false,
             screen: Some(screen.into()),
+            scale: 1.,
+            main_scale: 1.,
         }
     }
 
@@ -197,6 +224,8 @@ mod tests {
                 rect: rect(0., 0., 940., 632.),
                 maximized: true,
                 screen: None,
+                scale: 1.5,
+                main_scale: 1.25,
             },
         ] {
             assert_eq!(Placement::from_setting(&p.to_setting()), Some(p));
@@ -204,9 +233,9 @@ mod tests {
         for bad in [
             "",
             "1,2,3",
-            "1,2,3,4,x,",
-            "NaN,0,1,1,window,",
-            "0,0,0,9,window,",
+            "1,2,3,4,x,,1,1",
+            "NaN,0,1,1,window,,1,1",
+            "0,0,0,9,window,,1,1",
         ] {
             assert_eq!(Placement::from_setting(bad), None, "{bad}");
         }
@@ -254,6 +283,18 @@ mod tests {
         assert_eq!(
             at(r, "gone").fit(&s, MIN),
             Some((0, rect(1560., 100., 1000., 700.)))
+        );
+    }
+
+    #[test]
+    fn a_screen_of_another_scale_gives_way_to_the_main_one() {
+        let p = Placement {
+            scale: 1.5,
+            ..at(rect(-1200., 50., 1000., 700.), "b")
+        };
+        assert_eq!(
+            p.fit(&screens(), MIN),
+            Some((0, rect(0., 50., 1000., 700.)))
         );
     }
 

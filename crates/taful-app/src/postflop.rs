@@ -80,7 +80,8 @@ impl std::fmt::Display for PostflopError {
             PostflopError::Library(m) => write!(f, "postflop library: {m}"),
             PostflopError::Format(e) => write!(f, "postflop library: {e}"),
             PostflopError::Empty => f.write_str("postflop library has no spots"),
-            PostflopError::NotInTree(a) => write!(f, "action {a} is not in the tree"),
+            // Goes to the log: without the action, which is an answer.
+            PostflopError::NotInTree(_) => write!(f, "the action is not in the tree"),
             PostflopError::NoData => f.write_str("no library data for this hand"),
         }
     }

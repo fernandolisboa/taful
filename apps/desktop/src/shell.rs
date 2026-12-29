@@ -174,7 +174,7 @@ impl Shell {
         let subscriptions = vec![
             cx.subscribe_in(&table, window, Self::on_table_event),
             cx.observe_window_bounds(window, |shell, window, cx| {
-                if let Some(now) = Placement::of(window, cx)
+                if let Some(now) = Placement::of(window, shell.placement.as_ref(), cx)
                     && shell.placement.as_ref() != Some(&now)
                 {
                     shell.placement = Some(now);
@@ -191,6 +191,9 @@ impl Shell {
                 async {}
             }),
         ];
+        let placement = app
+            .string_setting(taful_app::keys::UI_WINDOW)
+            .and_then(|s| Placement::from_setting(&s));
         let updater = Updater::new(app.update_prefs());
         let (tray_tx, mut tray_rx) = futures::channel::mpsc::unbounded();
         let tray = Tray::new(&ui.i18n, tray_tx);
@@ -238,7 +241,7 @@ impl Shell {
             baralho: Default::default(),
             notice: None,
             backup_told: false,
-            placement: None,
+            placement,
             placement_moved: None,
             placement_stored: None,
             updater,

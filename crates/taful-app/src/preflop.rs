@@ -274,7 +274,8 @@ impl std::fmt::Display for PreflopError {
         match self {
             PreflopError::Chart(e) => write!(f, "preflop chart: {e}"),
             PreflopError::Engine(e) => write!(f, "engine: {e}"),
-            PreflopError::NotInTree(a) => write!(f, "action {a} is not in the tree"),
+            // Goes to the log: without the action, which is an answer.
+            PreflopError::NotInTree(_) => write!(f, "the action is not in the tree"),
             PreflopError::NotHeroTurn => f.write_str("not hero's turn"),
             PreflopError::NoData => f.write_str("no chart data for this hand"),
             PreflopError::UnknownProfile(id) => write!(f, "unknown bot profile `{id}`"),

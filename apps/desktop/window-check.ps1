@@ -102,6 +102,12 @@ Assert-Equal 'the window is maximized again' ([Win]::IsZoomed($app.MainWindowHan
 Start-Sleep -Seconds 1
 Assert-Equal 'restored to its old place' (Rect-Of $app) $left
 
+# Started again while it closes (it writes a backup then): one Taful is open
+# in the end.
+$app.CloseMainWindow() | Out-Null
+$app = Start-App
+Assert-Equal 'a start during the close ends up open' @(Get-Process taful).Count 1
+
 # Left almost outside the screen: comes back whole.
 [Win]::MoveWindow($app.MainWindowHandle, -600, 40, 970, 660, $true) | Out-Null
 Start-Sleep -Seconds 1

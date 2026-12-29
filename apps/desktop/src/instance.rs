@@ -73,13 +73,15 @@ fn claim(data_dir: &Path, patience: Duration) -> std::io::Result<(Start, Option<
             Err(TryLockError::WouldBlock) => {}
         }
         if !asked {
-            std::fs::write(&request, "")?;
-            asked = true;
+            // Another Taful is running: whatever goes wrong here, this one
+            // must not open the same data. Tried again until the deadline.
+            asked = std::fs::write(&request, "").is_ok();
         } else if !request.exists() {
             return Ok((Start::Shown, None));
         }
         if Instant::now() >= deadline {
-            let _ = std::fs::remove_file(&request);
+            // The request stays: another start may be waiting on it, and
+            // deleting it reads as an answer.
             return Ok((Start::NoAnswer, None));
         }
         std::thread::sleep(Duration::from_millis(50));
@@ -90,7 +92,13 @@ fn request_path(data_dir: &Path) -> PathBuf {
     data_dir.join(REQUEST_FILE)
 }
 
-/// Whether another start asked for the window since the last call.
+/// Whether this process has the lock, and so answers requests.
+pub fn is_first() -> bool {
+    HELD.get().is_some()
+}
+
+/// Whether another start asked for the window since the last call. Only for
+/// a process that has a window to show: taking a request answers it.
 pub fn take_request(data_dir: &Path) -> bool {
     std::fs::remove_file(request_path(data_dir)).is_ok()
 }
@@ -111,7 +119,7 @@ mod tests {
 
         // Nobody answers.
         assert_eq!(claim(&dir, SHORT).unwrap().0, Start::NoAnswer);
-        assert!(!take_request(&dir), "its request is withdrawn");
+        assert!(take_request(&dir), "its request waits for the first one");
 
         // The first one answers.
         let d = dir.clone();

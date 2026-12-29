@@ -74,6 +74,8 @@ pub struct SettingsView {
     pub tab: Tab,
     /// Result of the last backup action.
     pub message: Option<String>,
+    /// The log's folder did not open.
+    pub log_failed: bool,
     /// A file picked for import, waiting for confirmation.
     pub pending_import: Option<PathBuf>,
     /// The theme editor, while open.
@@ -209,6 +211,7 @@ impl Shell {
         let job = match self.app.optimize_job() {
             Ok(job) => job,
             Err(e) => {
+                taful_app::log_error!("optimizing the reviews failed: {e}");
                 self.settings.optimizer_message = Some(self.failed(&e));
                 return;
             }
@@ -231,7 +234,10 @@ impl Shell {
                     Err(taful_app::Error::NothingToFit) => {
                         s.ui.i18n.tr("settings-optimizer-nothing")
                     }
-                    Err(e) => s.failed(&e),
+                    Err(e) => {
+                        taful_app::log_error!("optimizing the reviews failed: {e}");
+                        s.failed(&e)
+                    }
                 });
                 cx.notify();
             })
@@ -332,7 +338,10 @@ impl Shell {
                     this.settings.optimizer_status = None;
                     this.settings.optimizer_message = Some(match r {
                         Ok(()) => this.ui.i18n.tr("settings-optimizer-reset-done"),
-                        Err(e) => this.failed(&e),
+                        Err(e) => {
+                            taful_app::log_error!("resetting the review parameters failed: {e}");
+                            this.failed(&e)
+                        }
                     });
                     cx.notify();
                 })),
@@ -605,12 +614,17 @@ impl Shell {
                             .tr_args("settings-log-folder", &[("path", path.into())]),
                     ),
                 )
-                .child(
-                    div().flex().child(
-                        button("log_dir", ui.i18n.tr("settings-log-open"), false, ui, p)
-                            .on_click(cx.listener(move |_, _, _, cx| open_folder(&dir, cx))),
+                .child(div().flex().child(
+                    button("log_dir", ui.i18n.tr("settings-log-open"), false, ui, p).on_click(
+                        cx.listener(move |this, _, _, cx| {
+                            this.settings.log_failed = open_folder(&dir, cx).is_err();
+                            cx.notify();
+                        }),
                     ),
-                ),
+                ))
+                .when(self.settings.log_failed, |c| {
+                    c.child(muted(ui.i18n.tr("folder-open-failed"), ui, p))
+                }),
         )
     }
 
@@ -1076,12 +1090,11 @@ impl Shell {
 
 /// Opens a folder in the system's file manager, making it first if needed
 /// (a log nobody wrote to yet has none).
-pub fn open_folder(dir: &std::path::Path, cx: &gpui::App) {
-    if let Err(e) = std::fs::create_dir_all(dir) {
-        taful_app::log_error!("opening a folder failed: {e}");
-        return;
-    }
+pub fn open_folder(dir: &std::path::Path, cx: &gpui::App) -> std::io::Result<()> {
+    std::fs::create_dir_all(dir)
+        .inspect_err(|e| taful_app::log_error!("opening {} failed: {e}", dir.display()))?;
     cx.open_with_system(dir);
+    Ok(())
 }
 
 /// A small map of a layout's panels.
