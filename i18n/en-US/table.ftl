@@ -48,8 +48,9 @@ table-next-spot = Next spot
 table-decisions = Your decisions
 table-new-hand = New hand
 table-hand-over-settled = Hand over. Your result: { $amount } bb.
+table-hand-over-only-fold = At this point folding is the only play the strategy has, so you folded without a question. Your result: { $amount } bb.
 table-hand-over-flop = Preflop is done. Postflop play needs the postflop library, which is not installed.
-table-hand-over-left = This line is outside the solved strategy, so the hand ends here: { $line }
+table-hand-over-left = The hand stops here: this sequence of actions is not in the solution. What you played so far is graded. Go on to the next hand.
 table-hand-ev-loss = EV lost this hand: { $amount } bb
 
 ## Postflop spot mode (M4, spec §7)

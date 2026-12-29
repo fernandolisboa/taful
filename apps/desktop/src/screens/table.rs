@@ -51,7 +51,7 @@ pub(crate) enum Mode {
 pub enum TableEvent {
     /// A spot-mode or drill answer, to store and feed the review queue.
     Answered(Box<GradedDecision>, Box<SpotContext>),
-    /// A full hand ended, to store.
+    /// A full hand ended, or was left with graded decisions, to store.
     HandOver(Box<FullHand>),
     /// Open the hand review on the last stored hand.
     ReviewHand,
@@ -220,7 +220,8 @@ pub(crate) enum Busy {
 pub(crate) enum Done {
     Question(Option<DrillSpot>),
     Hand(Option<FullHand>),
-    Acted(Result<FullHand, String>),
+    /// The hand after hero's action, and why it was not graded if it was not.
+    Acted(FullHand, Option<String>),
 }
 
 /// Smallest grid cell in pixels: below it the window scrolls instead. The
@@ -509,6 +510,7 @@ impl TableScreen {
     /// New spot or hand for the current mode. Postflop deals, drills and
     /// hands run in the background (they can solve rivers).
     pub(crate) fn deal(&mut self, cx: &mut Context<Self>) {
+        self.leave_hand(cx);
         let Ok(t) = self.trainers.clone() else { return };
         let seed = self.next_seed();
         self.answer = None;
@@ -567,14 +569,12 @@ impl TableScreen {
                 }
             }
             Mode::Hand => {
-                self.hand = None;
                 self.hand_sent = false;
                 // The table (#28, #29): one profile for every bot seat, or
                 // one per seat.
                 let bots = self.table_bots(&t);
-                // A new hand starts by the button so every seat comes up.
                 self.run(Busy::Dealing, cx, move || {
-                    Done::Hand(FullHand::at_table(&t.preflop, t.post(), None, seed, &bots).ok())
+                    Done::Hand(FullHand::deal(&t.preflop, t.post(), seed, &bots).ok())
                 });
             }
         }
@@ -598,6 +598,11 @@ impl TableScreen {
                     s.busy = None;
                     s.finish(done, cx);
                     cx.notify();
+                } else if let Done::Acted(h, _) = done
+                    && !h.decisions.is_empty()
+                {
+                    // The hand was left while this action was graded.
+                    cx.emit(TableEvent::HandOver(Box::new(h)));
                 }
             })
             .ok();
@@ -618,7 +623,7 @@ impl TableScreen {
                 self.show_story(&h.state, Some(0), cx);
                 self.hand = Some(h);
             }
-            Done::Acted(Ok(h)) => {
+            Done::Acted(h, None) => {
                 self.send_if_over(&h, cx);
                 // Hero's own action shows at once; the bots' answers play.
                 let from = self.playback.as_ref().map(|p| p.last() + 1);
@@ -626,7 +631,7 @@ impl TableScreen {
                 self.hand = Some(h);
             }
             Done::Hand(None) => self.hand = None,
-            Done::Acted(Err(e)) => taful_app::log_error!("hand: {e}"),
+            Done::Acted(_, Some(e)) => taful_app::log_error!("hand: {e}"),
         }
     }
 
@@ -980,6 +985,28 @@ impl TableScreen {
             self.hand_sent = true;
             cx.emit(TableEvent::HandOver(Box::new(h.clone())));
         }
+    }
+
+    /// Takes the hand off the table before a new deal; one left before its
+    /// end keeps the decisions already graded (#148).
+    fn leave_hand(&mut self, cx: &mut Context<Self>) {
+        if self.busy == Some(Busy::Acting)
+            && let Some(job) = self._job.take()
+        {
+            // Hero's last action is still being graded: the hand is stored
+            // when that lands ([`Self::run`]).
+            self.hand = None;
+            job.detach();
+        } else if let Some(h) = self.take_left_hand() {
+            cx.emit(TableEvent::HandOver(h));
+        }
+    }
+
+    /// The hand on the table, if it is not over and has decisions to store.
+    /// The table is empty afterwards.
+    pub(crate) fn take_left_hand(&mut self) -> Option<Box<FullHand>> {
+        let h = self.hand.take()?;
+        (h.end.is_none() && !h.decisions.is_empty()).then(|| Box::new(h))
     }
 
     // ---- guided hands (D26) -----------------------------------------------------
@@ -1435,12 +1462,8 @@ impl TableScreen {
                     let mut h = h.clone();
                     self.generation += 1;
                     self.run(Busy::Acting, cx, move || {
-                        Done::Acted(
-                            h.act(&t.preflop, t.post(), action)
-                                .map(|_| ())
-                                .map(|()| h)
-                                .map_err(|e| e.to_string()),
-                        )
+                        let failed = h.act(&t.preflop, t.post(), action).err();
+                        Done::Acted(h, failed.map(|e| e.to_string()))
                     });
                 }
             }
@@ -1649,13 +1672,17 @@ impl TableScreen {
         let i18n = &self.ui.i18n;
         h.end.as_ref().map(|e| match e {
             HandEnd::Settled(_) | HandEnd::HeroFolded => i18n.tr_args(
-                "table-hand-over-settled",
+                if h.folded_without_choice() {
+                    "table-hand-over-only-fold"
+                } else {
+                    "table-hand-over-settled"
+                },
                 &[(
                     "amount",
                     felt::num(&self.ui, h.hero_net_bb().unwrap_or(0.), 1).into(),
                 )],
             ),
-            HandEnd::LeftLibrary { history, reason } => {
+            HandEnd::LeftLibrary { reason, .. } => {
                 let key = match reason {
                     LeftReason::NoLibrary => "table-hand-over-flop",
                     LeftReason::Unsolved => "table-hand-over-unsolved",
@@ -1668,13 +1695,7 @@ impl TableScreen {
                     .or(h.table_profile())
                     .map(|id| i18n.tr(&format!("bot-profile-{id}")))
                     .unwrap_or_default();
-                i18n.tr_args(
-                    key,
-                    &[
-                        ("line", history.to_string().into()),
-                        ("profile", profile.into()),
-                    ],
-                )
+                i18n.tr_args(key, &[("profile", profile.into())])
             }
         })
     }

@@ -34,6 +34,7 @@ pub mod bots;
 pub mod calc_trainer;
 pub mod content;
 pub mod dashboard;
+pub mod dealing;
 pub mod difficulty;
 pub mod drills;
 pub mod fmt;

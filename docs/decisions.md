@@ -1007,3 +1007,36 @@ The author: "quero o mais completo". Theory does not depend on the table; holdin
 ### Implications
 - Against some profiles one answer still dominates because it is right: hero opens any two cards into a table of nits and folds most hands to a nit's all-in.
 - Scores in spot mode will drop, since the easy points are gone.
+
+
+---
+
+## D36 — Deal full hands worth playing
+
+**Date:** 2026-12-29 · **Ref:** D4, D13, D35, #148
+
+### Context
+- Full hands were dealt at random. With best play, 6,000 hands gave about one decision each, 68–75% ended with hero folding before the flop, and 55% of the flops hero reached were of a line without a solution.
+- Leaving a hand in the middle dropped the decisions already graded.
+
+### Decision
+- **A deal is previewed before it is dealt** (`taful-app::dealing`). Hero plays the best action at every preflop decision (best against the table's bots, if they have profiles), and the hand is dealt only if it goes the way drawn for it: to a solved flop, a fold by hero, an end before the flop, or an unsolved line. A hand where hero decides nothing is never dealt.
+- **Shares.** At a seat that some solved line takes to the flop: 62% solved flop, 26% fold, 8% over before the flop, 4% unsolved. At the other seats (UTG and HJ today): 45% fold, 43% over, 12% unsolved. The first kind of seat comes up twice as often. Half of the folds take some thought (D35), and 70% come at a point of a solved line, so the same question can have either answer.
+- **Folds and unsolved lines stay in** so that being dealt a hand does not say what to do with it.
+- Which lines are solved is read from the installed library, so new spots change the deals by themselves.
+- **The bots do not cheat.** The preview picks the seed and the bots sample their usual strategies from it. When hero does not play the best action, the hand goes wherever it goes.
+- **Folding as the only option is not a question.** Where the chart has nothing else, hero folds without being asked or graded.
+- **A hand left early is stored** with its graded decisions and `ended_reason` `unfinished`: on a new deal, a mode change, a guided hand, a new library or closing the app. Its mistakes reach reviews and leaks like any other.
+- **Rejected:** steering the bots during the hand to a solved line (their play would depend on hero's answer), and dealing only solved lines (every hand in the blinds would be a call).
+
+### Measured
+- 6,000 deals on the five real lines, best play, against the reference: 30.7% folds before the flop, 10.5% of the flops unsolved, 1.10 decisions before the flop. The test library's line gives 2.75 after it, so about 2.4 per hand.
+- Same deals with hero mixing like the reference: 31.3% and 11.4%. With a random action a quarter of the time: 35.0% and 15.2%.
+- Against each profile and a mixed table (300–600 deals), best play: 31–33% folds and 7–10% unsolved.
+- The deal takes under 6 ms against the reference, up to 0.15 s against a profile, and about 0.3 s for the first hand of a mixed table.
+- Not measured on the full library itself: the decisions after the flop come from one 3-bet line.
+
+### Implications
+- Bots call or 3-bet hero more often than they would at a real table, because hands where everyone folds are dealt less. Each decision is still graded on the true frequencies.
+- Folding is right less often than at a real table, most of all in the big blind against the small blind (8% of those deals).
+- UTG and HJ see no flop with best play until a line of theirs is solved.

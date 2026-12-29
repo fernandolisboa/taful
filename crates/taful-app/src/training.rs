@@ -382,6 +382,16 @@ pub struct HandSummary {
     pub ungraded: Option<Ungraded>,
 }
 
+/// `hands.ended_reason` of a full hand hero left before its end (#148).
+const UNFINISHED: &str = "unfinished";
+
+impl HandSummary {
+    /// Hero left the hand before its end.
+    pub fn is_unfinished(&self) -> bool {
+        self.ended_reason == UNFINISHED
+    }
+}
+
 /// One stored decision for the hand review.
 #[derive(Debug, Clone, PartialEq)]
 pub struct ReviewedDecision {
@@ -710,8 +720,9 @@ impl App {
         })
     }
 
-    /// Store a finished full hand with its decisions; feed the queue and
-    /// count a line that left the library. Returns the hand id.
+    /// Store a full hand with its decisions, finished or left before its end
+    /// (#148); feed the queue and count a line that left the library.
+    /// Returns the hand id.
     pub fn record_hand(&mut self, h: &FullHand) -> Result<String> {
         // One hand, all or nothing: a half-stored hand would skew leaks.
         self.store.atomic(|_| self.record_hand_rows(h))
@@ -756,7 +767,7 @@ impl App {
             self.store
                 .note_solve_candidate(&short_config_key(config), &line, &post)?;
         }
-        let reason = h.end.as_ref().map_or("unfinished".into(), HandEnd::id);
+        let reason = h.end.as_ref().map_or(UNFINISHED.into(), HandEnd::id);
         self.store
             .finish_hand(&id, &reason, h.total_ev_loss_bb(), h.hero_net_bb())?;
         self.store_dealt()?;
@@ -1584,6 +1595,46 @@ mod tests {
         assert_eq!(recent.len(), stored.min(RECENT_HANDS as usize));
         // Unsolved lines were counted as solve candidates.
         assert!(!a.store.solve_candidates(5).unwrap().is_empty());
+    }
+
+    /// #148: a hand left halfway keeps its graded decisions, and a mistake
+    /// in it still reaches the reviews.
+    #[test]
+    fn a_hand_left_halfway_keeps_its_decisions() {
+        let mut a = app();
+        let t = a.trainers().unwrap();
+        // One mistake, and the hand still waits for hero.
+        let h = (0..500)
+            .find_map(|seed| {
+                let bots = vec![None; 5];
+                let start = FullHand::deal(&t.preflop, t.post(), seed, &bots).unwrap();
+                start.hero_actions(&t.preflop).into_iter().find_map(|act| {
+                    let mut h = start.clone();
+                    let d = h.act(&t.preflop, t.post(), act).unwrap();
+                    let missed = d.graded.grade > Grade::Correct;
+                    (missed && h.end.is_none()).then_some(h)
+                })
+            })
+            .expect("a hand that goes on after a mistake");
+        let id = a.record_hand(&h).unwrap();
+        let r = a.hand_review(&id).unwrap();
+        assert!(r.summary.is_unfinished());
+        assert_eq!(r.summary.hero_net_bb, None);
+        assert_eq!(r.decisions.len(), 1);
+        assert_eq!(r.decisions[0].grade, h.decisions[0].graded.grade);
+        assert_eq!(r.states[r.decisions[0].step].to_act(), Some(h.hero));
+        assert_eq!(
+            r.states.last().unwrap().history(),
+            h.state.history(),
+            "the replay stops where hero left"
+        );
+        assert!(a.recent_hands().unwrap().iter().any(|s| s.id == id));
+        let key = h.decisions[0].context.template.key();
+        let item = a
+            .store
+            .review_item(ItemKind::SpotTemplate.id(), &key)
+            .unwrap();
+        assert!(item.is_some(), "the mistake is in the reviews");
     }
 
     #[test]
