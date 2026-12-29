@@ -41,6 +41,23 @@ pub enum Difficulty {
     Free,
 }
 
+/// Under this reach the reference does not bring a hand to a decision. Three
+/// choices the reference makes 10% of the time (all `Best`) stay above it.
+const NO_REACH: f32 = 0.001;
+
+/// Whether the reference brings a hand of this reach to the decision (D39).
+/// What it would play with any other hand was never settled by the solver:
+/// those frequencies are noise, though the EVs are not.
+pub(crate) fn in_range(reach: f32) -> bool {
+    reach >= NO_REACH
+}
+
+/// The reference frequency a grade may count: none against a profile (D8) or
+/// for a hand outside the reference's range (D39), where only EV counts.
+pub(crate) fn graded_freq(freq: f32, vs_profile: bool, in_range: bool) -> f32 {
+    if vs_profile || !in_range { 0.0 } else { freq }
+}
+
 /// What a decision offers one hand.
 #[derive(Debug, Clone, Copy)]
 pub(crate) struct Options<'a> {
@@ -53,6 +70,9 @@ pub(crate) struct Options<'a> {
     pub tolerance_bb: f64,
     /// Against a profile only EV counts in the grade (D8).
     pub vs_profile: bool,
+    /// The reference brings the hand here ([`in_range`]): only then do its
+    /// frequencies mean anything (D39).
+    pub in_range: bool,
 }
 
 impl Options<'_> {
@@ -70,14 +90,16 @@ impl Options<'_> {
         let best = argmax(self.evs);
         // Against a profile too: where the exploit is not what the reference
         // always plays, there is something to think about.
-        let pure = self.freqs.get(best).is_none_or(|&f| f > PURE_FREQ);
+        // Outside the range the mix is noise (D39): only the EVs tell.
+        let noise = !self.in_range && !self.vs_profile;
+        let pure = noise || self.freqs.get(best).is_none_or(|&f| f > PURE_FREQ);
         let usual = self.vs_profile && best == argmax(self.freqs);
         if (pure && self.gap() > CLOSE_GAP_BB) || (usual && self.gap() > WIDE_GAP_BB) {
             return Difficulty::Clear;
         }
         let missable = (0..self.evs.len()).any(|a| {
             let loss = f64::from(self.evs[best] - self.evs[a]);
-            let freq = if self.vs_profile { 0.0 } else { self.freqs[a] };
+            let freq = graded_freq(self.freqs[a], self.vs_profile, self.in_range);
             grade(loss, self.pot_bb, freq, self.tolerance_bb, t) > Grade::Correct
         });
         if missable {
@@ -98,6 +120,7 @@ impl GradedDecision {
             pot_bb: self.pot_bb,
             tolerance_bb: self.tolerance_bb,
             vs_profile: self.vs_profile.is_some(),
+            in_range: self.in_range,
         }
         .difficulty(t)
     }
@@ -213,5 +236,35 @@ impl Aim {
             .chain(SHARES.iter().map(|(d, _)| *d))
             .flat_map(|difficulty| [self.folds, !self.folds].map(|folds| Aim { difficulty, folds }))
             .find_map(|aim| aim.hit(all, rng))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A hand the reference never has here is as hard as its EVs say; its
+    /// frequencies, however mixed, do not make it a close choice (D39).
+    #[test]
+    fn outside_the_range_only_the_evs_make_a_choice_close() {
+        let t = Thresholds::default();
+        let of = |in_range, vs_profile, evs: &[f32]| {
+            Options {
+                actions: &[Action::Fold, Action::Call],
+                freqs: &[0.95, 0.05],
+                evs,
+                pot_bb: 10.0,
+                tolerance_bb: 0.01,
+                vs_profile,
+                in_range,
+            }
+            .difficulty(&t)
+        };
+        let far = [0.0, -4.0];
+        assert_eq!(of(true, false, &far), Difficulty::Close);
+        assert_eq!(of(false, false, &far), Difficulty::Clear);
+        // Against a profile the range changes nothing.
+        assert_eq!(of(true, true, &far), of(false, true, &far));
+        assert_eq!(of(false, false, &[0.0, -0.05]), Difficulty::Free);
     }
 }
