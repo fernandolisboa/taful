@@ -42,8 +42,10 @@ tour-calc-body-body = Digite um número e aperte Enter. Você vê a conta exata 
 
 tour-ranges-modes-title = Dois modos
 tour-ranges-modes-body = Pinte a grade inteira de um spot ou responda mão a mão, contra o relógio, no mesmo spot.
+tour-ranges-picker-title = Escolha o que treinar
+tour-ranges-picker-body = Abrir o pote ou jogar contra uma abertura, em uma posição ou em todas. O app lembra a escolha.
 tour-ranges-grid-title = Pinte a grade
-tour-ranges-grid-body = Cada casa é uma mão: pares na diagonal, suited acima, offsuit abaixo. Clique para marcar e arraste para marcar várias.
+tour-ranges-grid-body = Cada casa é uma mão: pares na diagonal, suited acima, offsuit abaixo. Clique para marcar e arraste para marcar várias. Contra uma abertura, raise e call são pintados separados.
 tour-ranges-side-title = Corrija e compare
 tour-ranges-side-body = Ao corrigir, a grade mostra o chart: o que você abriu a mais, o que faltou e as mãos mistas. Cada mão errada vira revisão.
 

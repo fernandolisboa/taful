@@ -2,8 +2,9 @@
 //!
 //! The app names a preflop spot from the built-in chart where hero acts
 //! first (an open, or the answer to a single open); the user paints the
-//! hands they play there and gets the share of combos right. A hand the
-//! chart mixes counts as right either way. Each hand painted wrong becomes
+//! hands they play there, calls and raises apart (#150), and gets the share
+//! of combos right. A hand the chart mixes is right with any answer the mix
+//! includes. The user can narrow the spots dealt with a [`RangeFilter`]. Each hand painted wrong becomes
 //! a review item ([`ItemKind::RangeHand`]): the review deals that hand in
 //! that spot at the table, like a spot review.
 
@@ -17,11 +18,14 @@ use taful_solver::preflop::NodeId;
 use crate::preflop::{PreflopTrainer, SpotKind};
 use crate::review::{ItemKind, Source};
 use crate::template::SpotTemplate;
-use crate::{App, Error, Result};
+use crate::{App, Error, Result, keys};
 
-/// A hand played this often or less is a fold, this often or more a play;
-/// between the two the chart mixes and either answer is right (#103).
-pub const MIXED: (f32, f32) = (0.1, 0.9);
+/// An answer the chart gives more often than this is right; two such
+/// answers and the hand is mixed (#103, #150).
+pub const RIGHT_ABOVE: f32 = 0.1;
+
+/// Slack for frequencies computed in f32 (1 − 0.9 is a hair over 0.1).
+const FREQ_EPS: f32 = 1e-4;
 
 /// One grid per [`HandClass::index`].
 pub type Grid<T> = [T; HandClass::COUNT];
@@ -35,6 +39,38 @@ pub enum RangeMode {
     Play,
 }
 
+/// What to do with a hand: what the user paints and what the chart plays.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum Answer {
+    /// Left blank.
+    #[default]
+    Fold,
+    Call,
+    /// Any raise: the open, the 3-bet.
+    Raise,
+}
+
+impl Answer {
+    pub const ALL: [Answer; 3] = [Answer::Fold, Answer::Call, Answer::Raise];
+}
+
+/// How often the chart gives each [`Answer`] with a hand, in
+/// [`Answer::ALL`] order.
+pub type Freqs = [f32; 3];
+
+/// The chart's answer to a hand: the one it gives most often.
+pub fn best_answer(freqs: &Freqs) -> Answer {
+    Answer::ALL
+        .into_iter()
+        .max_by(|&a, &b| freqs[a as usize].total_cmp(&freqs[b as usize]))
+        .unwrap_or_default()
+}
+
+/// Whether the chart gives `answer` often enough for it to be right.
+pub fn is_right(freqs: &Freqs, answer: Answer) -> bool {
+    freqs[answer as usize] > RIGHT_ABOVE + FREQ_EPS
+}
+
 /// A spot to paint.
 #[derive(Debug, Clone, PartialEq)]
 pub struct RangeSpot {
@@ -46,8 +82,8 @@ pub struct RangeSpot {
     pub open_to_bb: Option<f64>,
     /// Starting stacks, bb.
     pub stack_bb: f64,
-    /// How often the chart plays (anything but fold) each hand class.
-    pub play: Box<Grid<f32>>,
+    /// How often the chart folds, calls and raises each hand class.
+    pub freqs: Box<Grid<Freqs>>,
 }
 
 impl RangeSpot {
@@ -59,43 +95,65 @@ impl RangeSpot {
         }
     }
 
+    /// How often the chart plays (anything but fold) `class`.
+    pub fn play(&self, class: HandClass) -> f32 {
+        1.0 - self.freqs[class.index()][Answer::Fold as usize]
+    }
+
     /// The share of all 1,326 starting hands the chart plays, 0–1.
     pub fn play_share(&self) -> f32 {
-        combo_share(|c| self.play[c.index()])
+        combo_share(|c| self.play(c))
+    }
+
+    /// The chart as a painted grid: each hand's most frequent answer.
+    pub fn chart_paint(&self) -> Grid<Answer> {
+        std::array::from_fn(|i| best_answer(&self.freqs[i]))
     }
 }
 
 /// How a painted hand fared.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Verdict {
-    /// Painted, and the chart plays it.
+    /// Painted with the action the chart plays.
     Played,
     /// Left blank, and the chart folds it.
     Folded,
-    /// The chart mixes it: right either way.
+    /// The chart mixes it, and the answer is part of the mix.
     Mixed,
     /// Painted, but the chart folds it.
     WrongPlay,
     /// Left blank, but the chart plays it.
     Missed,
+    /// Painted with the wrong action: a call the chart raises, or a raise
+    /// it calls.
+    WrongAction,
 }
 
 impl Verdict {
     pub fn is_mistake(self) -> bool {
-        matches!(self, Verdict::WrongPlay | Verdict::Missed)
+        matches!(
+            self,
+            Verdict::WrongPlay | Verdict::Missed | Verdict::WrongAction
+        )
     }
 
-    /// The verdict for a hand the chart plays `freq` of the time.
-    pub fn of(freq: f32, painted: bool) -> Verdict {
-        if freq > MIXED.0 && freq < MIXED.1 {
-            Verdict::Mixed
-        } else {
-            match (freq >= MIXED.1, painted) {
-                (true, true) => Verdict::Played,
-                (true, false) => Verdict::Missed,
-                (false, true) => Verdict::WrongPlay,
-                (false, false) => Verdict::Folded,
+    /// The verdict for `painted` on a hand the chart plays with `freqs`.
+    pub fn of(freqs: &Freqs, painted: Answer) -> Verdict {
+        if is_right(freqs, painted) {
+            let mixed = Answer::ALL
+                .into_iter()
+                .any(|a| a != painted && is_right(freqs, a));
+            match painted {
+                _ if mixed => Verdict::Mixed,
+                Answer::Fold => Verdict::Folded,
+                Answer::Call | Answer::Raise => Verdict::Played,
             }
+        } else if painted == Answer::Fold {
+            Verdict::Missed
+        } else if best_answer(freqs) == Answer::Fold {
+            Verdict::WrongPlay
+        } else {
+            Verdict::WrongAction
         }
     }
 }
@@ -109,9 +167,9 @@ pub struct RangeGrade {
 }
 
 impl RangeGrade {
-    pub fn grade(spot: &RangeSpot, painted: &Grid<bool>) -> RangeGrade {
+    pub fn grade(spot: &RangeSpot, painted: &Grid<Answer>) -> RangeGrade {
         let verdicts: Box<Grid<Verdict>> = Box::new(std::array::from_fn(|i| {
-            Verdict::of(spot.play[i], painted[i])
+            Verdict::of(&spot.freqs[i], painted[i])
         }));
         let score = combo_share(|c| f32::from(u8::from(!verdicts[c.index()].is_mistake())));
         RangeGrade { score, verdicts }
@@ -124,6 +182,155 @@ impl RangeGrade {
             .filter(|c| self.verdicts[c.index()] == verdict)
             .collect()
     }
+}
+
+/// The kinds of spot the user can ask for.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum Situation {
+    #[default]
+    Any,
+    /// Everyone before hero folded.
+    Open,
+    /// Hero faces an open.
+    VsOpen,
+}
+
+impl Situation {
+    pub const ALL: [Situation; 3] = [Situation::Any, Situation::Open, Situation::VsOpen];
+
+    /// Stored id, also the i18n key's end (`ranges-situation-<id>`).
+    pub fn id(self) -> &'static str {
+        match self {
+            Situation::Any => "any",
+            Situation::Open => "open",
+            Situation::VsOpen => "vs",
+        }
+    }
+}
+
+/// A spot the range trainer can deal, before its chart is read.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct RangeChoice {
+    pub node: NodeId,
+    pub position: Position,
+    pub opener: Option<Position>,
+}
+
+/// Which spots the range trainer deals: at random among those that match
+/// (#150). The default matches every spot.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub struct RangeFilter {
+    pub situation: Situation,
+    /// Hero's position (`None` = any).
+    pub position: Option<Position>,
+    /// Who opened (`None` = any); only with [`Situation::VsOpen`].
+    pub opener: Option<Position>,
+}
+
+impl RangeFilter {
+    pub fn matches(&self, c: &RangeChoice) -> bool {
+        (match self.situation {
+            Situation::Any => true,
+            Situation::Open => c.opener.is_none(),
+            Situation::VsOpen => c.opener.is_some(),
+        }) && self.position.is_none_or(|p| p == c.position)
+            && self.opener.is_none_or(|p| Some(p) == c.opener)
+    }
+
+    /// The filter with another situation. A position or opener that no
+    /// longer has a spot goes back to any.
+    pub fn with_situation(mut self, s: Situation, choices: &[RangeChoice]) -> RangeFilter {
+        self.situation = s;
+        if s != Situation::VsOpen {
+            self.opener = None;
+        }
+        if !self.any(choices) {
+            self.opener = None;
+        }
+        if !self.any(choices) {
+            self.position = None;
+        }
+        self
+    }
+
+    /// The filter with another position; an opener who acts after it goes
+    /// back to any.
+    pub fn with_position(mut self, p: Option<Position>, choices: &[RangeChoice]) -> RangeFilter {
+        self.position = p;
+        if !self.any(choices) {
+            self.opener = None;
+        }
+        self
+    }
+
+    /// The filter with another opener; a position that acts before it goes
+    /// back to any.
+    pub fn with_opener(mut self, p: Option<Position>, choices: &[RangeChoice]) -> RangeFilter {
+        self.opener = p;
+        if !self.any(choices) {
+            self.position = None;
+        }
+        self
+    }
+
+    fn any(&self, choices: &[RangeChoice]) -> bool {
+        choices.iter().any(|c| self.matches(c))
+    }
+
+    /// The positions hero can have in this situation, in table order.
+    pub fn positions(&self, choices: &[RangeChoice]) -> Vec<Position> {
+        let f = RangeFilter {
+            position: None,
+            opener: None,
+            ..*self
+        };
+        listed(choices.iter().filter(|c| f.matches(c)).map(|c| c.position))
+    }
+
+    /// Who can have opened, in table order (none outside
+    /// [`Situation::VsOpen`]).
+    pub fn openers(&self, choices: &[RangeChoice]) -> Vec<Position> {
+        if self.situation != Situation::VsOpen {
+            return Vec::new();
+        }
+        listed(choices.iter().filter_map(|c| c.opener))
+    }
+
+    /// Stored form: `<situation>|<position>|<opener>`, `-` for any.
+    pub fn id(&self) -> String {
+        let pos = |p: Option<Position>| p.map_or("-", |p| p.label());
+        format!(
+            "{}|{}|{}",
+            self.situation.id(),
+            pos(self.position),
+            pos(self.opener)
+        )
+    }
+
+    pub fn from_id(id: &str) -> Option<RangeFilter> {
+        let mut parts = id.split('|');
+        let situation = parts.next()?;
+        let situation = Situation::ALL.into_iter().find(|s| s.id() == situation)?;
+        let mut pos = || match parts.next()? {
+            "-" => Some(None),
+            p => Position::ALL.into_iter().find(|x| x.label() == p).map(Some),
+        };
+        let (position, opener) = (pos()?, pos()?);
+        parts.next().is_none().then_some(RangeFilter {
+            situation,
+            position,
+            opener,
+        })
+    }
+}
+
+/// Each position once, in the order they act preflop.
+fn listed(positions: impl Iterator<Item = Position>) -> Vec<Position> {
+    let found: Vec<Position> = positions.collect();
+    Position::ALL
+        .into_iter()
+        .filter(|p| found.contains(p))
+        .collect()
 }
 
 /// The combo-weighted share of `f` over every hand class, 0–1.
@@ -167,6 +374,23 @@ impl PreflopTrainer {
             .collect()
     }
 
+    /// The spots of [`Self::range_nodes`] with who acts and who opened.
+    pub fn range_choices(&self) -> Vec<RangeChoice> {
+        let chart = self.chart();
+        self.range_nodes()
+            .into_iter()
+            .map(|node| RangeChoice {
+                node,
+                position: chart.node(node).player,
+                opener: chart
+                    .line(node)
+                    .0
+                    .iter()
+                    .find_map(|&(p, a)| matches!(a, Action::Raise(_)).then_some(p)),
+            })
+            .collect()
+    }
+
     /// The spot at `node` (`None` past the chart).
     pub fn range_spot(&self, node: NodeId) -> Option<RangeSpot> {
         let chart = self.chart();
@@ -174,12 +398,21 @@ impl PreflopTrainer {
             return None;
         }
         let n = chart.node(node);
-        let fold = n.actions.iter().position(|a| a.action == Action::Fold);
-        let play = Box::new(std::array::from_fn(|c| {
-            n.strategy(c).map_or(0.0, |s| {
-                let f = fold.map_or(0.0, |i| s[i]);
-                (1.0 - f).clamp(0.0, 1.0)
-            })
+        let freqs = Box::new(std::array::from_fn(|c| {
+            // A hand that never gets here is a fold.
+            let Some(s) = n.strategy(c) else {
+                return [1.0, 0.0, 0.0];
+            };
+            let mut f: Freqs = [0.0; 3];
+            for (a, share) in n.actions.iter().zip(s) {
+                let answer = match a.action {
+                    Action::Fold => Answer::Fold,
+                    Action::Call | Action::Check => Answer::Call,
+                    Action::Bet(_) | Action::Raise(_) | Action::AllIn => Answer::Raise,
+                };
+                f[answer as usize] += share;
+            }
+            f
         }));
         let to_bb = |a: Action| match a {
             Action::Raise(to) => Some(to as f64 / BB_CHIPS as f64),
@@ -204,17 +437,43 @@ impl PreflopTrainer {
             opener,
             open_to_bb,
             stack_bb,
-            play,
+            freqs,
         })
     }
 }
 
 impl App {
-    /// A spot to paint, picked at random, other than `avoid` when there is
-    /// another.
-    pub fn next_range_spot(&mut self, avoid: Option<NodeId>) -> Result<RangeSpot> {
+    /// The saved choice of spots (every spot when unset or unknown, or
+    /// when the chart has none that match).
+    pub fn range_filter(&mut self) -> RangeFilter {
+        let saved = self
+            .string_setting(keys::RANGES_FILTER)
+            .and_then(|id| RangeFilter::from_id(&id));
+        match (saved, self.trainers()) {
+            (Some(f), Ok(t)) if f.any(&t.preflop.range_choices()) => f,
+            _ => RangeFilter::default(),
+        }
+    }
+
+    pub fn set_range_filter(&self, f: RangeFilter) -> Result<()> {
+        self.set_string_setting(keys::RANGES_FILTER, &f.id())
+    }
+
+    /// A spot to paint, picked at random among those `filter` matches,
+    /// other than `avoid` when there is another.
+    pub fn next_range_spot(
+        &mut self,
+        filter: &RangeFilter,
+        avoid: Option<NodeId>,
+    ) -> Result<RangeSpot> {
         let t = self.trainers()?;
-        let mut nodes = t.preflop.range_nodes();
+        let mut nodes: Vec<NodeId> = t
+            .preflop
+            .range_choices()
+            .iter()
+            .filter(|c| filter.matches(c))
+            .map(|c| c.node)
+            .collect();
         if nodes.len() > 1 {
             nodes.retain(|&n| Some(n) != avoid);
         }
@@ -232,7 +491,7 @@ impl App {
     /// and was right this time is reviewed Good. An item not yet due is
     /// left alone, so repainting a spot right after seeing the chart does
     /// not clear the mistakes just made.
-    pub fn grade_range(&mut self, spot: &RangeSpot, painted: &Grid<bool>) -> Result<RangeGrade> {
+    pub fn grade_range(&mut self, spot: &RangeSpot, painted: &Grid<Answer>) -> Result<RangeGrade> {
         let t = self.trainers()?;
         let grade = RangeGrade::grade(spot, painted);
         let template = crate::range_hands::range_template(&t.preflop, spot);
@@ -327,26 +586,127 @@ mod tests {
             .map(|n| t.range_spot(n).unwrap())
             .find(|s| s.mode() == RangeMode::Open && s.position == Position::Btn)
             .unwrap();
-        assert!(s.play[class("AA").index()] > 0.99);
-        assert!(s.play[class("72o").index()] < 0.01);
+        assert!(s.play(class("AA")) > 0.99);
+        assert!(s.play(class("72o")) < 0.01);
         assert!(s.open_to_bb.is_some_and(|bb| bb > 1.0));
         // An open spot's plays are the chart's opens (the Treinos card's
         // picture).
         let opens = t.open_freqs(Position::Btn).unwrap();
-        assert!(s.play.iter().zip(opens).all(|(a, b)| (a - b).abs() < 1e-4));
+        assert!(HandClass::all().all(|c| (s.play(c) - opens[c.index()]).abs() < 1e-4));
+        // An open never calls.
+        assert!(s.freqs.iter().all(|f| f[Answer::Call as usize] == 0.0));
     }
 
     #[test]
-    fn mixed_hands_are_right_either_way() {
-        assert_eq!(Verdict::of(0.5, true), Verdict::Mixed);
-        assert_eq!(Verdict::of(0.5, false), Verdict::Mixed);
-        assert_eq!(Verdict::of(0.95, false), Verdict::Missed);
-        assert_eq!(Verdict::of(0.95, true), Verdict::Played);
-        assert_eq!(Verdict::of(0.05, true), Verdict::WrongPlay);
-        assert_eq!(Verdict::of(0.05, false), Verdict::Folded);
+    fn mixed_hands_are_right_with_any_answer_in_the_mix() {
+        use Answer::{Call, Fold, Raise};
+        let open = |f: f32| [1.0 - f, 0.0, f];
+        assert_eq!(Verdict::of(&open(0.5), Raise), Verdict::Mixed);
+        assert_eq!(Verdict::of(&open(0.5), Fold), Verdict::Mixed);
+        assert_eq!(Verdict::of(&open(0.95), Fold), Verdict::Missed);
+        assert_eq!(Verdict::of(&open(0.95), Raise), Verdict::Played);
+        assert_eq!(Verdict::of(&open(0.05), Raise), Verdict::WrongPlay);
+        assert_eq!(Verdict::of(&open(0.05), Fold), Verdict::Folded);
         // The band's edges are not mixed.
-        assert_eq!(Verdict::of(0.9, false), Verdict::Missed);
-        assert_eq!(Verdict::of(0.1, true), Verdict::WrongPlay);
+        assert_eq!(Verdict::of(&open(0.9), Fold), Verdict::Missed);
+        assert_eq!(Verdict::of(&open(0.1), Raise), Verdict::WrongPlay);
+        // Call and raise are answers of their own.
+        assert_eq!(Verdict::of(&[0.0, 1.0, 0.0], Raise), Verdict::WrongAction);
+        assert_eq!(Verdict::of(&[0.0, 0.0, 1.0], Call), Verdict::WrongAction);
+        assert_eq!(Verdict::of(&[0.0, 0.4, 0.6], Call), Verdict::Mixed);
+        assert_eq!(Verdict::of(&[0.0, 0.4, 0.6], Raise), Verdict::Mixed);
+        assert_eq!(Verdict::of(&[0.0, 0.4, 0.6], Fold), Verdict::Missed);
+        // Painted a call where the chart mixes fold and raise: what it does
+        // most often names the mistake.
+        assert_eq!(Verdict::of(&[0.3, 0.0, 0.7], Call), Verdict::WrongAction);
+        assert_eq!(Verdict::of(&[0.7, 0.0, 0.3], Call), Verdict::WrongPlay);
+    }
+
+    #[test]
+    fn call_and_raise_are_graded_apart() {
+        let t = trainer();
+        let s = t
+            .range_nodes()
+            .into_iter()
+            .map(|n| t.range_spot(n).unwrap())
+            .find(|s| s.position == Position::Bb && s.opener.is_some_and(|o| o.0 == Position::Btn))
+            .unwrap();
+        let mut paint = s.chart_paint();
+        assert_eq!(RangeGrade::grade(&s, &paint).score, 1.0);
+        let aa = class("AA").index();
+        assert_eq!(paint[aa], Answer::Raise);
+        assert!(paint.contains(&Answer::Call) && paint.contains(&Answer::Fold));
+        paint[aa] = Answer::Call;
+        let g = RangeGrade::grade(&s, &paint);
+        assert_eq!(g.hands(Verdict::WrongAction), [class("AA")]);
+        assert!((g.score - (1. - 6. / 1326.)).abs() < 1e-6, "{}", g.score);
+        for f in s.freqs.iter() {
+            assert!((f.iter().sum::<f32>() - 1.0).abs() < 1e-3, "{f:?}");
+        }
+    }
+
+    #[test]
+    fn a_filter_narrows_the_spots_and_stays_possible() {
+        let choices = trainer().range_choices();
+        assert_eq!(choices.len(), 20);
+        let count = |f: &RangeFilter| choices.iter().filter(|c| f.matches(c)).count();
+        let any = RangeFilter::default();
+        assert_eq!(count(&any), 20);
+        let open = any.with_situation(Situation::Open, &choices);
+        assert_eq!(count(&open), 5);
+        assert!(!open.positions(&choices).contains(&Position::Bb));
+        assert!(open.openers(&choices).is_empty());
+        let vs = any.with_situation(Situation::VsOpen, &choices);
+        assert_eq!(count(&vs), 15);
+        assert!(!vs.positions(&choices).contains(&Position::Utg));
+        let bb = vs.with_position(Some(Position::Bb), &choices);
+        assert_eq!(count(&bb), 5);
+        let bb_btn = bb.with_opener(Some(Position::Btn), &choices);
+        assert_eq!(count(&bb_btn), 1);
+        // The big blind cannot open: back to any position, no opener.
+        assert_eq!(bb_btn.with_situation(Situation::Open, &choices), open);
+        // The cutoff acts before the button's open.
+        let co = bb_btn.with_position(Some(Position::Co), &choices);
+        assert_eq!((co.position, co.opener), (Some(Position::Co), None));
+        let hj = vs.with_position(Some(Position::Hj), &choices);
+        let btn = hj.with_opener(Some(Position::Btn), &choices);
+        assert_eq!((btn.position, btn.opener), (None, Some(Position::Btn)));
+        for f in [any, open, vs, bb, bb_btn, co] {
+            assert_eq!(RangeFilter::from_id(&f.id()), Some(f));
+        }
+        for bad in ["", "open", "open|CO", "open|XX|-", "open|CO|-|-"] {
+            assert_eq!(RangeFilter::from_id(bad), None, "{bad}");
+        }
+    }
+
+    #[test]
+    fn the_filter_is_remembered_and_dealt() {
+        let (mut a, _) = app_at(1_000_000);
+        assert_eq!(a.range_filter(), RangeFilter::default());
+        let f = RangeFilter {
+            situation: Situation::VsOpen,
+            position: Some(Position::Sb),
+            opener: None,
+        };
+        a.set_range_filter(f).unwrap();
+        assert_eq!(a.range_filter(), f);
+        for _ in 0..20 {
+            let s = a.next_range_spot(&f, None).unwrap();
+            assert_eq!(s.position, Position::Sb);
+            assert_eq!(s.mode(), RangeMode::Play);
+        }
+        // The only spot that matches is dealt again.
+        let one = RangeFilter {
+            opener: Some(Position::Co),
+            ..f
+        };
+        let s = a.next_range_spot(&one, None).unwrap();
+        let again = a.next_range_spot(&one, Some(s.node)).unwrap();
+        assert_eq!(again.node, s.node);
+        // A stored choice with no spot is dropped.
+        a.set_string_setting(keys::RANGES_FILTER, "open|BB|-")
+            .unwrap();
+        assert_eq!(a.range_filter(), RangeFilter::default());
     }
 
     #[test]
@@ -354,12 +714,12 @@ mod tests {
         let t = trainer();
         let node = t.range_nodes()[0];
         let s = t.range_spot(node).unwrap();
-        let chart: Grid<bool> = std::array::from_fn(|i| s.play[i] >= 0.5);
+        let chart = s.chart_paint();
         assert_eq!(RangeGrade::grade(&s, &chart).score, 1.0);
         // Getting a pair wrong costs 6 combos, a suited hand 4.
         let mut wrong = chart;
         let aa = class("AA").index();
-        wrong[aa] = !wrong[aa];
+        wrong[aa] = Answer::Fold;
         let g = RangeGrade::grade(&s, &wrong);
         assert!((g.score - (1. - 6. / 1326.)).abs() < 1e-6, "{}", g.score);
         assert_eq!(g.hands(Verdict::Missed), [class("AA")]);
@@ -385,10 +745,11 @@ mod tests {
     #[test]
     fn mistakes_become_reviews_and_right_answers_review_them() {
         let (mut a, clock) = app_at(1_000_000);
-        let s = a.next_range_spot(None).unwrap();
-        let mut painted: Grid<bool> = std::array::from_fn(|i| s.play[i] >= 0.5);
+        let s = a.next_range_spot(&RangeFilter::default(), None).unwrap();
+        let mut painted = s.chart_paint();
         let aa = class("AA").index();
-        painted[aa] = false;
+        let right = painted[aa];
+        painted[aa] = Answer::Fold;
         let g = a.grade_range(&s, &painted).unwrap();
         assert!(g.score < 1.0);
         let items = a
@@ -400,7 +761,7 @@ mod tests {
         assert_eq!(hand, class("AA"));
         assert_eq!(items[0].reps, 1);
         // Right again at once (the chart was just on screen): not a review.
-        painted[aa] = true;
+        painted[aa] = right;
         a.grade_range(&s, &painted).unwrap();
         let reps = |a: &App| {
             a.store
@@ -442,8 +803,8 @@ mod tests {
             .map(|n| t.preflop.range_spot(n).unwrap())
             .find(|s| s.mode() == RangeMode::Open && s.position == Position::Co)
             .unwrap();
-        let mut painted: Grid<bool> = std::array::from_fn(|i| s.play[i] >= 0.5);
-        painted[class("AKo").index()] = false;
+        let mut painted = s.chart_paint();
+        painted[class("AKo").index()] = Answer::Fold;
         a.grade_range(&s, &painted).unwrap();
         clock.fetch_add(RELEARN_MS, Ordering::SeqCst);
         let Some(ReviewPrompt::Spot {
@@ -476,10 +837,12 @@ mod tests {
     #[test]
     fn the_next_spot_is_another_one() {
         let (mut a, _) = app_at(1_000_000);
-        let first = a.next_range_spot(None).unwrap();
+        let first = a.next_range_spot(&RangeFilter::default(), None).unwrap();
         for _ in 0..20 {
             assert_ne!(
-                a.next_range_spot(Some(first.node)).unwrap().node,
+                a.next_range_spot(&RangeFilter::default(), Some(first.node))
+                    .unwrap()
+                    .node,
                 first.node
             );
         }

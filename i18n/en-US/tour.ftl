@@ -42,8 +42,10 @@ tour-calc-body-body = Type a number and press Enter. You see the exact answer ne
 
 tour-ranges-modes-title = Two modes
 tour-ranges-modes-body = Paint a spot's whole grid, or answer hand by hand against the clock on the same spot.
+tour-ranges-picker-title = Pick what to practice
+tour-ranges-picker-body = Open the pot or play against an open, in one position or in all of them. The app remembers your pick.
 tour-ranges-grid-title = Paint the grid
-tour-ranges-grid-body = Each square is a hand: pairs on the diagonal, suited above, offsuit below. Click to mark one, drag to mark several.
+tour-ranges-grid-body = Each square is a hand: pairs on the diagonal, suited above, offsuit below. Click to mark one, drag to mark several. Against an open, raises and calls are painted apart.
 tour-ranges-side-title = Grade and compare
 tour-ranges-side-body = Once graded, the grid shows the chart: what you played that folds, what you missed and the mixed hands. Each wrong hand becomes a review.
 
