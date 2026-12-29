@@ -87,7 +87,7 @@ pub struct Shell {
     /// frame before it asks for the body: what a fixed-width card may
     /// take at most (a small window leaves less than its design width).
     pub(crate) room_w: f32,
-    /// The window's height, for the screens that fit their content to it.
+    /// The window's height under the title bar, read as a screen is drawn.
     pub(crate) view_h: f32,
     /// Each visual style's own state (D19); a style that keeps none
     /// leaves its slot unused.
@@ -592,6 +592,11 @@ impl Shell {
             cx.notify();
             return;
         }
+        // A review's buttons show their keys: letters answer it.
+        if self.screen == Screen::Review && self.review_letter(ev) {
+            cx.notify();
+            return;
+        }
         let result = self.edit_input(ev);
         match self.screen {
             Screen::Calc => self.calc_key(result, cx),
@@ -1060,6 +1065,7 @@ impl Shell {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> AnyElement {
+        self.view_h = f32::from(crate::caption::viewport(window).height);
         match self.screen {
             Screen::Home => by_style!(self.ui.style, home(self, cx)),
             Screen::SkillTree => by_style!(self.ui.style, lessons(self, cx)),
@@ -1131,7 +1137,8 @@ impl Shell {
                         .w(px(pane))
                         .gap(px(gap))
                         .p(px(xxl))
-                        .child(self.header(cx))
+                        // A narrow review has its title in its strip.
+                        .when(!self.review_compact(), |d| d.child(self.header(cx)))
                         .child(body),
                     ("screen_fade", self.screen_visit),
                 ))
@@ -1193,7 +1200,6 @@ impl Shell {
 impl Render for Shell {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         crate::tour::begin_frame();
-        self.view_h = f32::from(window.viewport_size().height);
         let caption = crate::caption::bar(&self.palette, window);
         let frame = by_style!(self.ui.style, frame(self, window, cx));
         let popover = self.study_popover(window, cx);

@@ -62,6 +62,21 @@ pub fn datetime(ms: Millis, locale: Locale) -> String {
     z.strftime(pattern).to_string()
 }
 
+/// Local date without the year (`05/11` in pt-BR, `11-05` otherwise), for
+/// a recent day.
+pub fn day(ms: Millis, locale: Locale) -> String {
+    let Ok(ts) = jiff::Timestamp::from_millisecond(ms) else {
+        return String::new();
+    };
+    let z = ts.to_zoned(jiff::tz::TimeZone::system());
+    let pattern = if locale == Locale::PtBr {
+        "%d/%m"
+    } else {
+        "%m-%d"
+    };
+    z.strftime(pattern).to_string()
+}
+
 /// Parses a number typed by the user: optional `%` or `:1` suffix,
 /// surrounding spaces. The answer box allows one separator. The locale's
 /// decimal separator is a decimal point; the other one is a thousands

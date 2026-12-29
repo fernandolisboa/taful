@@ -400,8 +400,13 @@ fn view(shell: &mut Shell, pal: &Pal, window: &mut Window, cx: &mut Context<Shel
         s if s.workbench() => w.min(WORKBENCH_MAX_WIDTH + 2. * EDGE),
         _ => w.min(CONTENT_MAX_WIDTH + 2. * t.spacing.xxl),
     };
-    let workbench = shell.screen.workbench();
-    let pad = if workbench { EDGE } else { t.spacing.xxl };
+    // The workbench screens and the review's panels (#152) reach the
+    // pane's edge, like the table's.
+    let pad = if shell.screen.workbench() || shell.screen == Screen::Review {
+        EDGE
+    } else {
+        t.spacing.xxl
+    };
     shell.room_w = (column - 2. * pad).max(0.);
     let body = shell.screen_body(window, cx);
     let fade = ("screen_fade", shell.screen_visit);
@@ -429,7 +434,7 @@ fn view(shell: &mut Shell, pal: &Pal, window: &mut Window, cx: &mut Context<Shel
                     .flex_col()
                     .flex_none()
                     .w(px(w))
-                    .p(px(t.spacing.xxl))
+                    .p(px(pad))
                     .child(body),
                 fade,
             ))

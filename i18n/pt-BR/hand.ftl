@@ -49,7 +49,6 @@ home-leak-drill = Treinar isso
 
 ## Review session
 
-review-from-spot = Spot de um erro anterior: { $spot }
 
 ## Hand review
 

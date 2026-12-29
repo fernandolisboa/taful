@@ -983,7 +983,7 @@ impl Shell {
             self.calc_read_tally();
         }
         let columns = self.room_w >= COLUMNS_MIN;
-        let short = self.view_h < SHORT_MAX;
+        let short = self.view_h + crate::caption::HEIGHT < SHORT_MAX;
         let target = self
             .calc
             .round

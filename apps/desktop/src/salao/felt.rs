@@ -809,7 +809,7 @@ pub fn section(title: String, note: Option<String>) -> Div {
         }))
 }
 
-fn seal(grade: Grade) -> &'static str {
+pub fn seal(grade: Grade) -> &'static str {
     match grade {
         Grade::Best => "salao/img/seal_best.png",
         Grade::Correct => "salao/img/seal_correct.png",

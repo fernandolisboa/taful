@@ -230,6 +230,9 @@ pub struct SeatExtras<'a> {
     /// Seats whose hole cards are not known (an imported hand's opponents
     /// who did not show): face down even on a revealed table.
     pub hidden: &'a [bool],
+    /// Nobody is marked as next to act: the table of an answered review,
+    /// where the hand stops at hero's action.
+    pub quiet: bool,
 }
 
 impl SeatExtras<'_> {
@@ -295,7 +298,7 @@ pub fn table_classic(
         }
         h.finish()
     };
-    let to_act = state.to_act();
+    let to_act = state.to_act().filter(|_| !extra.quiet);
     let seats = (0..n).map(|seat| {
         let angle = seat_angle(seat);
         let (x, y) = (cx0 + rx * angle.cos(), cy0 + ry * angle.sin());

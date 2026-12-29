@@ -530,7 +530,10 @@ impl Shell {
                 .into_any_element();
         }
         let (row, grid_w, side_w) = paint_columns(self.room_w);
-        let compact = row && self.view_h < TALL_MIN;
+        // The window's whole height: the anchor below is in window
+        // coordinates.
+        let view_h = self.view_h + crate::caption::HEIGHT;
+        let compact = row && view_h < TALL_MIN;
         let foot = if ui.style == crate::Style::Baralho {
             GRID_FOOT_BARALHO * crate::baralho::scale()
         } else {
@@ -540,8 +543,8 @@ impl Shell {
         let top = crate::tour::anchor_bounds("ranges_grid_top")
             .map(|b| f32::from(b.origin.y) - f32::from(self.scroll.offset().y));
         let room_h = match top {
-            Some(top) => self.view_h - top - foot,
-            None => self.view_h - GRID_OVERHEAD,
+            Some(top) => view_h - top - foot,
+            None => view_h - GRID_OVERHEAD,
         };
         let cell = cell_size_in(grid_w, room_h).max(if compact { CELL_LABELED } else { CELL_MIN });
         // The grid card is as wide as its grid needs; the side card takes

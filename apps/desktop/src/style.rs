@@ -24,7 +24,9 @@
 //! - Views: `frame` (chrome and content, under the tour and update
 //!   overlays), `key` (shortcuts), `home`, `lessons`, `table`, `story` (the
 //!   table's "how the hand got here"), `level_look` (how the level question
-//!   of D25 is dressed; its layout is shared).
+//!   of D25 is dressed; its layout is shared), `review` (the review
+//!   screen's frame around the item on screen, #152) and `review_look`
+//!   (how the shared frame is dressed, for a style that keeps it).
 //! - Felt: `felt_table`, `felt_card`, `explanation`, `felt_panel`.
 //! - Widgets: the ones the top of `widgets.rs` dispatches (the lesson text
 //!   renderer is shared).
