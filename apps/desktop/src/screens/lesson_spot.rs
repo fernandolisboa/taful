@@ -7,14 +7,16 @@
 //! hold several, so they go to one open spot in view ([`takes_letters`]);
 //! any other shows its keys faint.
 
-use std::cell::Cell;
+use std::cell::{Cell, OnceCell};
 use std::collections::HashMap;
 use std::rc::Rc;
 use std::sync::Arc;
 
 use gpui::{
-    AnyElement, Bounds, Context, KeyDownEvent, Pixels, Task, Window, canvas, div, prelude::*, px,
+    AnyElement, Bounds, Context, Div, KeyDownEvent, Pixels, ScrollHandle, Stateful, Task, Window,
+    canvas, div, point, prelude::*, px,
 };
+use taful_app::insight::Insight;
 use taful_app::lesson_spot::{NoSpot, SpotDraft, solves_river};
 use taful_app::model::{DrillSpot, OpenLesson, Trainers};
 use taful_app::preflop::{Action, GradedDecision};
@@ -25,6 +27,7 @@ use crate::felt::{self, Explain};
 use crate::focus::Press;
 use crate::screens::table::{spot_prompt, story_columns};
 use crate::shell::Shell;
+use crate::style::by_style;
 use crate::widgets::{button, button_keyed, card, glossed, muted, subhead, title};
 
 /// How much of a spot is on screen.
@@ -64,6 +67,64 @@ fn share(at: (f32, f32), clip: (f32, f32)) -> f32 {
     (shown / (at.1 - at.0).max(1.)).clamp(0., 1.)
 }
 
+/// A found spot, as a style draws it (the `lesson_spot` hook).
+pub(crate) struct SpotView<'a> {
+    pub draft: &'a SpotDraft,
+    pub spot: &'a DrillSpot,
+    /// Hero's options, and the key of each.
+    pub actions: Vec<Action>,
+    pub keys: Vec<&'static str>,
+    /// The letters answer this spot now.
+    pub live: bool,
+    /// The answer on screen, and whether it was the one recorded.
+    pub answer: Option<(&'a GradedDecision, bool)>,
+    run: &'a SpotRun,
+    /// Where the spot's heading is painted.
+    top: Rc<Cell<Bounds<Pixels>>>,
+}
+
+impl SpotView<'_> {
+    /// The last child of the box with the table and, under it, the buttons
+    /// painted at `row` (see [`span`]): keeps track of what is on screen.
+    pub(crate) fn watch(&self, row: Rc<Cell<Bounds<Pixels>>>) -> impl IntoElement + use<> {
+        watch(&self.run.seen, row)
+    }
+
+    /// The range hero decides in, read once.
+    pub(crate) fn insight(&self, t: &Trainers) -> Option<&Insight> {
+        let read = || t.insight(self.spot);
+        self.run.insight.get_or_init(read).as_ref()
+    }
+}
+
+/// How much of the grade's box must show after an answer: the grade and
+/// what it cost.
+const GRADE_HEAD: f32 = 110.;
+/// The room kept from the page's edge.
+const EDGE: f32 = 16.;
+
+/// How far down the page scrolls to show a grade painted at `grade.0..grade.1`
+/// in a spot that starts at `top`, the page showing `view.0..view.1`: all of
+/// it, but the spot's start leaves the screen only for the grade's head.
+fn reveal_by(top: f32, grade: (f32, f32), view: (f32, f32)) -> f32 {
+    let from_top = grade.0 - EDGE - view.0;
+    if from_top < 0. {
+        return from_top;
+    }
+    let all = grade.1 + EDGE - view.1;
+    let head = grade.0 + GRADE_HEAD + EDGE - view.1;
+    all.min(head.max(top - EDGE - view.0)).clamp(0., from_top)
+}
+
+/// Scrolls the page `by` pixels down, from the next frame on.
+fn scroll_by(page: &ScrollHandle, by: f32, window: &mut Window) {
+    if by.abs() > 0.5 {
+        let at = page.offset();
+        page.set_offset(point(at.x, (at.y - px(by)).min(px(0.))));
+        window.request_animation_frame();
+    }
+}
+
 /// The open lesson's spots, by [`SpotDraft::key`].
 #[derive(Default)]
 pub struct Spots {
@@ -80,6 +141,11 @@ struct SpotRun {
     answer: Option<(Box<GradedDecision>, bool)>,
     /// How the last frame painted the spot.
     seen: Rc<Cell<Seen>>,
+    /// The grade was just given: the next frame brings it on screen.
+    reveal: Rc<Cell<bool>>,
+    /// The spot was asked again: the next frame brings its start back.
+    again: Rc<Cell<bool>>,
+    insight: OnceCell<Option<Insight>>,
     _task: Task<()>,
 }
 
@@ -138,10 +204,18 @@ impl Shell {
                     found: None,
                     answer: None,
                     seen: Rc::default(),
+                    reveal: Rc::default(),
+                    again: Rc::default(),
+                    insight: OnceCell::new(),
                     _task: task,
                 },
             );
         }
+    }
+
+    /// The strategies the open lesson's spots were found in.
+    pub(crate) fn spot_trainers(&self) -> Option<&Trainers> {
+        self.lesson.spots.trainers.as_deref()
     }
 
     /// The open spot the letters answer now.
@@ -232,6 +306,7 @@ impl Shell {
             Ok((d, recorded)) => {
                 if let Some(run) = self.lesson.spots.runs.get_mut(&key) {
                     run.answer = Some((Box::new(d), recorded));
+                    run.reveal.set(true);
                 }
             }
             Err(e) => self.save_failed("lesson spot answer", &e),
@@ -245,144 +320,263 @@ impl Shell {
         draft: &SpotDraft,
         cx: &mut Context<Self>,
     ) -> AnyElement {
-        let (ui, p) = (self.ui.clone(), self.palette);
-        let (t, i18n) = (&ui.theme, &ui.i18n);
+        let (ui, p) = (&self.ui, &self.palette);
+        let i18n = &ui.i18n;
         let key = draft.key();
-        let run = self.lesson.spots.runs.get(&key);
-        let spot = match run.map(|r| &r.found) {
-            Some(Some(Ok(s))) => s,
-            Some(Some(Err(e))) => {
-                return card(&ui, &p)
-                    .child(title(i18n.tr("lesson-spot-unavailable"), &ui))
-                    .child(muted(i18n.tr(e.message_key()), &ui, &p))
+        let looked_up = (self.lesson.spots.runs.get(&key))
+            .and_then(|run| run.found.as_ref().map(|found| (run, found)));
+        let (run, spot) = match looked_up {
+            Some((run, Ok(s))) => (run, s),
+            Some((_, Err(e))) => {
+                return card(ui, p)
+                    .child(title(i18n.tr("lesson-spot-unavailable"), ui))
+                    .child(muted(i18n.tr(e.message_key()), ui, p))
                     .into_any_element();
             }
-            _ => {
+            None => {
                 let line = if solves_river(draft) {
                     "lesson-spot-loading-river"
                 } else {
                     "lesson-spot-loading"
                 };
-                return card(&ui, &p)
-                    .child(muted(i18n.tr(line), &ui, &p))
+                return card(ui, p)
+                    .child(muted(i18n.tr(line), ui, p))
                     .into_any_element();
             }
         };
-        let answer = run.and_then(|r| r.answer.as_ref());
-        let state = spot.state().clone();
-        let actions = match (&answer, &self.lesson.spots.trainers) {
-            (None, Some(tr)) => spot.actions(tr),
-            _ => Vec::new(),
+        let actions = match &self.lesson.spots.trainers {
+            Some(tr) => spot.actions(tr),
+            None => Vec::new(),
         };
-        let keys = spot_keys(&actions, self.quiz_takes_digits());
-        let live = self.live_spot().is_some_and(|d| d.key() == key);
-        // Where this frame paints the buttons.
-        let row_at = Rc::<Cell<Bounds<Pixels>>>::default();
-        let row = div().relative().flex().flex_wrap().gap(px(t.spacing.sm));
-        let mut row = row.children(actions.into_iter().enumerate().map(|(i, a)| {
-            let draft = draft.clone();
-            button_keyed(
-                ("spot_act", i),
-                felt::action_label(&ui, &state, a),
-                keys[i],
-                live,
-                matches!(a, Action::Raise(_) | Action::AllIn),
-                &ui,
-                &p,
-            )
-            .press(cx.listener(move |this, _, window, cx| {
-                this.lesson_spot_answer(&draft, a);
-                window.focus(&this.focus);
-                cx.notify();
-            }))
-        }));
-        // The panel goes beside the table, or under it across the column.
-        let beside = felt::panel_fits_beside(&ui, self.room_w, t.spacing.xl);
-        let mut panel = felt::panel(&ui, &p).when(!beside, |d| d.w(px(self.room_w)));
-        if let Some((d, recorded)) = answer {
-            panel = panel.child(felt::explanation(
-                &ui,
-                &p,
-                &Explain {
-                    to_call: felt::call_cost(&state),
-                    ..Explain::of(d)
-                },
-            ));
-            if !draft.note.is_empty() {
-                panel = panel.child(
-                    div()
-                        .flex()
-                        .flex_col()
-                        .gap(px(t.spacing.xs))
-                        .child(subhead(i18n.tr("lesson-spot-note"), &ui))
-                        .child(
-                            div()
-                                .text_size(px(t.text_size.md))
-                                .line_height(px(t.text_size.md * 1.5))
-                                .child(glossed(draft.note.clone(), &ui, &p)),
-                        ),
-                );
-            }
-            panel = panel.child(muted(
-                i18n.tr(if *recorded {
-                    "lesson-spot-recorded"
-                } else {
-                    "lesson-spot-not-recorded"
-                }),
-                &ui,
-                &p,
-            ));
-            let key = key.clone();
-            row = row.child(
-                button("spot_redo", i18n.tr("lesson-spot-redo"), false, &ui, &p).press(
-                    cx.listener(move |this, _, window, cx| {
-                        if let Some(run) = this.lesson.spots.runs.get_mut(&key) {
-                            run.answer = None;
-                        }
-                        window.focus(&this.focus);
-                        cx.notify();
-                    }),
-                ),
-            );
-        } else {
-            panel = panel.child(spot_prompt(&ui, &p, spot, "lesson-spot-prompt"));
-        }
-        panel = panel.children(self.spot_story(spot));
+        let view = SpotView {
+            draft,
+            spot,
+            keys: spot_keys(&actions, self.quiz_takes_digits()),
+            actions,
+            live: self.live_spot().is_some_and(|d| d.key() == key),
+            answer: run.answer.as_ref().map(|(d, recorded)| (&**d, *recorded)),
+            run,
+            top: Rc::default(),
+        };
         div()
             .id(("lesson_spot", n))
+            .child(by_style!(ui.style, lesson_spot(self, &view, cx)))
+            .into_any_element()
+    }
+
+    /// The spot's heading. (It also tells [`Self::spot_reveal`] where the
+    /// spot starts.)
+    pub(crate) fn spot_title(&self, v: &SpotView<'_>) -> Div {
+        let ui = &self.ui;
+        div()
+            .relative()
+            .child(title(
+                ui.i18n.tr_args(
+                    "lesson-spot-title",
+                    &[("spot", felt::spot_label(ui, &v.draft.config).into())],
+                ),
+                ui,
+            ))
+            .child(span(&v.top))
+            .child(self.spot_restart(v))
+    }
+
+    /// In the heading: brings it back on screen, once, when the spot is
+    /// asked again from under the grade.
+    fn spot_restart(&self, v: &SpotView<'_>) -> impl IntoElement + use<> {
+        let (pending, page) = (v.run.again.clone(), self.scroll.clone());
+        canvas(
+            |_, _, _| (),
+            move |heading, _, window, _| {
+                if pending.replace(false) {
+                    let by = f32::from(heading.top() - page.bounds().top()) - EDGE;
+                    scroll_by(&page, by.min(0.), window);
+                }
+            },
+        )
+        .absolute()
+        .top_0()
+        .left_0()
+        .size_full()
+    }
+
+    /// Makes `button` answer the spot with `action`.
+    pub(crate) fn spot_answers(
+        &self,
+        v: &SpotView<'_>,
+        action: Action,
+        button: Stateful<Div>,
+        cx: &mut Context<Self>,
+    ) -> Stateful<Div> {
+        let draft = v.draft.clone();
+        button.press(cx.listener(move |this, _, window, cx| {
+            this.lesson_spot_answer(&draft, action);
+            window.focus(&this.focus);
+            cx.notify();
+        }))
+    }
+
+    /// Makes `button` ask the spot again.
+    pub(crate) fn spot_redoes(
+        &self,
+        v: &SpotView<'_>,
+        button: Stateful<Div>,
+        cx: &mut Context<Self>,
+    ) -> Stateful<Div> {
+        let key = v.draft.key();
+        button.press(cx.listener(move |this, _, window, cx| {
+            if let Some(run) = this.lesson.spots.runs.get_mut(&key) {
+                run.answer = None;
+                run.again.set(true);
+            }
+            window.focus(&this.focus);
+            cx.notify();
+        }))
+    }
+
+    /// The last child of the box with the grade: brings it on screen, once,
+    /// after an answer.
+    pub(crate) fn spot_reveal(&self, v: &SpotView<'_>) -> impl IntoElement + use<> {
+        let (pending, top, page) = (v.run.reveal.clone(), v.top.clone(), self.scroll.clone());
+        canvas(
+            |_, _, _| (),
+            move |grade, _, window, _| {
+                if !pending.replace(false) {
+                    return;
+                }
+                let view = page.bounds();
+                let by = reveal_by(
+                    f32::from(top.get().top()),
+                    (grade.top().into(), grade.bottom().into()),
+                    (view.top().into(), view.bottom().into()),
+                );
+                scroll_by(&page, by, window);
+            },
+        )
+        .absolute()
+        .top_0()
+        .left_0()
+        .size_full()
+    }
+
+    /// Under the grade: the author's note, and whether the answer counts.
+    pub(crate) fn spot_notes(&self, v: &SpotView<'_>) -> Vec<AnyElement> {
+        let (ui, p) = (&self.ui, &self.palette);
+        let (t, i18n) = (&ui.theme, &ui.i18n);
+        let Some((_, recorded)) = v.answer else {
+            return Vec::new();
+        };
+        let note = (!v.draft.note.is_empty()).then(|| {
+            div()
+                .flex()
+                .flex_col()
+                .gap(px(t.spacing.xs))
+                .child(subhead(i18n.tr("lesson-spot-note"), ui))
+                .child(
+                    div()
+                        .text_size(px(t.text_size.md))
+                        .line_height(px(t.text_size.md * 1.5))
+                        .child(glossed(v.draft.note.clone(), ui, p)),
+                )
+                .into_any_element()
+        });
+        let counts = muted(
+            i18n.tr(if recorded {
+                "lesson-spot-recorded"
+            } else {
+                "lesson-spot-not-recorded"
+            }),
+            ui,
+            p,
+        )
+        .into_any_element();
+        note.into_iter().chain([counts]).collect()
+    }
+
+    /// Classic's `lesson_spot` hook, shared by the styles that only have a
+    /// felt and a panel of their own: the table over its buttons, and the
+    /// panel beside it or, in a column too narrow for both, under it. There
+    /// the grade takes the buttons' place, right under the table.
+    pub(crate) fn lesson_spot_shared(
+        &self,
+        v: &SpotView<'_>,
+        cx: &mut Context<Self>,
+    ) -> AnyElement {
+        let (ui, p) = (&self.ui, &self.palette);
+        let (t, i18n) = (&ui.theme, &ui.i18n);
+        let state = v.spot.state();
+        let beside = felt::panel_fits_beside(ui, self.room_w, t.spacing.xl);
+        let mut panel = felt::panel(ui, p).when(!beside, |d| d.w(px(self.room_w)));
+        let mut left = div()
+            .relative()
+            .flex()
+            .flex_col()
+            .gap(px(t.spacing.lg))
+            .child(felt::table_scaled(
+                ui,
+                p,
+                state,
+                v.spot.hero(),
+                false,
+                felt::room_scale(ui, self.room_w, t.spacing.xl),
+            ));
+        let row = div().relative().flex().flex_wrap().gap(px(t.spacing.sm));
+        if let Some((d, _)) = v.answer {
+            let redo = row.child(self.spot_redoes(
+                v,
+                button("spot_redo", i18n.tr("lesson-spot-redo"), false, ui, p),
+                cx,
+            ));
+            panel = panel
+                .child(
+                    div()
+                        .relative()
+                        .child(felt::explanation(
+                            ui,
+                            p,
+                            &Explain {
+                                to_call: felt::call_cost(state),
+                                ..Explain::of(d)
+                            },
+                        ))
+                        .child(self.spot_reveal(v)),
+                )
+                .children(self.spot_notes(v));
+            if beside {
+                left = left.child(redo);
+            } else {
+                panel = panel.child(redo);
+            }
+        } else {
+            // Where this frame paints the buttons.
+            let row_at = Rc::<Cell<Bounds<Pixels>>>::default();
+            let row = row.children(v.actions.iter().enumerate().map(|(i, &a)| {
+                let act = button_keyed(
+                    ("spot_act", i),
+                    felt::action_label(ui, state, a),
+                    v.keys[i],
+                    v.live,
+                    matches!(a, Action::Raise(_) | Action::AllIn),
+                    ui,
+                    p,
+                );
+                self.spot_answers(v, a, act, cx)
+            }));
+            left = left.child(row.child(span(&row_at))).child(v.watch(row_at));
+            panel = panel.child(spot_prompt(ui, p, v.spot, "lesson-spot-prompt"));
+        }
+        div()
             .flex()
             .flex_col()
             .gap(px(t.spacing.md))
-            .child(title(
-                i18n.tr_args(
-                    "lesson-spot-title",
-                    &[("spot", felt::spot_label(&ui, &draft.config).into())],
-                ),
-                &ui,
-            ))
+            .child(self.spot_title(v))
             .child(
                 div()
                     .flex()
                     .flex_wrap()
                     .gap(px(t.spacing.xl))
-                    .child(
-                        div()
-                            .relative()
-                            .flex()
-                            .flex_col()
-                            .gap(px(t.spacing.lg))
-                            .child(felt::table_scaled(
-                                &ui,
-                                &p,
-                                &state,
-                                spot.hero(),
-                                false,
-                                felt::room_scale(&ui, self.room_w, t.spacing.xl),
-                            ))
-                            .child(row.child(span(&row_at)))
-                            .children(run.map(|r| watch(&r.seen, row_at))),
-                    )
-                    .child(panel),
+                    .child(left)
+                    .child(panel.children(self.spot_story(v.spot))),
             )
             .into_any_element()
     }
@@ -450,7 +644,7 @@ impl Shell {
 }
 
 /// A child that reports where its parent is painted.
-fn span(at: &Rc<Cell<Bounds<Pixels>>>) -> impl IntoElement + use<> {
+pub(crate) fn span(at: &Rc<Cell<Bounds<Pixels>>>) -> impl IntoElement + use<> {
     let at = at.clone();
     canvas(|_, _, _| (), move |b, _, _, _| at.set(b))
         .absolute()
@@ -545,6 +739,21 @@ mod tests {
         let whole = spot(true, 1., false);
         assert_eq!(takes_letters(&[whole, whole]), Some(0));
         assert_eq!(takes_letters(&[whole, spot(true, 1., true)]), Some(1));
+    }
+
+    #[test]
+    fn an_answer_brings_its_grade_on_screen() {
+        let view = (100., 900.);
+        // Already there.
+        assert_eq!(reveal_by(150., (500., 800.), view), 0.);
+        // All of it, when the spot's start can stay.
+        assert_eq!(reveal_by(400., (700., 1000.), view), 116.);
+        // The start stays, and the grade shows as far as it can.
+        assert_eq!(reveal_by(200., (700., 1100.), view), 84.);
+        // No room for both: the grade's head wins.
+        assert_eq!(reveal_by(110., (890., 1300.), view), 116.);
+        // Scrolled past it: back up.
+        assert_eq!(reveal_by(-300., (60., 300.), view), -56.);
     }
 
     #[test]

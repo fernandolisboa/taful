@@ -6,11 +6,11 @@ use gpui::{Div, Stateful, div, prelude::*, px, relative};
 use taful_app::model::Grade;
 
 use super::kit::{self, Fill};
-use super::{bx, result, typo, u};
+use super::{Bx, bx, result, typo, u};
 use crate::screens::review::{Cmd, Look, Mark, Strip, Tone};
 use crate::shell::Shell;
 use crate::text_fit::OneLine;
-use crate::theme::alpha;
+use crate::theme::{Ink, alpha};
 
 /// The side panel's width, in design pixels.
 const PANEL_W: f32 = 452.;
@@ -306,9 +306,24 @@ pub fn hand_ink(shell: &Shell) -> crate::theme::Ink {
     bx(&shell.ui).ink
 }
 
-/// The ink of the open hand's timeline, on the felt.
-pub fn hand_scrub_ink(shell: &Shell) -> crate::theme::Ink {
-    bx(&shell.ui).on_felt_mut
+/// A grade's color straight on the felt, where the sheet's inks are too dark.
+fn felt_grade(bx: &Bx, grade: Grade) -> Ink {
+    match grade {
+        Grade::Best => bx.felt_best,
+        Grade::Correct => bx.felt_correct,
+        Grade::Inaccuracy => bx.felt_inaccuracy,
+        Grade::Mistake => bx.felt_mistake,
+        Grade::Blunder => bx.felt_blunder,
+    }
+}
+
+/// The inks of the open hand's timeline, on the felt.
+pub(crate) fn hand_scrub_ink(shell: &Shell) -> crate::screens::hand_open::ScrubInk {
+    crate::screens::hand_open::ScrubInk {
+        tick: bx(&shell.ui).on_felt_mut,
+        ring: bx(&shell.ui).amber,
+        grade: |shell, g| felt_grade(&bx(&shell.ui), g),
+    }
 }
 
 /// The room kept in the window under the hand list's table: the sheet's

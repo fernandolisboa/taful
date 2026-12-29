@@ -778,6 +778,27 @@ fn range_side(
     col
 }
 
+/// Against a profile: the exploitative line, the reference's and their gap.
+pub(super) fn profile_line(ui: &Ui, d: &GradedDecision) -> Option<String> {
+    let (i18n, v) = (&ui.i18n, d.vs_profile.as_ref()?);
+    let line = |key: &str, a: usize| {
+        let action = d
+            .actions
+            .get(a)
+            .map_or_else(|| i18n.tr("cockpit-none"), |x| action_short(ui, *x));
+        i18n.tr_args(key, &[("action", action.into())])
+    };
+    Some(format!(
+        "{} · {} · {}",
+        line("table-exploit-line", v.exploit),
+        line("table-gto-line", v.gto),
+        i18n.tr_args(
+            "table-ev-gap",
+            &[("amount", num(ui, v.ev_gap_bb, 2).into())]
+        ),
+    ))
+}
+
 /// The lines Classic's panel shows around a decision: who the opponent
 /// is, what the library could not cover, and how a hand ended.
 pub(super) fn remarks(
@@ -789,26 +810,7 @@ pub(super) fn remarks(
     let name = |id: &str| i18n.tr(&format!("bot-profile-{id}"));
     let about = |id: &str| i18n.tr(&format!("bot-profile-{id}-about"));
     let mut lines = Vec::new();
-    if let Some(v) = graded.and_then(|d| d.vs_profile.as_ref().map(|v| (d, v))) {
-        let (d, v) = v;
-        let action = |a: usize| {
-            d.actions
-                .get(a)
-                .map_or_else(|| i18n.tr("cockpit-none"), |x| action_short(ui, *x))
-        };
-        lines.push(format!(
-            "{} · {} · {}",
-            i18n.tr_args(
-                "table-exploit-line",
-                &[("action", action(v.exploit).into())]
-            ),
-            i18n.tr_args("table-gto-line", &[("action", action(v.gto).into())]),
-            i18n.tr_args(
-                "table-ev-gap",
-                &[("amount", num(ui, v.ev_gap_bb, 2).into())]
-            ),
-        ));
-    }
+    lines.extend(graded.and_then(|d| profile_line(ui, d)));
     if screen.mode == Mode::Hand {
         let Some(h) = &screen.hand else { return lines };
         if let Some(id) = h.table_profile() {

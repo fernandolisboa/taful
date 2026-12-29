@@ -61,6 +61,8 @@ const GRID_OVERHEAD: f32 = 360.;
 /// sheet has more, and scales with the window).
 const GRID_FOOT: f32 = 60.;
 const GRID_FOOT_BARALHO: f32 = 96.;
+/// The room for the way back, the filters and the modes in one row.
+const ONE_ROW_MIN: f32 = 1400.;
 /// A window shorter than this is compact: the spot's name and the brushes
 /// move to the side card, which drops "how to paint" and "this spot
 /// before", and the grid keeps its labels ([`CELL_LABELED`]).
@@ -497,6 +499,13 @@ impl Shell {
         self.window_h() < TALL_MIN
     }
 
+    /// The grid card holds the grid alone and the spot's name goes to the
+    /// side card: in a short window, and in Baralho, whose sheet and heading
+    /// leave the grid less height than the other styles do.
+    pub(crate) fn grid_alone(&self, row: bool) -> bool {
+        row && (self.short_window() || self.ui.style == crate::Style::Baralho)
+    }
+
     /// The grid's cell size and the widths of its card and of the side
     /// card, so that the grid ends above the window's foot. The grid must paint the anchor
     /// `ranges_grid_top`.
@@ -563,21 +572,10 @@ impl Shell {
                 }))
             }),
         );
-        let column = div().flex().flex_col().gap(px(t.spacing.md)).child(
-            div()
-                .flex()
-                .flex_wrap()
-                .items_center()
-                .justify_between()
-                .gap(px(t.spacing.md))
-                .child(back)
-                .child(
-                    div()
-                        .relative()
-                        .child(crate::tour::anchor("ranges_modes"))
-                        .child(tabs),
-                ),
-        );
+        let tabs = div()
+            .relative()
+            .child(crate::tour::anchor("ranges_modes"))
+            .child(tabs);
         // The first visit deals a spot (also when the app opens here); a
         // failed deal is tried again on the next visit.
         if self.ranges.spot.is_none() && !self.ranges.failed {
@@ -590,7 +588,25 @@ impl Shell {
             }
         }
         let filter = self.ranges_filter();
-        let column = column.child(self.ranges_picker(filter, &ui, &p, cx));
+        let picker = self.ranges_picker(filter, &ui, &p, cx);
+        let bar = || {
+            div()
+                .flex()
+                .flex_wrap()
+                .items_center()
+                .justify_between()
+                .gap(px(t.spacing.md))
+        };
+        let column = div().flex().flex_col().gap(px(t.spacing.md));
+        // One row where they all fit: the grid gets the other's height.
+        let one_row = ui.style == crate::Style::Baralho
+            && self.room_w >= ONE_ROW_MIN
+            && filter.situation != Situation::VsOpen;
+        let column = if one_row {
+            column.child(bar().child(back).child(picker).child(tabs))
+        } else {
+            column.child(bar().child(back).child(tabs)).child(picker)
+        };
         let Some(spot) = self.ranges.spot.clone() else {
             return column
                 .child(muted(i18n.tr("ranges-unavailable"), &ui, &p))
@@ -622,7 +638,9 @@ impl Shell {
                     .text_color(p.text)
                     .child(spot_label(&spot, &ui)),
             )
-            .when(!compact, |d| {
+            // Under two rows of filters the side card is full, and it says
+            // how to paint anyway.
+            .when(!compact && (one_row || !self.grid_alone(row)), |d| {
                 d.child(muted(
                     i18n.tr(match mode {
                         RangeMode::Open => "ranges-prompt-open",
@@ -634,8 +652,7 @@ impl Shell {
             });
         let brushes =
             (mode == RangeMode::Play && !graded).then(|| self.ranges_brushes(&ui, &p, cx));
-        // In a compact window the grid card holds the grid alone.
-        let (above, beside) = if compact {
+        let (above, beside) = if self.grid_alone(row) {
             (None, Some((title, brushes)))
         } else {
             (
@@ -720,10 +737,20 @@ impl Shell {
         });
         let base = card(ui, p)
             .relative()
-            .gap(px(if tall { 14. } else { 10. }))
+            .gap(px(if tall && heading.is_none() { 14. } else { 10. }))
             .child(crate::tour::anchor("ranges_side"))
             .when_some(heading, |d, (title, brushes)| {
-                d.child(title).children(brushes)
+                // On a line where the card is wide enough for both.
+                d.child(
+                    div()
+                        .flex()
+                        .flex_wrap()
+                        .items_center()
+                        .justify_between()
+                        .gap(px(10.))
+                        .child(title)
+                        .children(brushes),
+                )
             });
         let line = || div().h(px(1.)).bg(p.border);
         let seats = (width >= SEATS_MIN).then(|| seat_picture(spot, ui, p));
