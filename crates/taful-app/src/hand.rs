@@ -989,6 +989,41 @@ pub(crate) mod tests {
         assert!(streets.contains(&Street::River), "{streets:?}");
     }
 
+    /// After the flop too: hero takes what the reference never does with the
+    /// hand, and from there only EV counts (D39).
+    #[test]
+    fn off_range_hands_are_graded_by_ev_after_the_flop() {
+        let (pre, post) = (pre(), post());
+        let mut costly = 0;
+        for mut h in library_hands(&pre, &post, 40) {
+            let mut left_range = false;
+            while h.end.is_none() {
+                let walk = h.walk().expect("a postflop hand");
+                let side = walk.node().expect("hero decides").side;
+                let reach = walk.reach(side)[h.hero_hand().combo()];
+                let freqs = walk.strategy(h.hero_hand()).expect("data");
+                let acts = h.hero_actions(&pre);
+                // The rarest action that keeps the hand going, then the most
+                // frequent ones: those the frequency rule would call Best.
+                let pick = (0..acts.len())
+                    .filter(|&a| acts[a] != Action::Fold || acts.len() == 1)
+                    .max_by(|&a, &b| {
+                        let sign = if left_range { 1.0 } else { -1.0 };
+                        (sign * freqs[a]).total_cmp(&(sign * freqs[b]))
+                    })
+                    .expect("an action");
+                left_range |= freqs[pick] == 0.0;
+                let d = &h.act(&pre, Some(&post), acts[pick]).unwrap().graded;
+                assert_eq!(d.in_range, reach >= 0.001, "{}", d.line);
+                if !d.in_range && d.ev_loss_bb > d.tolerance_bb {
+                    assert_ne!(d.grade, Grade::Best);
+                    costly += u32::from(d.hand_freqs[d.chosen] >= 0.1);
+                }
+            }
+        }
+        assert!(costly > 0, "no hand put the rule to the test");
+    }
+
     #[test]
     fn same_seed_same_hand() {
         let (pre, post) = (pre(), post());

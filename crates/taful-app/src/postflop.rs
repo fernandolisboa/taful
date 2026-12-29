@@ -24,7 +24,9 @@ use taful_core::range::HandClass;
 use taful_solver::format::FormatError;
 use taful_solver::postflop::{PostflopFile, SpotGeometry, geometry};
 
-use crate::difficulty::{self, Aim, Candidate, Difficulty, MIN_REACH, Options};
+use crate::difficulty::{
+    self, Aim, Candidate, Difficulty, MIN_REACH, Options, graded_freq, in_range,
+};
 use crate::preflop::{Action, BB_CHIPS, Card, GameState, Hand, Position, Seat};
 pub use crate::preflop::{GradedDecision, VsProfile};
 pub use crate::template::NodeType;
@@ -739,6 +741,7 @@ impl PostflopTrainer {
                     pot_bb: node.pot as f64 / BB_CHIPS as f64,
                     tolerance_bb: node.tolerance_bb,
                     vs_profile,
+                    in_range: in_range(r),
                 };
                 Some(Candidate::new(hand, r, &o, &self.thresholds))
             })
@@ -947,11 +950,8 @@ pub(crate) fn grade_walk(
     let best_ev = evs.iter().copied().fold(f32::NEG_INFINITY, f32::max);
     let ev_loss = f64::from(best_ev - evs[chosen]).max(0.0);
     let pot_bb = node.pot as f64 / BB_CHIPS as f64;
-    let graded_freq = if vs_profile.is_some() {
-        0.0
-    } else {
-        freqs[chosen]
-    };
+    let in_range = in_range(walk.reach(node.side)[hand.combo()]);
+    let freq = graded_freq(freqs[chosen], vs_profile.is_some(), in_range);
     Ok(GradedDecision {
         node: walk.history().iter().map(Vec::len).sum(),
         line: Line(walk.actions().collect()),
@@ -959,7 +959,7 @@ pub(crate) fn grade_walk(
         hand,
         actions: node.actions.clone(),
         chosen,
-        grade: grade(ev_loss, pot_bb, graded_freq, node.tolerance_bb, thresholds),
+        grade: grade(ev_loss, pot_bb, freq, node.tolerance_bb, thresholds),
         hand_freqs: freqs,
         hand_evs: evs,
         range_freqs: walk.range_freqs(),
@@ -968,6 +968,7 @@ pub(crate) fn grade_walk(
         tolerance_bb: node.tolerance_bb,
         thresholds_version: thresholds.version,
         vs_profile,
+        in_range,
     })
 }
 
