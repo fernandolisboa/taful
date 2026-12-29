@@ -35,9 +35,13 @@ pub fn hand_ink(shell: &Shell) -> crate::theme::Ink {
     Pal::new(&shell.ui).text
 }
 
-/// The ink of the open hand's timeline.
-pub fn hand_scrub_ink(shell: &Shell) -> crate::theme::Ink {
-    Pal::new(&shell.ui).muted
+/// The inks of the open hand's timeline.
+pub(crate) fn hand_scrub_ink(shell: &Shell) -> crate::screens::hand_open::ScrubInk {
+    crate::screens::hand_open::ScrubInk {
+        tick: Pal::new(&shell.ui).muted,
+        ring: shell.palette.accent,
+        grade: |shell, g| shell.palette.grade(g),
+    }
 }
 
 /// The room kept under the hand list's table: the page's edge.
@@ -51,7 +55,7 @@ fn chip_box(street: usize, i: usize) -> gpui::Stateful<Div> {
 
 /// The hand's line: a street per row with a chip per action, each put in
 /// its box by `place` (the step its street starts at, its place there).
-fn streets(
+pub(super) fn streets(
     shell: &Shell,
     sc: &Scene<'_>,
     look: &Look,

@@ -11,7 +11,7 @@
 use gpui::{AnyElement, Context, Div, FontWeight, Stateful, div, prelude::*, px};
 use taful_app::fmt;
 use taful_app::hand_history::Site;
-use taful_app::model::{HandReview, ReviewedDecision, Street, TableKind};
+use taful_app::model::{Grade, HandReview, ReviewedDecision, Street, TableKind};
 use taful_app::preflop::Action;
 use taful_app::template::street_id;
 
@@ -20,7 +20,7 @@ use crate::focus::Press;
 use crate::screens::review::{Cmd, Look, Mark, Run, Strip};
 use crate::shell::Shell;
 use crate::style::by_style;
-use crate::theme::alpha;
+use crate::theme::{Ink, alpha};
 
 /// The strip's and the step buttons' rows, the timeline, and a narrow
 /// window's context lines and bar: for fitting the table to the window's
@@ -33,6 +33,17 @@ const BAR_H: f32 = 92.;
 
 /// A draw function for a button of the frame ([`Look::button`]).
 type Draw = fn(&Shell, &'static str, usize, &Cmd) -> Stateful<Div>;
+
+/// The inks of the open hand's timeline, on the style's page (the
+/// `hand_scrub_ink` hook).
+pub(crate) struct ScrubInk {
+    /// The ticks.
+    pub tick: Ink,
+    /// The ring around the step on screen.
+    pub ring: Ink,
+    /// Hero's decisions.
+    pub grade: fn(&Shell, Grade) -> Ink,
+}
 
 impl Shell {
     /// The open hand with the step on screen and the index of the
@@ -280,7 +291,6 @@ impl Shell {
     /// street, hero's decisions as dots in their grade's color, the step
     /// on screen ringed. A click goes to the step.
     pub(crate) fn hand_scrub(&self, look: &Look, width: f32, cx: &mut Context<Self>) -> Div {
-        let p = &self.palette;
         let Some((h, step, _)) = self.hand_at() else {
             return div();
         };
@@ -316,15 +326,17 @@ impl Shell {
                                     h.decisions.iter().find(|d| d.step == i).map(|d| d.grade);
                                 let on = i == step;
                                 let mark = match grade {
-                                    Some(g) => div().size(px(11.)).rounded(px(6.)).bg(p.grade(g)),
+                                    Some(g) => {
+                                        div().size(px(11.)).rounded(px(6.)).bg((ink.grade)(self, g))
+                                    }
                                     None => div()
                                         .w(px((tick_w - 3.).max(3.)))
                                         .h(px(4.))
                                         .rounded(px(2.))
                                         .bg(if i <= step {
-                                            alpha(ink, 0.7)
+                                            alpha(ink.tick, 0.7)
                                         } else {
-                                            alpha(ink, 0.28)
+                                            alpha(ink.tick, 0.28)
                                         }),
                                 };
                                 div()
@@ -337,8 +349,8 @@ impl Shell {
                                     .h(px(16.))
                                     .rounded(px(8.))
                                     .cursor_pointer()
-                                    .when(on, |d| d.border_1().border_color(p.accent))
-                                    .hover(|s| s.bg(alpha(p.accent, 0.2)))
+                                    .when(on, |d| d.border_1().border_color(ink.ring))
+                                    .hover(|s| s.bg(alpha(ink.ring, 0.2)))
                                     .press(cx.listener(move |this, _, _, cx| this.hand_step(i, cx)))
                                     .child(mark)
                             })),

@@ -30,7 +30,8 @@ use crate::screens::table::TableScreen;
 use crate::shell::Shell;
 use crate::theme::Palette;
 
-pub use self::review::{hand_ink, hand_list_foot, hand_scrub_ink, review_look};
+pub(crate) use self::review::hand_scrub_ink;
+pub use self::review::{hand_ink, hand_list_foot, review_look};
 pub use self::table::{TableState, close_menu};
 pub use self::widgets::{
     answer_box, button, button_keyed, card, chip, empty_state, eyebrow, figure, muted, progress,
@@ -227,7 +228,8 @@ macro_rules! colors {
 colors! {
     felt, felt_hi, felt_lo, deep, well, cream, cream2, cream_hi, cream_hero, ink, ink2, mut_ink,
     on_felt, on_felt_mut, amber, hearts_ink, diamonds_ink, clubs_ink, dot_best, dot_correct,
-    dot_inaccuracy, dot_mistake, dot_blunder, joker, back, back_hi, back_locked, locked_text, table_hi,
+    dot_inaccuracy, dot_mistake, dot_blunder, felt_best, felt_correct, felt_inaccuracy, felt_mistake,
+    felt_blunder, joker, back, back_hi, back_locked, locked_text, table_hi,
     table_mid, table_lo, rail_drop, seat_fold, seat_fold_edge, seat_fold_badge, seat_fold_text,
     seat_fold_mut, pick, paper, shade, logo_wings, logo_knot,
 }

@@ -151,6 +151,16 @@ pub fn hand_open(shell: &mut Shell, cx: &mut Context<Shell>) -> AnyElement {
     shell.hand_open_layout(cx)
 }
 
+/// A solver spot inside a lesson (D33): the table, hero's options and,
+/// once answered, the grade.
+pub(crate) fn lesson_spot(
+    shell: &Shell,
+    spot: &crate::screens::lesson_spot::SpotView<'_>,
+    cx: &mut Context<Shell>,
+) -> AnyElement {
+    shell.lesson_spot_shared(spot, cx)
+}
+
 /// The size of a card in the hand list, against the table's.
 pub const HAND_LIST_CARD: f32 = 0.62;
 
@@ -187,9 +197,13 @@ pub fn card_w() -> f32 {
     crate::felt::CARD_W
 }
 
-/// The ink of the open hand's timeline, on the page.
-pub fn hand_scrub_ink(shell: &Shell) -> crate::theme::Ink {
-    shell.palette.text_muted
+/// The inks of the open hand's timeline, on the page.
+pub(crate) fn hand_scrub_ink(shell: &Shell) -> crate::screens::hand_open::ScrubInk {
+    crate::screens::hand_open::ScrubInk {
+        tick: shell.palette.text_muted,
+        ring: shell.palette.accent,
+        grade: |shell, g| shell.palette.grade(g),
+    }
 }
 
 /// The ink of strong text on the hand list's sheet.

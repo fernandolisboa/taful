@@ -190,7 +190,8 @@ impl StyleTokens {
                     "cream cream2 cream_hi cream_hero pick",
                 ),
                 (
-                    "on_felt on_felt_mut amber",
+                    "on_felt on_felt_mut amber felt_best felt_correct felt_inaccuracy \
+                     felt_mistake felt_blunder",
                     "felt felt_hi felt_lo deep well",
                 ),
                 // The pot stands on the table between its two lights.

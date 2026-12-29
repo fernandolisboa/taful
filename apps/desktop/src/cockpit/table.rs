@@ -933,11 +933,13 @@ fn notice(text: String, pal: &Pal) -> Div {
         .child(text)
 }
 
-/// One of hero's actions under the felt. `picked` is the grade it got.
-fn act_button(
+/// One of hero's actions under the felt. `cap` is the opacity of its key
+/// (which may be empty); `picked` is the grade it got.
+pub(super) fn act_button(
     i: usize,
     text: String,
     key: &str,
+    cap: f32,
     enabled: bool,
     picked: Option<(Grade, String)>,
     pal: &Pal,
@@ -985,7 +987,15 @@ fn act_button(
             kit::tracked(&mark.to_uppercase(), 10.5, 0.06).text_color(pal.grade(g))
         }))
         // The key sits at the button's right edge.
-        .child(div().flex().flex_1().justify_end().child(kbd(key, pal)))
+        .when(!key.is_empty(), |d| {
+            d.child(
+                div()
+                    .flex()
+                    .flex_1()
+                    .justify_end()
+                    .child(kbd(key, pal).opacity(cap)),
+            )
+        })
 }
 
 /// The strip under the felt: hero's actions, then what comes next.
@@ -1045,7 +1055,7 @@ fn actbar(
         for (i, &a) in open.iter().enumerate() {
             let text = state.map_or_else(String::new, |s| action_label(ui, s, a));
             left = left.child(
-                act_button(i, text, keys[i], true, None, pal)
+                act_button(i, text, keys[i], 1., true, None, pal)
                     .press(cx.listener(move |this, _, _, cx| this.act(a, cx))),
             );
         }
@@ -1060,6 +1070,7 @@ fn actbar(
                 i,
                 action_label(ui, q.state(), a),
                 keys[i],
+                1.,
                 false,
                 picked,
                 pal,

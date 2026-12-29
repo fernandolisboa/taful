@@ -264,13 +264,19 @@ impl Shell {
             _ => Vec::new(),
         };
         let done = self.ranges.hands.done();
+        let alone = done && self.grid_alone(row);
         let (main, grid_w, side_w) = if done {
             let (cell, grid_w, side_w) = if row {
                 self.fit_grid(row, grid_w, side_w)
             } else {
                 (cell_size(grid_w), grid_w, side_w)
             };
-            (self.hands_summary_grid(spot, cell, &ui, &p), grid_w, side_w)
+            let named = !alone;
+            (
+                self.hands_summary_grid(spot, cell, named, &ui, &p),
+                grid_w,
+                side_w,
+            )
         } else {
             (
                 self.hand_card(spot, timer, &actions, &ui, &p, cx),
@@ -284,7 +290,7 @@ impl Shell {
             .flex_none()
             .child(crate::tour::anchor("ranges_grid"));
         let side = self
-            .hands_side(spot, timer, &ui, &p, cx)
+            .hands_side(spot, timer, alone, &ui, &p, cx)
             .w(px(side_w))
             .flex_none();
         div()
@@ -389,9 +395,32 @@ impl Shell {
             .when_some(h.results.last(), |d, r| d.child(result_line(r, ui, p)))
     }
 
-    /// The session's end: the chart with the hands missed outlined.
-    fn hands_summary_grid(&self, spot: &RangeSpot, cell: f32, ui: &Ui, p: &Palette) -> Div {
-        let t = &ui.theme;
+    /// The name of the summary's spot and what its chart shows.
+    fn hands_summary_name(&self, spot: &RangeSpot, ui: &Ui, p: &Palette) -> Div {
+        div()
+            .flex()
+            .flex_col()
+            .gap(px(4.))
+            .child(
+                div()
+                    .text_size(px(ui.theme.text_size.md))
+                    .font_weight(FontWeight::SEMIBOLD)
+                    .text_color(p.text)
+                    .child(spot_label(spot, ui)),
+            )
+            .child(muted(ui.i18n.tr("ranges-hands-grid"), ui, p))
+    }
+
+    /// The session's end: the chart with the hands missed outlined, under
+    /// the spot's name when it is `named` here.
+    fn hands_summary_grid(
+        &self,
+        spot: &RangeSpot,
+        cell: f32,
+        named: bool,
+        ui: &Ui,
+        p: &Palette,
+    ) -> Div {
         let sum = SessionSummary::of(&self.ranges.hands.results);
         let text_size = ui.small((cell * 0.32).clamp(8., 13.));
         let labeled = cell >= 20.;
@@ -418,20 +447,7 @@ impl Shell {
         });
         card(ui, p)
             .gap(px(16.))
-            .child(
-                div()
-                    .flex()
-                    .flex_col()
-                    .gap(px(4.))
-                    .child(
-                        div()
-                            .text_size(px(t.text_size.md))
-                            .font_weight(FontWeight::SEMIBOLD)
-                            .text_color(p.text)
-                            .child(spot_label(spot, ui)),
-                    )
-                    .child(muted(ui.i18n.tr("ranges-hands-grid"), ui, p)),
-            )
+            .when(named, |d| d.child(self.hands_summary_name(spot, ui, p)))
             .child(
                 div().flex().justify_center().child(
                     div()
@@ -447,11 +463,13 @@ impl Shell {
     }
 
     /// The session card: the count and the clock while playing; the score,
-    /// the misses and what to do next at the end.
+    /// the misses and what to do next at the end, under the spot's name when
+    /// it is `named` here.
     fn hands_side(
         &self,
         spot: &RangeSpot,
         timer: HandTimer,
+        named: bool,
         ui: &Ui,
         p: &Palette,
         cx: &mut Context<Self>,
@@ -462,7 +480,8 @@ impl Shell {
         let base = card(ui, p)
             .relative()
             .gap(px(14.))
-            .child(crate::tour::anchor("ranges_side"));
+            .child(crate::tour::anchor("ranges_side"))
+            .when(named, |d| d.child(self.hands_summary_name(spot, ui, p)));
         let other = self.ranges_has_other().then(|| {
             button("ranges_other", i18n.tr("ranges-other"), false, ui, p).press(cx.listener(
                 |this, _, window, cx| {

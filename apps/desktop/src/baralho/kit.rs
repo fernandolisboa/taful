@@ -378,6 +378,8 @@ pub fn playing_card(bx: &Bx, p: &Palette, c: Option<Card>, size: CardSize) -> Di
     if c.is_some() && small() && k > 1.001 {
         return zoomed(k, || playing_card(bx, p, c, size));
     }
+    // On whole pixels: a fraction could round a side of the outline away.
+    let whole = |v: f32| (v * scale()).round() / scale();
     let raised = Raised {
         face: bx.cream,
         edge: bx.deep,
@@ -418,7 +420,7 @@ pub fn playing_card(bx: &Bx, p: &Palette, c: Option<Card>, size: CardSize) -> Di
             .inset_0(),
         ),
     };
-    raised.sized(size.w, size.h, face)
+    raised.sized(whole(size.w), whole(size.h), face)
 }
 
 /// One chip: a disc with a cream ring.
