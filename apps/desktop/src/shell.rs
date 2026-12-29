@@ -3,7 +3,7 @@
 //! up), and the background ticks (live timer, backup-by-use).
 
 use std::rc::Rc;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use gpui::{
     AnyElement, Context, Entity, FocusHandle, FontWeight, KeyDownEvent, ScrollHandle, SharedString,
@@ -12,6 +12,8 @@ use gpui::{
 use taful_app::App;
 
 use crate::Ui;
+use crate::notice::NoticeKind;
+use crate::placement::Placement;
 use crate::screen::Screen;
 use crate::screens::hand_review::HandReviewView;
 use crate::screens::table::{TableEvent, TableScreen};
@@ -33,6 +35,9 @@ const SELECTION_BAR: f32 = 3.;
 const TICK: Duration = Duration::from_millis(250);
 /// App use is added to the backup clock in steps of this size.
 const USE_STEP: Duration = Duration::from_secs(60);
+
+/// How long the window must rest before its new place is stored.
+const PLACEMENT_REST: Duration = Duration::from_secs(1);
 
 /// What a key did to the answer box.
 pub enum KeyResult {
@@ -87,6 +92,16 @@ pub struct Shell {
     pub(crate) cockpit: crate::cockpit::ShellState,
     #[allow(dead_code)]
     pub(crate) baralho: crate::baralho::ShellState,
+    /// The message on screen about a failed save or backup.
+    pub(crate) notice: Option<crate::notice::Notice>,
+    /// A failed backup was told in this session: the clock tries again every
+    /// minute, the message does not.
+    backup_told: bool,
+    /// The window's last known place, when it last changed, and what is
+    /// stored of it.
+    placement: Option<Placement>,
+    placement_moved: Option<Instant>,
+    placement_stored: Option<String>,
     /// Auto-update state (D18).
     pub(crate) updater: Updater,
     /// The notification-area icon (Windows).
@@ -130,7 +145,21 @@ impl Shell {
                 }
                 let alive = this.update(cx, |shell, cx| {
                     if add_use && let Err(e) = shell.app.note_use(USE_STEP.as_millis() as i64) {
-                        eprintln!("taful: backup failed: {e}");
+                        taful_app::log_error!("backup failed: {e}");
+                        if !shell.backup_told {
+                            shell.backup_told = true;
+                            shell.show_notice(NoticeKind::Backup);
+                            cx.notify();
+                        }
+                    }
+                    if shell
+                        .placement_moved
+                        .is_some_and(|at| at.elapsed() >= PLACEMENT_REST)
+                    {
+                        shell.store_placement();
+                    }
+                    if shell.notice_tick() {
+                        cx.notify();
                     }
                     if shell.ranges_tick() || shell.timer_running() {
                         cx.notify();
@@ -144,6 +173,14 @@ impl Shell {
         });
         let subscriptions = vec![
             cx.subscribe_in(&table, window, Self::on_table_event),
+            cx.observe_window_bounds(window, |shell, window, cx| {
+                if let Some(now) = Placement::of(window, cx)
+                    && shell.placement.as_ref() != Some(&now)
+                {
+                    shell.placement = Some(now);
+                    shell.placement_moved = Some(Instant::now());
+                }
+            }),
             cx.on_release(|shell, _| {
                 shell.exit_backup();
                 shell.install_on_exit();
@@ -199,6 +236,11 @@ impl Shell {
             salao: Default::default(),
             cockpit: Default::default(),
             baralho: Default::default(),
+            notice: None,
+            backup_told: false,
+            placement: None,
+            placement_moved: None,
+            placement_stored: None,
             updater,
             tray,
             _tray_task: tray_task,
@@ -216,6 +258,9 @@ impl Shell {
             .app
             .string_setting(taful_app::keys::TOUR_SEEN)
             .unwrap_or_default();
+        if shell.app.take_exit_backup_failure() {
+            shell.show_notice(NoticeKind::Backup);
+        }
         // The level question comes first; the screen's tour waits for it.
         shell.maybe_ask_level();
         shell.maybe_start_tour();
@@ -243,7 +288,7 @@ impl Shell {
                         t.guided_dev_advance(pauses, wrong, cx);
                     });
                 }
-                Err(e) => eprintln!("taful: guided hand `{id}`: {e}"),
+                Err(e) => taful_app::log_error!("guided hand `{id}`: {e}"),
             }
         }
         // Dev override (screenshots): TAFUL_HAND_LOG=<stage> logs a sample hand.
@@ -271,7 +316,7 @@ impl Shell {
         match ev {
             TableEvent::Answered(d, ctx) => {
                 if let Err(e) = self.app.record_spot_decision(d, ctx, None) {
-                    eprintln!("taful: storing a decision failed: {e}");
+                    self.save_failed("storing a decision", &e);
                 }
             }
             TableEvent::HandOver(h) => match self.app.record_hand(h) {
@@ -279,7 +324,7 @@ impl Shell {
                     self.hand_review.last_stored = Some(id);
                     self.hand_review.loaded = false;
                 }
-                Err(e) => eprintln!("taful: storing a hand failed: {e}"),
+                Err(e) => self.save_failed("storing a hand", &e),
             },
             TableEvent::SaveLayout(draft) => {
                 let i18n = &self.ui.i18n;
@@ -289,7 +334,7 @@ impl Shell {
                 let r = match self.app.save_edited_layout(draft, &name) {
                     Ok((_, layout)) => Ok(layout),
                     Err(e) => {
-                        eprintln!("taful: saving the edited layout failed: {e}");
+                        taful_app::log_error!("saving the edited layout failed: {e}");
                         Err(i18n.tr("layout-edit-save-failed"))
                     }
                 };
@@ -301,13 +346,13 @@ impl Shell {
                     .app
                     .set_string_setting(taful_app::keys::TABLE_REPLAY, value)
                 {
-                    eprintln!("taful: storing the replay setting failed: {e}");
+                    self.save_failed("storing the replay setting", &e);
                 }
             }
             TableEvent::GuidedDone(id) => {
                 match self.app.finish_guided(id) {
                     Ok(fin) => self.lesson.guided_unlocked = fin.unlocked,
-                    Err(e) => eprintln!("taful: noting a guided hand failed: {e}"),
+                    Err(e) => self.save_failed("noting a guided hand", &e),
                 }
                 // The lesson reader shows the new state when it opens again;
                 // a quiz result from before the hand is out of date.
@@ -358,9 +403,33 @@ impl Shell {
         }
     }
 
+    /// Stores the window's place for the next start. A window at a forced
+    /// size (`TAFUL_WINDOW`) leaves it alone.
+    fn store_placement(&mut self) {
+        self.placement_moved = None;
+        if crate::window_override().is_some() {
+            return;
+        }
+        let Some(text) = self.placement.as_ref().map(Placement::to_setting) else {
+            return;
+        };
+        if self.placement_stored.as_ref() == Some(&text) {
+            return;
+        }
+        // Nothing the user would miss: logged, not shown.
+        match self
+            .app
+            .set_string_setting(taful_app::keys::UI_WINDOW, &text)
+        {
+            Ok(()) => self.placement_stored = Some(text),
+            Err(e) => taful_app::log_error!("storing the window's place failed: {e}"),
+        }
+    }
+
     fn exit_backup(&mut self) {
+        self.store_placement();
         if let Err(e) = self.app.on_exit() {
-            eprintln!("taful: backup on exit failed: {e}");
+            taful_app::log_error!("backup on exit failed: {e}");
         }
     }
 
@@ -538,7 +607,7 @@ impl Shell {
     pub(crate) fn set_style(&mut self, style: Style, window: &mut Window, cx: &mut Context<Self>) {
         let set = crate::style::layout_set(self.ui.style);
         if let Err(e) = self.app.set_style(style) {
-            eprintln!("taful: saving the visual style failed: {e}");
+            self.save_failed("saving the visual style", &e);
         }
         // The theme editor edits the Classic style's colors.
         self.settings.theme_editor = None;
@@ -733,7 +802,7 @@ impl Shell {
             .app
             .set_string_setting(taful_app::keys::TOUR_SEEN, &self.tour_seen)
         {
-            eprintln!("taful: saving the tour state failed: {e}");
+            self.save_failed("saving the tour state", &e);
         }
     }
 
@@ -742,7 +811,7 @@ impl Shell {
         self.tour_seen.clear();
         self.tour_reset_done = true;
         if let Err(e) = self.app.set_string_setting(taful_app::keys::TOUR_SEEN, "") {
-            eprintln!("taful: resetting the tours failed: {e}");
+            self.save_failed("resetting the tours", &e);
         }
     }
 
@@ -1065,7 +1134,7 @@ impl Shell {
             .app
             .set_string_setting(taful_app::keys::UI_ANIMATIONS, m.setting())
         {
-            eprintln!("taful: storing the animation setting failed: {e}");
+            self.save_failed("storing the animation setting", &e);
         }
     }
 
@@ -1076,7 +1145,7 @@ impl Shell {
             .app
             .set_string_setting(taful_app::keys::UI_ANIMATION_SPEED, s.setting())
         {
-            eprintln!("taful: storing the animation speed failed: {e}");
+            self.save_failed("storing the animation speed", &e);
         }
     }
 }
@@ -1084,12 +1153,13 @@ impl Shell {
 impl Render for Shell {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         crate::tour::begin_frame();
-        let caption = crate::caption::bar(self, window);
+        let caption = crate::caption::bar(&self.palette, window);
         let frame = by_style!(self.ui.style, frame(self, window, cx));
         let popover = self.study_popover(window, cx);
         let tour = self.tour_overlay(window, cx);
         let level_question = self.level_question_overlay(window, cx);
         let update_card = self.update_card(window, cx);
+        let notice = self.notice_card(cx);
         div()
             .relative()
             .size_full()
@@ -1111,5 +1181,6 @@ impl Render for Shell {
             .children(update_card)
             .children(level_question)
             .children(tour)
+            .children(notice)
     }
 }

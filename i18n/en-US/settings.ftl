@@ -129,3 +129,9 @@ update-mode-silent-body = No card: whatever is automatic happens without a word.
 settings-study-mode = How lessons open
 settings-study-mode-body = The same choice sits behind the gear on the lessons screen.
 settings-study-level-body = Every level up to it is open, with no test. The same choice sits behind the gear on the Lessons screen.
+
+# Error log.
+settings-log = Error log
+settings-log-body = When something fails, the details go here. The log has a size limit and holds only error messages and folder paths, never your hands or answers.
+settings-log-folder = Folder: { $path }
+settings-log-open = Open folder

@@ -103,7 +103,7 @@ mod imp {
                     quit,
                 }),
                 Err(e) => {
-                    eprintln!("taful: tray icon failed: {e}");
+                    taful_app::log_error!("tray icon failed: {e}");
                     None
                 }
             }

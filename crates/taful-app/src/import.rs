@@ -762,7 +762,7 @@ impl<'a> Grader<'a> {
                 return;
             }
             Err(e) => {
-                eprintln!("taful: import: {e}");
+                crate::log_error!("import: {e}");
                 self.stop(Ungraded::NoLibrary);
                 return;
             }

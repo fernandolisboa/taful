@@ -81,7 +81,7 @@ impl Style {
         match StyleTokens::from_json(json) {
             Ok(t) => Some(t),
             Err(e) => {
-                eprintln!("taful: {path} is unusable: {e}");
+                crate::log_error!("{path} is unusable: {e}");
                 None
             }
         }

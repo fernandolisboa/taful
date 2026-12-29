@@ -12,7 +12,7 @@
 use gpui::MouseButton;
 use gpui::{AnyElement, Pixels, Size, Window, WindowControlArea, div, prelude::*, px, size, svg};
 
-use crate::shell::Shell;
+use crate::theme::Palette;
 
 /// The strip's height, in logical pixels: about the system title bar's at
 /// 100% scaling, so the content keeps the room it had under that bar.
@@ -49,8 +49,7 @@ pub fn viewport(window: &Window) -> Size<Pixels> {
 }
 
 /// The strip.
-pub fn bar(shell: &Shell, window: &Window) -> AnyElement {
-    let p = &shell.palette;
+pub fn bar(p: &Palette, window: &Window) -> AnyElement {
     let maximized = window.is_maximized();
     let glyph = crate::theme::caption_glyph(p.text, p.background);
     // Background and glyph color under the pointer, and the background

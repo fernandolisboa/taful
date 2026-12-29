@@ -136,6 +136,18 @@ impl Store {
         Ok(store)
     }
 
+    /// Reads one setting from the database at `path` without creating,
+    /// migrating or changing it: for when it does not [`open`](Self::open).
+    pub fn peek_setting(path: &Path, key: &str) -> Result<Option<serde_json::Value>> {
+        let conn = Connection::open_with_flags(path, OpenFlags::SQLITE_OPEN_READ_ONLY)?;
+        let store = Store {
+            conn,
+            clock: system_clock(),
+            path: None,
+        };
+        store.setting(key)
+    }
+
     /// An in-memory database (tests, previews).
     pub fn open_in_memory(clock: Clock) -> Result<Store> {
         let mut store = Store {

@@ -434,7 +434,7 @@ impl Shell {
                         s.open_hand(&id);
                     }
                     Err(e) => {
-                        eprintln!("taful: storing a logged hand failed: {e}");
+                        taful_app::log_error!("storing a logged hand failed: {e}");
                         if let Some(log) = s.hand_review.log.as_mut() {
                             log.saving = false;
                             log.error = Some(e.to_string());

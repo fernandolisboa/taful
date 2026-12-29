@@ -323,7 +323,7 @@ impl Shell {
         let releases = match fetched {
             Ok(r) => r,
             Err(e) => {
-                eprintln!("taful: update check failed: {e}");
+                taful_app::log_error!("update check failed: {e}");
                 u.status = ready.unwrap_or(Status::Failed(e));
                 return;
             }
@@ -373,7 +373,7 @@ impl Shell {
                 s.updater.status = match result {
                     Ok(path) => Status::Ready { release, path },
                     Err(e) => {
-                        eprintln!("taful: update download failed: {e}");
+                        taful_app::log_error!("update download failed: {e}");
                         Status::Failed(e)
                     }
                 };
@@ -417,7 +417,7 @@ impl Shell {
         if let Some(path) = u.ready_path() {
             match launch_installer(&path, false, true) {
                 Ok(()) => u.launched = true,
-                Err(e) => eprintln!("taful: starting the update failed: {e}"),
+                Err(e) => taful_app::log_error!("starting the update failed: {e}"),
             }
         }
     }
@@ -434,7 +434,7 @@ impl Shell {
 
     pub(crate) fn save_update_prefs(&mut self) {
         if let Err(e) = self.app.set_update_prefs(&self.updater.prefs) {
-            eprintln!("taful: storing the update settings failed: {e}");
+            self.save_failed("storing the update settings", &e);
         }
     }
 

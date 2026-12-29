@@ -140,7 +140,7 @@ impl Shell {
                 });
                 self.input.clear();
             }
-            Err(e) => eprintln!("taful: quiz failed to load: {e}"),
+            Err(e) => taful_app::log_error!("quiz failed to load: {e}"),
         }
     }
 
@@ -153,7 +153,7 @@ impl Shell {
                     .update(cx, |t, cx| t.start_guided(run, lesson, cx));
                 self.select(Screen::Table, window, cx);
             }
-            Err(e) => eprintln!("taful: guided hand `{id}`: {e}"),
+            Err(e) => taful_app::log_error!("guided hand `{id}`: {e}"),
         }
     }
 
@@ -258,7 +258,19 @@ impl Shell {
                     // State may have changed (done, unlocks).
                     self.lesson.open = None;
                 }
-                Err(e) => eprintln!("taful: quiz submit failed: {e}"),
+                Err(e) => {
+                    // Back on the last question with its feedback, so
+                    // "Concluir" can try again.
+                    if let Some(run) = self.lesson.quiz.as_mut() {
+                        run.index -= 1;
+                        run.feedback = run
+                            .answers
+                            .last()
+                            .zip(run.view.questions.last())
+                            .map(|(a, q)| q.is_correct(*a));
+                    }
+                    self.save_failed("quiz submit", &e);
+                }
             }
         }
     }
@@ -651,7 +663,7 @@ impl Shell {
                 self.input.clear();
             }
             Err(e) => {
-                eprintln!("taful: level test failed to load: {e}");
+                taful_app::log_error!("level test failed to load: {e}");
                 if let Some(run) = self.lesson.test.as_mut() {
                     run.error = Some(e.to_string());
                 }
@@ -698,7 +710,7 @@ impl Shell {
                     }
                 }
                 Err(e) => {
-                    eprintln!("taful: level test submit failed: {e}");
+                    taful_app::log_error!("level test submit failed: {e}");
                     // Back on the last question with its feedback, so
                     // "Concluir" can try again.
                     if let Some(run) = self.lesson.test.as_mut() {

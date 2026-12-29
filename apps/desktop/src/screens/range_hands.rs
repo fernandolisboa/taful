@@ -84,7 +84,7 @@ impl Shell {
     fn set_hand_timer(&mut self, t: HandTimer) {
         self.ranges.hands.timer = Some(t);
         if let Err(e) = self.app.set_range_hand_timer(t) {
-            eprintln!("taful: saving the hand clock failed: {e}");
+            self.save_failed("saving the hand clock", &e);
         }
     }
 
@@ -138,7 +138,7 @@ impl Shell {
                 h.left_at = self.tour.is_some().then_some(now);
             }
             Err(e) => {
-                eprintln!("taful: dealing a range hand failed: {e}");
+                taful_app::log_error!("dealing a range hand failed: {e}");
                 self.ranges.hands.failed = true;
             }
         }
@@ -154,7 +154,7 @@ impl Shell {
         match self.app.answer_range_hand(&spot, &dealt, action) {
             Ok(r) => self.ranges.hands.results.push(r),
             Err(e) => {
-                eprintln!("taful: grading a range hand failed: {e}");
+                self.save_failed("grading a range hand", &e);
                 self.ranges.hands.failed = true;
                 return;
             }

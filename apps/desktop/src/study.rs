@@ -61,7 +61,7 @@ impl Shell {
     /// Changes how lessons unlock and remembers it.
     pub(crate) fn pick_unlock_mode(&mut self, mode: UnlockMode) {
         if let Err(e) = self.app.set_unlock_mode(mode) {
-            eprintln!("taful: saving the study mode failed: {e}");
+            self.save_failed("saving the study mode", &e);
         }
     }
 

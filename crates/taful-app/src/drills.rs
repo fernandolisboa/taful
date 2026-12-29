@@ -68,11 +68,11 @@ impl App {
     /// out (and logged), never the whole overview.
     pub fn drills_overview(&mut self) -> DrillsOverview {
         let calc = self.recent_calc_pace().unwrap_or_else(|e| {
-            eprintln!("taful: reading the calc pace failed: {e}");
+            crate::log_error!("reading the calc pace failed: {e}");
             None
         });
         let trainers = self.trainers().map_err(|e| {
-            eprintln!("taful: opening the reference strategies failed: {e}");
+            crate::log_error!("opening the reference strategies failed: {e}");
         });
         let Ok(t) = trainers else {
             return DrillsOverview {

@@ -400,7 +400,7 @@ impl FullHand {
             self.run_bots(pre, post)
         });
         if let Err(e) = rest {
-            eprintln!("taful: hand left the tree: {e}");
+            crate::log_error!("hand left the tree: {e}");
             self.leave(LeftReason::OffTree);
         }
         Ok(self.decisions.last().expect("just pushed"))

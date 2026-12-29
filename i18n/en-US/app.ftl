@@ -49,3 +49,27 @@ tray-open = Open { -product }
 tray-check-updates = Check for updates
 tray-install-update = Restart and update to { $version }
 tray-quit = Quit
+
+# Failed saves.
+notice-save-failed = What you just did could not be saved. Check that the disk has free space.
+notice-backup-failed = The automatic backup failed. Check the backup folder.
+notice-open-data = Open Data
+
+# The window shown when the data does not open.
+failure-data-title = Your data could not be opened
+failure-data-body = { -product }'s data file may be damaged or in use by another program. Nothing was deleted. Try again; if it keeps failing, go back to a backup.
+failure-newer-title = Your data is from a newer version
+failure-newer-body = A newer version of { -product } has opened this data, and this one cannot read its format. Nothing was deleted. Install the newest version to continue.
+failure-busy-title = { -product } is already open but not responding
+failure-busy-body = Close the other { -product } (in Task Manager, if its window does not appear) and try again.
+failure-data-folder = Your data: { $path }
+failure-retry = Try again
+failure-backups = Your backups
+failure-backups-latest = Newest: { $file }
+failure-backups-none = No backups in this folder. If you chose another one in settings, look there.
+failure-restore-1 = 1. In the data folder, move the files that start with taful.sqlite somewhere else.
+failure-restore-2 = 2. Copy the backup to the data folder and rename the copy to taful.sqlite.
+failure-restore-3 = 3. Come back here and choose Try again.
+failure-open-backups = Open backups
+failure-open-data = Open data folder
+failure-detail = Error detail: { $error }

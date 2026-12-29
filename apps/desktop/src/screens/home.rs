@@ -143,7 +143,7 @@ impl Shell {
 
         if self.leaks.is_none() {
             self.leaks = Some(self.app.leaks().unwrap_or_else(|e| {
-                eprintln!("taful: leaks failed: {e}");
+                taful_app::log_error!("leaks failed: {e}");
                 Vec::new()
             }));
         }

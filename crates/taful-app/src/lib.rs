@@ -25,6 +25,7 @@
 //!   (D27).
 //! - [`lesson_spot`]: solver spots inside lessons (D33).
 //! - [`logo`]: the Taful mark as geometry, for icons painted in code (D20).
+//! - [`log`]: the error log.
 //! - [`hand_history`] and [`import`]: hands imported from PokerStars and GG
 //!   hand histories, replayed and graded like full hands (D31).
 
@@ -47,6 +48,7 @@ pub mod layout_edit;
 pub mod lesson_spot;
 pub mod lessons;
 pub mod live;
+pub mod log;
 pub mod logo;
 pub mod mixed;
 pub mod model;
@@ -70,7 +72,9 @@ pub mod training;
 pub mod update;
 pub mod walk;
 
-pub use services::{App, Home, default_data_dir, keys};
+pub use services::{App, Home, default_data_dir, keys, latest_backup, peek};
+
+pub use taful_store::StoreError;
 
 /// The product name, in one place (D10). User-facing text uses the `-product`
 /// Fluent term instead, which must match this constant (checked by a test).

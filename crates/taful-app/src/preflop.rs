@@ -342,18 +342,18 @@ impl PreflopTrainer {
         );
         let (profiles, findings) = taful_content::library::load_profiles(&bots);
         for f in &findings {
-            eprintln!("taful: bot profile: {f}");
+            crate::log_error!("bot profile: {f}");
         }
         for (id, bytes) in BUILTIN_PROFILE_CHARTS {
             let Some(profile) = profiles.get(*id) else {
-                eprintln!("taful: bot profile `{id}` missing");
+                crate::log_error!("bot profile `{id}` missing");
                 continue;
             };
             let added = PreflopChart::decode(bytes)
                 .map_err(PreflopError::Chart)
                 .and_then(|br| t.add_profile(profile.clone(), br));
             if let Err(e) = added {
-                eprintln!("taful: bot profile `{id}`: {e}");
+                crate::log_error!("bot profile `{id}`: {e}");
             }
         }
         Ok(t)

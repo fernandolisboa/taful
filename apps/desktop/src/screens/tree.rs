@@ -31,7 +31,7 @@ impl Shell {
     pub(crate) fn set_view_by(&mut self, view: ViewBy) {
         self.lesson.view_by = Some(view);
         if let Err(e) = self.app.set_lesson_view(view) {
-            eprintln!("taful: saving the lessons view failed: {e}");
+            self.save_failed("saving the lessons view", &e);
         }
     }
 

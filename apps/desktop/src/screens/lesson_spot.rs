@@ -44,7 +44,7 @@ impl Shell {
         let trainers = match self.app.trainers() {
             Ok(t) => t,
             Err(e) => {
-                eprintln!("taful: lesson spots: {e}");
+                taful_app::log_error!("lesson spots: {e}");
                 return;
             }
         };
@@ -71,7 +71,7 @@ impl Shell {
                 async move |this, cx| {
                     let found = job.await;
                     if let Err(e) = &found {
-                        eprintln!("taful: lesson spot `{key}`: {e}");
+                        taful_app::log_error!("lesson spot `{key}`: {e}");
                     }
                     // Dropping the run (another lesson or library) drops
                     // this task, so the run is still the one that asked.
@@ -126,7 +126,7 @@ impl Shell {
                     run.answer = Some((Box::new(d), recorded));
                 }
             }
-            Err(e) => eprintln!("taful: lesson spot answer failed: {e}"),
+            Err(e) => self.save_failed("lesson spot answer", &e),
         }
     }
 
@@ -279,7 +279,7 @@ impl Shell {
         let story = match Story::of(spot.state()) {
             Ok(s) => s,
             Err(e) => {
-                eprintln!("taful: lesson spot story: {e}");
+                taful_app::log_error!("lesson spot story: {e}");
                 return None;
             }
         };

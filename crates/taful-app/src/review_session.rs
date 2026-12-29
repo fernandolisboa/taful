@@ -290,7 +290,7 @@ impl App {
                         }
                         // A file that fails to load: keep the item.
                         Err(e) => {
-                            eprintln!("taful: texture review `{}` failed: {e}", item.key);
+                            crate::log_error!("texture review `{}` failed: {e}", item.key);
                             continue;
                         }
                     }
