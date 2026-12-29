@@ -582,7 +582,9 @@ pub fn review(shell: &mut Shell, frame: Frame, cx: &mut Context<Shell>) -> AnyEl
                     .map(|d| d.actions.len())
                     .or(insight.as_ref().map(|i| i.actions.len()))
                     .unwrap_or(3) as f32;
-                let over = (kit::HEAD + 92. + 30. + 38. * rows) * scale + 2. * kit::HEAD + WHY_H;
+                let versus = eval::profile_line_h(shown.graded);
+                let over =
+                    (kit::HEAD + 92. + 30. + 38. * rows + versus) * scale + 2. * kit::HEAD + WHY_H;
                 eval::range_scale(side_w - 2., below - over).min(scale)
             } else {
                 scale
