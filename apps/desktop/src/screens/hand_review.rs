@@ -39,7 +39,7 @@ impl Shell {
     pub(crate) fn hand_review_enter(&mut self) {
         self.hand_review.loaded = true;
         self.hand_review.list = self.app.recent_hands().unwrap_or_else(|e| {
-            eprintln!("taful: hand list failed: {e}");
+            taful_app::log_error!("hand list failed: {e}");
             Vec::new()
         });
         let current = self.hand_review.open.as_ref().map(|h| h.summary.id.clone());
@@ -60,7 +60,7 @@ impl Shell {
                 self.hand_review.step = h.decisions.first().map_or(0, |d| d.step);
                 self.hand_review.open = Some(h);
             }
-            Err(e) => eprintln!("taful: hand review failed: {e}"),
+            Err(e) => taful_app::log_error!("hand review failed: {e}"),
         }
     }
 
@@ -95,6 +95,7 @@ impl Shell {
                             Some(job)
                         }
                         Err(e) => {
+                            taful_app::log_error!("starting the import failed: {e}");
                             s.hand_review.import = Some(Err(e.to_string()));
                             None
                         }
@@ -120,7 +121,7 @@ impl Shell {
                         s.hand_review.import = Some(Ok(report));
                     }
                     Err(e) => {
-                        eprintln!("taful: storing imported hands failed: {e}");
+                        taful_app::log_error!("storing imported hands failed: {e}");
                         s.hand_review.import = Some(Err(e.to_string()));
                     }
                 }

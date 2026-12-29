@@ -559,7 +559,7 @@ impl TableScreen {
                 if let Some(g) = &mut self.guided {
                     match g.run.restart() {
                         Ok(run) => g.run = run,
-                        Err(e) => eprintln!("taful: guided hand: {e}"),
+                        Err(e) => taful_app::log_error!("guided hand: {e}"),
                     }
                     g.sent = false;
                     let state = g.run.state().clone();
@@ -626,7 +626,7 @@ impl TableScreen {
                 self.hand = Some(h);
             }
             Done::Hand(None) => self.hand = None,
-            Done::Acted(Err(e)) => eprintln!("taful: hand: {e}"),
+            Done::Acted(Err(e)) => taful_app::log_error!("hand: {e}"),
         }
     }
 
@@ -678,7 +678,7 @@ impl TableScreen {
                 })
             }
             Err(e) => {
-                eprintln!("taful: story: {e}");
+                taful_app::log_error!("story: {e}");
                 None
             }
         };
@@ -1018,7 +1018,7 @@ impl TableScreen {
                 Pause::Done => break,
             };
             if let Err(e) = r {
-                eprintln!("taful: guided hand: {e}");
+                taful_app::log_error!("guided hand: {e}");
                 break;
             }
         }
@@ -1073,7 +1073,7 @@ impl TableScreen {
             return;
         };
         if let Err(e) = g.run.proceed() {
-            eprintln!("taful: guided hand: {e}");
+            taful_app::log_error!("guided hand: {e}");
         }
         self.guided_moved(cx);
         cx.notify();
@@ -1088,7 +1088,7 @@ impl TableScreen {
         match g.run.act(action) {
             Ok(Click::Right) => self.guided_moved(cx),
             Ok(Click::Wrong) => {}
-            Err(e) => eprintln!("taful: guided hand: {e}"),
+            Err(e) => taful_app::log_error!("guided hand: {e}"),
         }
     }
 
@@ -1460,7 +1460,7 @@ impl TableScreen {
                             }
                             self.answer = Some(d);
                         }
-                        Err(e) => eprintln!("taful: answer: {e}"),
+                        Err(e) => taful_app::log_error!("answer: {e}"),
                     }
                 }
             }

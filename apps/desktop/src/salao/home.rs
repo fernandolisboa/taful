@@ -115,7 +115,7 @@ pub fn home(shell: &mut Shell, cx: &mut Context<Shell>) -> AnyElement {
     };
     if shell.leaks.is_none() {
         shell.leaks = Some(shell.app.leaks().unwrap_or_else(|e| {
-            eprintln!("taful: leaks failed: {e}");
+            taful_app::log_error!("leaks failed: {e}");
             Vec::new()
         }));
     }

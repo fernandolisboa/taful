@@ -129,3 +129,9 @@ update-mode-silent-body = Sem cartão: o que estiver no automático acontece sem
 settings-study-mode = Como as lições abrem
 settings-study-mode-body = A mesma escolha fica na engrenagem da tela de Lições.
 settings-study-level-body = Os níveis até ele ficam abertos, sem prova. A mesma escolha fica na engrenagem da tela de Lições.
+
+# Registro de erros.
+settings-log = Registro de erros
+settings-log-body = Quando algo falha, os detalhes ficam aqui. O registro tem tamanho limitado e guarda só mensagens de erro e caminhos de pastas, nunca suas mãos ou respostas.
+settings-log-folder = Pasta: { $path }
+settings-log-open = Abrir pasta

@@ -170,7 +170,7 @@ impl App {
                 Some(t)
             }
             Err(e) => {
-                eprintln!("taful: theme {:?} is unusable: {e}", row.name);
+                crate::log_error!("theme {} is unusable: {e}", row.id);
                 None
             }
         }
@@ -312,7 +312,7 @@ impl App {
         match Layout::from_json(&row.json) {
             Ok(l) => (l.set == set).then_some(l),
             Err(e) => {
-                eprintln!("taful: saved layout {:?} is unusable: {e}", row.name);
+                crate::log_error!("saved layout {} is unusable: {e}", row.id);
                 None
             }
         }

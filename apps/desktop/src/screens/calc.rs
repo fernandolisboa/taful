@@ -289,7 +289,7 @@ impl Shell {
         };
         match self.app.calc_submit(round, given) {
             Ok(o) => self.calc.outcome = Some(o),
-            Err(e) => eprintln!("taful: calc submit failed: {e}"),
+            Err(e) => self.save_failed("calc submit", &e),
         }
         self.input.clear();
     }

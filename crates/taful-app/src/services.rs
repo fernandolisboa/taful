@@ -22,6 +22,9 @@ pub mod keys {
     pub const BACKUP_DIR: &str = "backup.dir";
     pub const BACKUP_LAST_AT: &str = "backup.last_at";
     pub const BACKUP_USE_MS: &str = "backup.use_ms";
+    /// Whether the last backup on exit failed: there was no window left to
+    /// say so, so the next start does.
+    pub const BACKUP_EXIT_FAILED: &str = "backup.exit_failed";
     pub const LAYOUT: &str = "layout";
     /// The active layout of Cockpit's panels (D32).
     pub const LAYOUT_COCKPIT: &str = "layout.cockpit";
@@ -57,6 +60,8 @@ pub mod keys {
     /// Visual style (D19): a [`crate::style::Style`] id; unset means the
     /// default style (D21).
     pub const UI_STYLE: &str = "ui.style";
+    /// Where the window was left (the desktop's own format).
+    pub const UI_WINDOW: &str = "ui.window";
     /// Auto-update (D18): `on`/`off` flags, the channel (`stable`, `beta`,
     /// `alpha`; empty follows the running build), `notify`/`silent`, and a
     /// version the user skipped.
@@ -98,6 +103,36 @@ pub fn default_data_dir() -> PathBuf {
         return h.join(".local").join("share").join("taful");
     }
     PathBuf::from("taful-data")
+}
+
+/// The language and the backup folder of a data folder whose database does
+/// not open, as far as they can still be read.
+pub fn peek(data_dir: &Path) -> (Locale, PathBuf) {
+    let read = |key| {
+        Store::peek_setting(&data_dir.join(DB_FILE), key)
+            .ok()
+            .flatten()
+            .and_then(|v| v.as_str().map(str::to_owned))
+    };
+    (
+        read(keys::LOCALE)
+            .and_then(|t| Locale::from_tag(&t))
+            .unwrap_or(Locale::DEFAULT),
+        read(keys::BACKUP_DIR).map_or_else(|| data_dir.join("backups"), PathBuf::from),
+    )
+}
+
+/// The newest automatic backup in `dir`.
+pub fn latest_backup(dir: &Path) -> Option<PathBuf> {
+    std::fs::read_dir(dir)
+        .ok()?
+        .flatten()
+        .filter_map(|e| {
+            let at = taful_store::parse_backup_name(e.file_name().to_str()?)?;
+            Some((at, e.path()))
+        })
+        .max()
+        .map(|(_, path)| path)
 }
 
 /// Suggested file name for a manual export taken at `ms`.
@@ -323,14 +358,39 @@ impl App {
 
     /// Snapshot on exit, unless one was taken in the last hour.
     pub fn on_exit(&self) -> Result<Option<PathBuf>> {
-        if self
+        if !self
             .policy
             .due_on_exit(self.last_backup(), self.store.now())
         {
-            self.backup_now()
-        } else {
-            Ok(None)
+            return Ok(None);
         }
+        let r = self.backup_now();
+        if r.is_err() {
+            // Best effort: the backup's own error is the one to report.
+            let _ = self
+                .store
+                .set_setting(keys::BACKUP_EXIT_FAILED, &json!(true));
+        }
+        r
+    }
+
+    /// Whether the backup of the last exit failed. Says so once.
+    pub fn take_exit_backup_failure(&self) -> bool {
+        let failed = matches!(
+            self.store.setting(keys::BACKUP_EXIT_FAILED),
+            Ok(Some(Value::Bool(true)))
+        );
+        if failed {
+            let _ = self
+                .store
+                .set_setting(keys::BACKUP_EXIT_FAILED, &json!(false));
+        }
+        failed
+    }
+
+    /// The error log's folder (`None` for an in-memory app).
+    pub fn log_dir(&self) -> Option<PathBuf> {
+        self.data_dir.as_deref().map(crate::log::dir)
     }
 
     /// Writes a copy of the database to `dest` (manual export).
@@ -456,6 +516,57 @@ pub(crate) mod tests {
         assert_eq!(b.locale(), Locale::PtBr);
         b.import_from(&export).unwrap();
         assert_eq!(b.locale(), Locale::EnUs);
+    }
+
+    #[test]
+    fn a_failed_exit_backup_is_told_once() {
+        let dir = tempfile::tempdir().unwrap();
+        let app = App::open(dir.path()).unwrap();
+        // A file where the backup folder should be.
+        let blocked = dir.path().join("file");
+        std::fs::write(&blocked, "").unwrap();
+        app.set_backup_dir(&blocked).unwrap();
+        assert!(app.on_exit().is_err());
+        assert!(app.take_exit_backup_failure());
+        assert!(!app.take_exit_backup_failure());
+    }
+
+    #[test]
+    fn a_database_that_does_not_open_still_tells_what_it_can() {
+        let dir = tempfile::tempdir().unwrap();
+        assert_eq!(peek(dir.path()), (Locale::PtBr, dir.path().join("backups")));
+        assert!(
+            !dir.path().join(DB_FILE).exists(),
+            "peeking creates nothing"
+        );
+
+        let app = App::open(dir.path()).unwrap();
+        app.set_locale(Locale::EnUs).unwrap();
+        app.set_backup_dir(Path::new("elsewhere")).unwrap();
+        drop(app);
+        assert_eq!(peek(dir.path()), (Locale::EnUs, "elsewhere".into()));
+
+        std::fs::write(dir.path().join(DB_FILE), "not a database, clearly").unwrap();
+        assert!(App::open(dir.path()).is_err());
+        assert_eq!(peek(dir.path()).0, Locale::PtBr);
+    }
+
+    #[test]
+    fn the_latest_backup_is_by_name() {
+        let dir = tempfile::tempdir().unwrap();
+        assert_eq!(latest_backup(&dir.path().join("none")), None);
+        for f in [
+            "taful-20261105-093000.sqlite",
+            "taful-20261228-221000.sqlite",
+            "taful-export-20270101-000000.sqlite",
+            "zzz.txt",
+        ] {
+            std::fs::write(dir.path().join(f), "").unwrap();
+        }
+        assert_eq!(
+            latest_backup(dir.path()),
+            Some(dir.path().join("taful-20261228-221000.sqlite"))
+        );
     }
 
     #[test]

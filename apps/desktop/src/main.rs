@@ -11,12 +11,16 @@ mod baralho;
 mod caption;
 mod classic;
 mod cockpit;
+mod failure;
 mod felt;
 mod glossary_tab;
+mod instance;
 mod level_question;
 mod motion;
 mod next_step;
+mod notice;
 mod picture;
+mod placement;
 mod salao;
 mod screen;
 mod screens;
@@ -30,14 +34,19 @@ mod tray;
 mod updater;
 mod widgets;
 
+use std::path::Path;
 use std::rc::Rc;
 
 use gpui::{
-    App, Application, Bounds, TitlebarOptions, WindowBounds, WindowOptions, prelude::*, px, size,
+    App, Application, Bounds, Entity, TitlebarOptions, Window, WindowBounds, WindowOptions,
+    prelude::*, px, size,
 };
 use taful_app::i18n::{Locale, Localizer};
 use taful_app::style::Style;
 use taful_app::theme::Theme;
+
+use crate::instance::Start;
+use crate::placement::Placement;
 
 /// Everything views read but never change: strings, tokens and the visual
 /// style. Replaced as a whole when the locale, the theme or the style
@@ -98,7 +107,7 @@ impl Ui {
 pub const MIN_WINDOW: (f32, f32) = (940., 600.);
 
 /// `TAFUL_WINDOW=<width>x<height>` (screenshots at a mockup's size).
-fn window_override() -> Option<(f32, f32)> {
+pub(crate) fn window_override() -> Option<(f32, f32)> {
     let v = std::env::var("TAFUL_WINDOW").ok()?;
     let (w, h) = v.split_once('x')?;
     let (w, h): (f32, f32) = (w.trim().parse().ok()?, h.trim().parse().ok()?);
@@ -107,20 +116,74 @@ fn window_override() -> Option<(f32, f32)> {
     (ok(w) && ok(h)).then_some((w, h))
 }
 
-fn main() {
-    let data_dir = taful_app::default_data_dir();
-    let app = match taful_app::App::open(&data_dir) {
-        Ok(a) => a,
+/// Opens the window of `view`, where it was left (`saved`) or, on a first
+/// start, in the middle of the main screen at the size `want`.
+pub(crate) fn open_window<V: Render>(
+    title: String,
+    want: (f32, f32),
+    saved: Option<&Placement>,
+    cx: &mut App,
+    view: impl FnOnce(&mut Window, &mut App) -> Entity<V>,
+) {
+    let min = (MIN_WINDOW.0, MIN_WINDOW.1 + caption::HEIGHT);
+    // Sizes are the room the styles draw in; the app's own title bar comes
+    // on top (D22). An explicit TAFUL_WINDOW is taken as given.
+    let forced = window_override().map(|(w, h)| (w, h + caption::HEIGHT));
+    let restored = saved
+        .filter(|_| forced.is_none())
+        .and_then(|p| p.restore(min, cx));
+    let (bounds, display_id) = match restored {
+        Some((bounds, display)) => (bounds, Some(display)),
+        None => {
+            let (w, h) = forced.unwrap_or_else(|| {
+                // Fit small screens (CI runners default to 1024×768). The
+                // display cap holds for the whole window.
+                let (want_w, want_h) = (want.0, want.1 + caption::HEIGHT);
+                cx.primary_display()
+                    .map(|d| d.bounds().size)
+                    .map(|s| (f32::from(s.width) * 0.95, f32::from(s.height) * 0.9))
+                    .map_or((want_w, want_h), |(w, h)| (w.min(want_w), h.min(want_h)))
+            });
+            let centered = Bounds::centered(None, size(px(w), px(h)), cx);
+            (WindowBounds::Windowed(centered), None)
+        }
+    };
+    cx.open_window(
+        WindowOptions {
+            window_bounds: Some(bounds),
+            display_id,
+            window_min_size: Some(size(px(min.0), px(min.1))),
+            // No system title bar: the app draws its own (D22). The title
+            // still names the window in the taskbar and Alt+Tab.
+            titlebar: Some(TitlebarOptions {
+                title: Some(title.into()),
+                appears_transparent: true,
+                ..Default::default()
+            }),
+            ..Default::default()
+        },
+        view,
+    )
+    .expect("failed to open window");
+    cx.activate(true);
+}
+
+/// Opens the data and shows the app, or a window that says why it cannot.
+pub(crate) fn open(data_dir: &Path, start: Start, cx: &mut App) {
+    if start == Start::NoAnswer {
+        failure::open(data_dir, failure::Reason::NoAnswer, cx);
+        return;
+    }
+    let app = match taful_app::App::open(data_dir) {
+        Ok(app) => app,
         Err(e) => {
-            eprintln!("taful: cannot open {}: {e}", data_dir.display());
-            std::process::exit(1);
+            taful_app::log_error!("cannot open the data in {}: {e}", data_dir.display());
+            failure::open(data_dir, failure::Reason::Database(e), cx);
+            return;
         }
     };
     // A dev override beats the saved setting.
-    let locale = std::env::var("TAFUL_LOCALE")
-        .ok()
-        .and_then(|tag| Locale::from_tag(&tag))
-        .unwrap_or_else(|| app.locale());
+    let locale = locale_override().unwrap_or_else(|| app.locale());
     // TAFUL_THEME=<id> (screenshots) beats the saved theme.
     let theme = std::env::var("TAFUL_THEME")
         .ok()
@@ -128,14 +191,38 @@ fn main() {
         .unwrap_or_else(|| app.theme());
     let style = style::startup(app.style());
     let ui = Rc::new(Ui::new(locale, theme, style));
-    let mut app = Some(app);
+    let saved = app
+        .string_setting(taful_app::keys::UI_WINDOW)
+        .and_then(|s| Placement::from_setting(&s));
+    open_window(
+        ui.i18n.tr("window-title"),
+        style::window_size(style).unwrap_or((1280., 800.)),
+        saved.as_ref(),
+        cx,
+        |window, cx| cx.new(|cx| shell::Shell::new(ui, app, window, cx)),
+    );
+}
+
+/// `TAFUL_LOCALE` (development, screenshots).
+pub(crate) fn locale_override() -> Option<Locale> {
+    Locale::from_tag(&std::env::var("TAFUL_LOCALE").ok()?)
+}
+
+fn main() {
+    let data_dir = taful_app::default_data_dir();
+    taful_app::log::init(&data_dir);
+    // Before anything is drawn: a second start only wakes the first.
+    let start = instance::start(&data_dir, instance::PATIENCE);
+    if start == Start::Shown {
+        return;
+    }
     let gpui_app = Application::new().with_assets(assets::Assets);
     gpui_app.run(move |cx: &mut App| {
         let fonts: Vec<_> = style::fonts().map(std::borrow::Cow::Borrowed).collect();
         if !fonts.is_empty()
             && let Err(e) = cx.text_system().add_fonts(fonts)
         {
-            eprintln!("taful: loading the embedded fonts failed: {e}");
+            taful_app::log_error!("loading the embedded fonts failed: {e}");
         }
         text_input::bind_keys(cx);
         cx.on_window_closed(|cx| {
@@ -144,40 +231,26 @@ fn main() {
             }
         })
         .detach();
-
-        // Fit small screens (CI runners default to 1024×768). An explicit
-        // TAFUL_WINDOW is taken as given.
-        let (want_w, want_h) = style::window_size(ui.style).unwrap_or((1280., 800.));
-        // Sizes are the room the styles draw in; the app's own title bar
-        // comes on top (D22). The display cap holds for the whole window.
-        let (w, h) = window_override()
-            .map(|(w, h)| (w, h + caption::HEIGHT))
-            .unwrap_or_else(|| {
-                let want_h = want_h + caption::HEIGHT;
-                cx.primary_display()
-                    .map(|d| d.bounds().size)
-                    .map(|s| (f32::from(s.width) * 0.95, f32::from(s.height) * 0.9))
-                    .map_or((want_w, want_h), |(w, h)| (w.min(want_w), h.min(want_h)))
-            });
-        let bounds = Bounds::centered(None, size(px(w), px(h)), cx);
-        let title = ui.i18n.tr("window-title");
-        let app = app.take().expect("run callback runs once");
-        cx.open_window(
-            WindowOptions {
-                window_bounds: Some(WindowBounds::Windowed(bounds)),
-                window_min_size: Some(size(px(MIN_WINDOW.0), px(MIN_WINDOW.1 + caption::HEIGHT))),
-                // No system title bar: the app draws its own (D22). The
-                // title still names the window in the taskbar and Alt+Tab.
-                titlebar: Some(TitlebarOptions {
-                    title: Some(title.into()),
-                    appears_transparent: true,
-                    ..Default::default()
-                }),
-                ..Default::default()
-            },
-            |window, cx| cx.new(|cx| shell::Shell::new(ui.clone(), app, window, cx)),
-        )
-        .expect("failed to open window");
-        cx.activate(true);
+        open(&data_dir, start, cx);
+        // Another start asks for the window (`instance.rs`).
+        cx.spawn(async move |cx| {
+            loop {
+                cx.background_executor().timer(instance::POLL).await;
+                let shown = cx.update(|cx| {
+                    // Closing, the window is already gone: the request stays
+                    // and the other start takes over once the lock is free.
+                    if let Some(w) = cx.windows().first()
+                        && instance::is_first()
+                        && instance::take_request(&data_dir)
+                    {
+                        let _ = w.update(cx, |_, window, _| window.activate_window());
+                    }
+                });
+                if shown.is_err() {
+                    break;
+                }
+            }
+        })
+        .detach();
     });
 }

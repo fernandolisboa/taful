@@ -183,7 +183,7 @@ impl Shell {
         self.textures.run = match self.app.texture_deal(spot.as_deref(), avoid) {
             Ok(d) => d.map(TextureRun::new),
             Err(e) => {
-                eprintln!("taful: texture drill failed: {e}");
+                taful_app::log_error!("texture drill failed: {e}");
                 None
             }
         };
@@ -241,7 +241,7 @@ impl Shell {
                     Target::Review => self.review.done += 1,
                 }
             }
-            Err(e) => eprintln!("taful: recording the texture drill failed: {e}"),
+            Err(e) => self.save_failed("recording the texture drill", &e),
         }
     }
 

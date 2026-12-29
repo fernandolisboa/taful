@@ -74,6 +74,8 @@ pub struct SettingsView {
     pub tab: Tab,
     /// Result of the last backup action.
     pub message: Option<String>,
+    /// The log's folder did not open.
+    pub log_failed: bool,
     /// A file picked for import, waiting for confirmation.
     pub pending_import: Option<PathBuf>,
     /// The theme editor, while open.
@@ -94,7 +96,7 @@ pub struct SettingsView {
 impl Shell {
     fn set_locale(&mut self, locale: Locale, window: &mut Window, cx: &mut Context<Self>) {
         if let Err(e) = self.app.set_locale(locale) {
-            eprintln!("taful: saving the locale failed: {e}");
+            self.save_failed("saving the locale", &e);
         }
         // The user's theme (or the draft being edited): a style with its
         // own colors replaces it inside `Ui::new`.
@@ -131,7 +133,7 @@ impl Shell {
         let theme = match self.app.set_theme(key) {
             Ok(theme) => theme,
             Err(e) => {
-                eprintln!("taful: saving the theme failed: {e}");
+                self.save_failed("saving the theme", &e);
                 // Repaint with the stored theme, not a leftover draft.
                 self.app.theme()
             }
@@ -163,7 +165,7 @@ impl Shell {
     /// Hands the active layout to the table screen.
     fn apply_layout(&mut self, r: taful_app::Result<()>, cx: &mut Context<Self>) {
         if let Err(e) = r {
-            eprintln!("taful: saving the layout failed: {e}");
+            self.save_failed("saving the layout", &e);
         }
         let (_, layout) = self
             .app
@@ -209,6 +211,7 @@ impl Shell {
         let job = match self.app.optimize_job() {
             Ok(job) => job,
             Err(e) => {
+                taful_app::log_error!("optimizing the reviews failed: {e}");
                 self.settings.optimizer_message = Some(self.failed(&e));
                 return;
             }
@@ -231,7 +234,10 @@ impl Shell {
                     Err(taful_app::Error::NothingToFit) => {
                         s.ui.i18n.tr("settings-optimizer-nothing")
                     }
-                    Err(e) => s.failed(&e),
+                    Err(e) => {
+                        taful_app::log_error!("optimizing the reviews failed: {e}");
+                        s.failed(&e)
+                    }
                 });
                 cx.notify();
             })
@@ -332,7 +338,10 @@ impl Shell {
                     this.settings.optimizer_status = None;
                     this.settings.optimizer_message = Some(match r {
                         Ok(()) => this.ui.i18n.tr("settings-optimizer-reset-done"),
-                        Err(e) => this.failed(&e),
+                        Err(e) => {
+                            taful_app::log_error!("resetting the review parameters failed: {e}");
+                            this.failed(&e)
+                        }
                     });
                     cx.notify();
                 })),
@@ -590,11 +599,43 @@ impl Shell {
         )
     }
 
+    /// Where the error log is.
+    fn log_card(&self, cx: &mut Context<Self>) -> Option<gpui::Div> {
+        let dir = self.app.log_dir()?;
+        let (ui, p) = (&self.ui, &self.palette);
+        let path = dir.display().to_string();
+        Some(
+            card(ui, p)
+                .child(title(ui.i18n.tr("settings-log"), ui))
+                .child(muted(ui.i18n.tr("settings-log-body"), ui, p))
+                .child(
+                    div().child(
+                        ui.i18n
+                            .tr_args("settings-log-folder", &[("path", path.into())]),
+                    ),
+                )
+                .child(div().flex().child(
+                    button("log_dir", ui.i18n.tr("settings-log-open"), false, ui, p).on_click(
+                        cx.listener(move |this, _, _, cx| {
+                            this.settings.log_failed = open_folder(&dir, cx).is_err();
+                            cx.notify();
+                        }),
+                    ),
+                ))
+                .when(self.settings.log_failed, |c| {
+                    c.child(muted(ui.i18n.tr("folder-open-failed"), ui, p))
+                }),
+        )
+    }
+
     pub(crate) fn report<T>(
         &mut self,
         r: taful_app::Result<T>,
         path: impl Fn(&T) -> Option<String>,
     ) {
+        if let Err(e) = &r {
+            taful_app::log_error!("a settings action failed: {e}");
+        }
         self.settings.message = Some(match r {
             Ok(v) => self.ui.i18n.tr_args(
                 "settings-done",
@@ -721,7 +762,7 @@ impl Shell {
                   cx: &mut Context<Shell>| {
                 let r = this.app.retention() + delta;
                 if let Err(e) = this.app.set_retention(r) {
-                    eprintln!("taful: saving retention failed: {e}");
+                    this.save_failed("saving retention", &e);
                 }
                 cx.notify();
             }
@@ -1034,16 +1075,26 @@ impl Shell {
             }
             Tab::Data => {
                 let library = self.library_card(cx);
-                column.child(backups).child(library).child(muted(
-                    ui.i18n.tr("settings-later"),
-                    &ui,
-                    &p,
-                ))
+                let log = self.log_card(cx);
+                column
+                    .child(backups)
+                    .child(library)
+                    .children(log)
+                    .child(muted(ui.i18n.tr("settings-later"), &ui, &p))
             }
             Tab::Updates => column.children(self.updates_tab(cx)),
         }
         .into_any_element()
     }
+}
+
+/// Opens a folder in the system's file manager, making it first if needed
+/// (a log nobody wrote to yet has none).
+pub fn open_folder(dir: &std::path::Path, cx: &gpui::App) -> std::io::Result<()> {
+    std::fs::create_dir_all(dir)
+        .inspect_err(|e| taful_app::log_error!("opening {} failed: {e}", dir.display()))?;
+    cx.open_with_system(dir);
+    Ok(())
 }
 
 /// A small map of a layout's panels.

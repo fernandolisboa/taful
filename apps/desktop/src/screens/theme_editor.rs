@@ -354,7 +354,10 @@ impl Shell {
                     i18n.tr_args("theme-editor-saved-warnings", &[("count", n.into())])
                 }
             }
-            Err(err) => i18n.tr_args("settings-failed", &[("error", err.to_string().into())]),
+            Err(err) => {
+                taful_app::log_error!("saving a theme failed: {err}");
+                i18n.tr_args("settings-failed", &[("error", err.to_string().into())])
+            }
         });
     }
 
@@ -375,6 +378,7 @@ impl Shell {
                 e.status = None;
             }
             Err(err) => {
+                taful_app::log_error!("changing a theme failed: {err}");
                 e.status = Some(
                     self.ui
                         .i18n
@@ -397,6 +401,7 @@ impl Shell {
             }
             // The editor and its draft stay; the failure shows in it.
             Err(err) => {
+                taful_app::log_error!("changing a theme failed: {err}");
                 e.status = Some(
                     self.ui
                         .i18n

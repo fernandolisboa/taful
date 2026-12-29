@@ -1,0 +1,128 @@
+//! The short message over every screen when something the user did could not
+//! be saved, or a backup failed. The details go to the log.
+
+use std::fmt::Display;
+use std::time::{Duration, Instant};
+
+use gpui::{AnyElement, Context, FontWeight, div, prelude::*, px};
+
+use crate::screen::Screen;
+use crate::screens::settings::Tab;
+use crate::shell::Shell;
+use crate::widgets::button;
+
+/// How long a message stays.
+const STAYS: Duration = Duration::from_secs(12);
+const WIDTH: f32 = 380.;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum NoticeKind {
+    Save,
+    Backup,
+}
+
+impl NoticeKind {
+    fn text_key(self) -> &'static str {
+        match self {
+            NoticeKind::Save => "notice-save-failed",
+            NoticeKind::Backup => "notice-backup-failed",
+        }
+    }
+}
+
+pub struct Notice {
+    kind: NoticeKind,
+    since: Instant,
+}
+
+impl Shell {
+    /// Logs a failed save and tells the user. `what` completes "… failed".
+    pub(crate) fn save_failed(&mut self, what: &str, e: &dyn Display) {
+        taful_app::log_error!("{what} failed: {e}");
+        self.show_notice(NoticeKind::Save);
+    }
+
+    pub(crate) fn show_notice(&mut self, kind: NoticeKind) {
+        self.notice = Some(Notice {
+            kind,
+            since: Instant::now(),
+        });
+    }
+
+    /// Takes the message down once it was up long enough. Whether it did.
+    pub(crate) fn notice_tick(&mut self) -> bool {
+        let over = self
+            .notice
+            .as_ref()
+            .is_some_and(|n| n.since.elapsed() >= STAYS);
+        if over {
+            self.notice = None;
+        }
+        over
+    }
+
+    /// The message, in the top right corner (updates use the bottom one).
+    pub(crate) fn notice_card(&self, cx: &mut Context<Self>) -> Option<AnyElement> {
+        let n = self.notice.as_ref()?;
+        let (ui, p) = (&self.ui, &self.palette);
+        let t = &ui.theme;
+        Some(
+            div()
+                .id("notice")
+                .occlude()
+                .absolute()
+                .right(px(t.spacing.xl))
+                .top(px(crate::caption::HEIGHT + t.spacing.lg))
+                .w(px(WIDTH))
+                .flex()
+                .flex_col()
+                .gap(px(t.spacing.sm))
+                .p(px(t.spacing.lg))
+                .rounded(px(t.radii.lg))
+                .bg(p.surface_raised)
+                .border_1()
+                .border_color(p.accent)
+                .shadow_lg()
+                .child(
+                    div()
+                        .flex()
+                        .items_start()
+                        .justify_between()
+                        .gap(px(t.spacing.md))
+                        .child(
+                            div()
+                                .flex_1()
+                                .min_w_0()
+                                .font_weight(FontWeight::SEMIBOLD)
+                                .child(ui.i18n.tr(n.kind.text_key())),
+                        )
+                        .child(
+                            div()
+                                .id("notice_close")
+                                .flex_none()
+                                .px(px(t.spacing.xs))
+                                .text_color(p.text_muted)
+                                .cursor_pointer()
+                                .hover(|s| s.text_color(p.text))
+                                .on_click(cx.listener(|this, _, _, cx| {
+                                    this.notice = None;
+                                    cx.notify();
+                                }))
+                                .child("×"),
+                        ),
+                )
+                .child(div().flex().child(
+                    button("notice_data", ui.i18n.tr("notice-open-data"), false, ui, p).on_click(
+                        cx.listener(|this, _, window, cx| {
+                            this.notice = None;
+                            this.settings.tab = Tab::Data;
+                            this.select(Screen::Settings, window, cx);
+                            this.scroll_to_top();
+                            cx.notify();
+                        }),
+                    ),
+                ))
+                .into_any_element(),
+        )
+    }
+}

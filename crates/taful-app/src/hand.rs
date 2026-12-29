@@ -118,7 +118,8 @@ impl std::fmt::Display for HandError {
             HandError::Postflop(e) => e.fmt(f),
             HandError::Engine(e) => write!(f, "engine: {e}"),
             HandError::NotHeroTurn => f.write_str("not hero's turn"),
-            HandError::NotInTree(a) => write!(f, "action {a} is not in the tree"),
+            // Goes to the log: without the action, which is an answer.
+            HandError::NotInTree(_) => write!(f, "the action is not in the tree"),
             HandError::Table(n) => write!(f, "a table of {n} bots does not fit the seats"),
         }
     }
@@ -400,7 +401,7 @@ impl FullHand {
             self.run_bots(pre, post)
         });
         if let Err(e) = rest {
-            eprintln!("taful: hand left the tree: {e}");
+            crate::log_error!("hand left the tree: {e}");
             self.leave(LeftReason::OffTree);
         }
         Ok(self.decisions.last().expect("just pushed"))

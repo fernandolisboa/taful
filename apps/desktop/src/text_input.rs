@@ -663,7 +663,7 @@ impl Element for TextElement {
         };
         let origin = point(bounds.left() - prepaint.scroll, bounds.top());
         if let Err(e) = line.paint(origin, window.line_height(), window, cx) {
-            eprintln!("taful: painting a text field failed: {e}");
+            taful_app::log_error!("painting a text field failed: {e}");
         }
         if focus.is_focused(window)
             && let Some(cursor) = prepaint.cursor.take()

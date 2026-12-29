@@ -88,7 +88,7 @@ impl Shell {
             Ok("0") => false,
             Ok("1") => true,
             _ => self.app.level_question_due().unwrap_or_else(|e| {
-                eprintln!("taful: reading the starting level failed: {e}");
+                taful_app::log_error!("reading the starting level failed: {e}");
                 false
             }),
         };
@@ -118,7 +118,7 @@ impl Shell {
             (None, false) => Ok(()),
         };
         if let Err(e) = saved {
-            eprintln!("taful: saving the starting level failed: {e}");
+            self.save_failed("saving the starting level", &e);
         }
         // Screens that keep their numbers for a visit (Salão's and Baralho's
         // homes) read the new next lesson; the screen fades in again.

@@ -5910,6 +5910,7 @@ dependencies = [
  "image",
  "semver",
  "taful-app",
+ "tempfile",
  "tray-icon",
  "ureq",
  "windows-registry 0.5.3",

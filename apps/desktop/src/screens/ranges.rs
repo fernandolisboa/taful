@@ -110,7 +110,7 @@ impl Shell {
                 self.ranges.error = None;
             }
             Err(e) => {
-                eprintln!("taful: range trainer: {e}");
+                taful_app::log_error!("range trainer: {e}");
                 self.ranges.error = Some(e.to_string());
             }
         }
@@ -153,7 +153,7 @@ impl Shell {
                 self.ranges.grade = Some(g);
             }
             Err(e) => {
-                eprintln!("taful: grading the range failed: {e}");
+                self.save_failed("grading the range", &e);
                 self.ranges.grade_failed = true;
             }
         }

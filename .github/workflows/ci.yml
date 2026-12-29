@@ -176,6 +176,10 @@ jobs:
             if (-not $alive) { throw "taful.exe ($style) exited early (code $($app.ExitCode))" }
           }
 
+      - name: Window place, second start, data that does not open
+        shell: pwsh
+        run: ./apps/desktop/window-check.ps1 -Exe target\release\taful.exe
+
       # Unsigned per-user installer (D14, issue #20), versioned like the app.
       - name: Build installer
         shell: pwsh

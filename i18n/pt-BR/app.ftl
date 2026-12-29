@@ -49,3 +49,28 @@ tray-open = Abrir o { -product }
 tray-check-updates = Verificar atualizações
 tray-install-update = Reiniciar e atualizar para { $version }
 tray-quit = Sair
+
+# Falhas ao salvar.
+notice-save-failed = Não foi possível salvar o que você acabou de fazer. Veja se há espaço livre no disco.
+notice-backup-failed = O backup automático falhou. Confira a pasta de backup.
+notice-open-data = Abrir Dados
+
+# A janela que aparece quando os dados não abrem.
+failure-data-title = Não foi possível abrir seus dados
+failure-data-body = O arquivo de dados do { -product } pode estar danificado ou em uso por outro programa. Nada foi apagado. Tente de novo; se continuar, volte para um backup.
+failure-newer-title = Seus dados são de uma versão mais nova
+failure-newer-body = Uma versão mais nova do { -product } já abriu estes dados, e esta não consegue ler o formato. Nada foi apagado. Instale a versão mais nova para continuar.
+failure-busy-title = O { -product } já está aberto, mas não responde
+failure-busy-body = Feche o outro { -product } (no Gerenciador de Tarefas, se a janela não aparecer) e tente de novo.
+failure-data-folder = Seus dados: { $path }
+failure-retry = Tentar de novo
+failure-backups = Seus backups
+failure-backups-latest = Mais recente: { $file }
+failure-backups-none = Nenhum backup nesta pasta. Se você escolheu outra nas configurações, procure nela.
+failure-restore-1 = 1. Na pasta de dados, mova para outro lugar os arquivos que começam com taful.sqlite.
+failure-restore-2 = 2. Copie o backup para a pasta de dados e mude o nome da cópia para taful.sqlite.
+failure-restore-3 = 3. Volte aqui e escolha Tentar de novo.
+failure-open-backups = Abrir backups
+failure-open-data = Abrir pasta de dados
+failure-detail = Detalhe do erro: { $error }
+folder-open-failed = A pasta não abriu. Se ela fica em outro disco, veja se ele está conectado.

@@ -75,7 +75,7 @@ impl Shell {
         let step = match self.app.next_review_step(locale, &skip) {
             Ok(s) => s,
             Err(e) => {
-                eprintln!("taful: review queue failed: {e}");
+                taful_app::log_error!("review queue failed: {e}");
                 ReviewStep::Empty
             }
         };
@@ -103,7 +103,7 @@ impl Shell {
                                 s.review_step(skip, cx);
                             }
                             Err(e) => {
-                                eprintln!("taful: review deal failed: {e}");
+                                taful_app::log_error!("review deal failed: {e}");
                                 s.review_show(None);
                             }
                         }
@@ -137,7 +137,7 @@ impl Shell {
                 self.review.feedback = Some(Feedback::Calc(o));
                 self.review.done += 1;
             }
-            Err(e) => eprintln!("taful: review submit failed: {e}"),
+            Err(e) => self.save_failed("review submit", &e),
         }
         self.input.clear();
     }
@@ -154,7 +154,7 @@ impl Shell {
                 self.review.feedback = Some(Feedback::Quiz { answer: a, correct });
                 self.review.done += 1;
             }
-            Err(e) => eprintln!("taful: review answer failed: {e}"),
+            Err(e) => self.save_failed("review answer", &e),
         }
         self.input.clear();
     }
@@ -172,7 +172,7 @@ impl Shell {
                 self.review.feedback = Some(Feedback::Spot(Box::new(d)));
                 self.review.done += 1;
             }
-            Err(e) => eprintln!("taful: review answer failed: {e}"),
+            Err(e) => self.save_failed("review answer", &e),
         }
     }
 
