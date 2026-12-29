@@ -253,6 +253,7 @@ pub fn review_look(shell: &Shell) -> Look {
                 .child(kit::label(&pot, &pal))
         },
         row,
+        decision: |shell, street, action| row(shell, street, action, Tone::Strong),
         button,
         eyebrow: |shell, text| {
             let pal = Pal::new(&shell.ui);
@@ -394,6 +395,7 @@ pub fn review(shell: &mut Shell, frame: Frame, cx: &mut Context<Shell>) -> AnyEl
                     evs,
                     streets,
                     reveal: false,
+                    hidden: Vec::new(),
                     wins: Vec::new(),
                     tags: vec![None; s.state.players().len()],
                     hero_turn: s.graded.is_none(),

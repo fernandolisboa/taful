@@ -21,6 +21,10 @@ const STAGE: (f32, f32) = (900., 516.);
 const SCALES: (f32, f32) = (0.55, 1.6);
 pub(super) const STAGE_MIN_H: f32 = STAGE.1 * SCALES.0;
 pub(super) const STAGE_H: f32 = STAGE.1;
+/// The stage's width at the smallest.
+pub(super) const STAGE_MIN_W: f32 = STAGE.0 * SCALES.0;
+/// The stage's height for its width.
+pub(super) const STAGE_ASPECT: f32 = STAGE.1 / STAGE.0;
 const CENTER: (f32, f32) = (450., 249.);
 const POD_W: f32 = 128.;
 /// Where the pot, the board and hero's hand are centered.
@@ -78,18 +82,21 @@ fn inward(y: f32) -> f32 {
 /// Where a seat's face-down cards, bet and dealer button go.
 fn spots(k: usize, at: (f32, f32)) -> ((f32, f32), (f32, f32), (f32, f32)) {
     let (x, y) = at;
+    // Over a pod at the top (seven players or more) they would leave the
+    // stage: they go under it.
+    let cards_y = if y < 90. { y + 58. } else { y - 60. };
     match side(k, at) {
         Side::Hero => (HERO_HAND, (358., 318.), (560., 338.)),
         // Face-down cards sit over the pod's top edge, as designed for the
         // side seats; the top seat's go beside it, clear of the pot.
         Side::Top => ((x + 106., y), (x + 102., y + 64.), (x - 90., y + 42.)),
         Side::Left => (
-            (x, y - 60.),
+            (x, cards_y),
             (x + 132., y + 38. * inward(y)),
             (x + 100., y - 38. * inward(y)),
         ),
         Side::Right => (
-            (x, y - 60.),
+            (x, cards_y),
             (x - 132., y + 38. * inward(y)),
             (x - 100., y - 38. * inward(y)),
         ),
@@ -407,7 +414,7 @@ pub(super) fn stage(sc: &Scene<'_>, w: f32, h: f32) -> Div {
 
         // Cards: hero's and shown hands face up, the rest face down.
         if !pl.folded {
-            let show = hero || sc.reveal;
+            let show = hero || (sc.reveal && !sc.hidden.get(seat).copied().unwrap_or(false));
             let size = if hero { Tile::Large } else { Tile::Small };
             let cards: Vec<Option<Card>> = pl.hole.cards().map(|c| show.then_some(c)).to_vec();
             layers.push(

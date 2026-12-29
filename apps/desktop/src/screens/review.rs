@@ -454,6 +454,9 @@ pub struct Look {
     pub street: fn(&Shell, String, String) -> Div,
     /// A line of the story: who, what.
     pub row: fn(&Shell, String, String, Tone) -> Div,
+    /// One of hero's decisions in the open hand's list: the street and
+    /// the action with its size, which is never cut.
+    pub decision: fn(&Shell, String, String) -> Div,
     /// A button with its key.
     pub button: fn(&Shell, &'static str, usize, &Cmd) -> Stateful<Div>,
     /// The small label over a quiz or a calculation, and its question.
@@ -490,6 +493,26 @@ pub(crate) fn key_cap(ui: &Ui, p: &Palette, key: impl Into<SharedString>, primar
 }
 
 /// Classic's look: the theme's tokens.
+/// [`Look::decision`] of the styles that list the decisions as lines of
+/// text: a street's name is short, so the action starts right after it.
+pub(crate) fn plain_decision(shell: &Shell, street: String, action: String) -> Div {
+    let look = by_style!(shell.ui.style, review_look(shell));
+    let ink = by_style!(shell.ui.style, hand_ink(shell));
+    let em = shell.ui.theme.text_size.sm;
+    div()
+        .flex()
+        .whitespace_nowrap()
+        .pl(px(em * 0.35))
+        .gap(px(em * 0.5))
+        .child((look.text)(shell, street).flex_none().w(px(em * 4.4)))
+        .child(
+            (look.text)(shell, action)
+                .flex_none()
+                .text_color(ink)
+                .font_weight(FontWeight::SEMIBOLD),
+        )
+}
+
 pub(crate) fn classic_look(shell: &Shell) -> Look {
     Look {
         panel_w: felt::PANEL_W,
@@ -708,6 +731,7 @@ pub(crate) fn classic_look(shell: &Shell) -> Look {
                 .child(div().w(px(104.)).flex_none().text_color(who_ink).child(who))
                 .child(div().font_weight(weight).text_color(what_ink).child(what))
         },
+        decision: plain_decision,
         button: |shell, id, i, cmd| {
             button(
                 (id, i),

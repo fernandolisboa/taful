@@ -22,7 +22,7 @@ const SEAT_PAD: f32 = 3.;
 const SEAT_LEADING: f32 = 1.2;
 /// Room above and below the felt for the top and bottom seats.
 const PAD: f32 = 20.;
-const CARD_W: f32 = 26.;
+pub const CARD_W: f32 = 26.;
 const CARD_H: f32 = 36.;
 pub const PANEL_W: f32 = 340.;
 

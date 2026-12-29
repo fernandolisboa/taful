@@ -16,7 +16,7 @@ use taful_app::template::street_id;
 
 use crate::felt::{self, Explain};
 use crate::focus::Press;
-use crate::screens::review::{Cmd, Look, Mark, Run, Strip, Tone};
+use crate::screens::review::{Cmd, Look, Mark, Run, Strip};
 use crate::shell::Shell;
 use crate::style::by_style;
 use crate::theme::alpha;
@@ -71,9 +71,18 @@ impl Shell {
         )
     }
 
-    /// "Raise 7", worded as the decision lists do.
+    /// "Raise para 7", "Call 6,5": the action hero took, with its size.
     pub(crate) fn hand_decision_text(&self, d: &ReviewedDecision) -> String {
-        felt::action_short(&self.ui, d.actions[d.chosen])
+        let a = d.actions[d.chosen];
+        match self
+            .hand_review
+            .open
+            .as_ref()
+            .and_then(|h| h.states.get(d.step))
+        {
+            Some(state) => felt::action_label(&self.ui, state, a),
+            None => felt::action_short(&self.ui, a),
+        }
     }
 
     /// What a decision cost: "−0,39 bb", without the sign at zero.
@@ -344,38 +353,36 @@ impl Shell {
                 div()
                     .id(("hr_dec", i))
                     .flex()
+                    // What it cost goes under an action too long to share
+                    // the line: the size of an action is never cut.
+                    .flex_wrap()
                     .items_center()
-                    .gap(px(8.))
+                    .gap_x(px(8.))
                     .rounded(px(5.))
                     .cursor_pointer()
                     .when(current == Some(i), |r| r.bg(p.surface_raised))
                     .hover(|s| s.bg(alpha(p.accent, 0.08)))
                     .press(cx.listener(move |this, _, _, cx| this.hand_step(at, cx)))
+                    .child(div().flex_none().flex_grow().child((look.decision)(
+                        self,
+                        self.street_name(d.street),
+                        self.hand_decision_text(d),
+                    )))
                     .child(
                         div()
-                            .flex_1()
-                            .min_w_0()
-                            .overflow_hidden()
-                            .whitespace_nowrap()
-                            .child((look.row)(
-                                self,
-                                self.street_name(d.street),
-                                self.hand_decision_text(d),
-                                Tone::Strong,
-                            )),
-                    )
-                    .child(
-                        (look.text)(self, self.hand_cost(d))
+                            .flex()
                             .flex_none()
-                            .whitespace_nowrap(),
-                    )
-                    .child(
-                        (look.text)(self, ui.i18n.tr(&felt::grade_key(d.grade)))
-                            .flex_none()
+                            .ml_auto()
+                            .gap(px(8.))
                             .whitespace_nowrap()
-                            .pr(px(6.))
-                            .text_color(p.grade(d.grade))
-                            .font_weight(FontWeight::SEMIBOLD),
+                            .child((look.text)(self, self.hand_cost(d)).flex_none())
+                            .child(
+                                (look.text)(self, ui.i18n.tr(&felt::grade_key(d.grade)))
+                                    .flex_none()
+                                    .pr(px(6.))
+                                    .text_color(p.grade(d.grade))
+                                    .font_weight(FontWeight::SEMIBOLD),
+                            ),
                     )
             }))
     }

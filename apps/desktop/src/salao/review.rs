@@ -306,6 +306,7 @@ pub fn review_look(_: &Shell) -> Look {
                 )
         },
         row,
+        decision: crate::screens::review::plain_decision,
         button,
         eyebrow: |_, text| kit::eyebrow(text, colors().gold2),
         prompt: |shell, text| {

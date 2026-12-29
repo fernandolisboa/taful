@@ -4,18 +4,20 @@
 //! finished hand is graded off the UI thread, stored like an imported
 //! hand, and opened in hand review.
 
-use gpui::{Context, Div, Entity, FontWeight, Window, div, prelude::*, px};
+use gpui::{AnyElement, Context, Div, Entity, FontWeight, Window, div, prelude::*, px};
 use taful_app::live::{
     Action, Card, CardSet, Hand, LiveError, LiveHand, LiveSetup, PLAYERS, Phase, Position, Rank,
     Seat, Suit, format_amount, parse_amount,
 };
-use taful_app::model::Grade;
+use taful_app::model::{Grade, Street};
 use taful_app::template::street_id;
 
+use crate::Ui;
 use crate::felt;
 use crate::focus::Press;
 use crate::screen::Screen;
 use crate::shell::Shell;
+use crate::style::by_style;
 use crate::text_input::{InputLook, TextInput};
 use crate::theme::alpha;
 use crate::widgets::{button, chip, muted, segment, segmented, subhead, title};
@@ -25,8 +27,91 @@ const DEFAULT_SB: &str = "1";
 const DEFAULT_BB: &str = "2";
 const DEFAULT_STACK: &str = "200";
 
+/// The streets in the order the engine lists their actions.
+const STREETS: [Street; 4] = [Street::Preflop, Street::Flop, Street::Turn, Street::River];
+
 /// Width of an amount field.
 const FIELD_W: f32 = 96.;
+
+/// The panel's padding and borders, at most, and the room between two
+/// cards of the picker with the ring around each.
+const PANEL_PAD: f32 = 60.;
+const CARD_GAP: f32 = 3.;
+const CARD_RING: f32 = 8.;
+/// The smallest cards of the picker, against the normal size.
+const CARD_MIN: f32 = 0.75;
+/// The table keeps at least this much of its natural size beside the
+/// panel; in a narrower page the panel goes under it.
+pub(crate) const TABLE_MIN: f32 = 0.6;
+/// How much a table grows past its natural size in a large page.
+const TABLE_MAX: f32 = 1.3;
+/// The setup's fields need this much beside the card picker.
+const SETUP_MIN: f32 = 504.;
+
+/// Window pixels per pixel of the measures here: Baralho scales its whole
+/// page to the window.
+fn unit(ui: &Ui) -> f32 {
+    if ui.style == crate::Style::Baralho {
+        crate::baralho::scale()
+    } else {
+        1.
+    }
+}
+
+/// The width of the picker's thirteen cards at `s` times their size.
+fn picker_w(ui: &Ui, s: f32) -> f32 {
+    let card = by_style!(ui.style, card_w()) * s;
+    13. * (card + CARD_RING) + 12. * CARD_GAP
+}
+
+/// The size of the picker's cards in `w` pixels, up to the normal one.
+fn picker_scale(ui: &Ui, w: f32) -> f32 {
+    let card = (w - 12. * CARD_GAP) / 13. - CARD_RING;
+    (card / by_style!(ui.style, card_w())).clamp(0.5, 1.)
+}
+
+/// The width of the panel beside the table (or beside the setup's fields)
+/// in a page `room` wide: a share of it, within what the card picker takes.
+fn side_w(ui: &Ui, room: f32) -> f32 {
+    let pad = PANEL_PAD * unit(ui);
+    (room * 0.41).clamp(picker_w(ui, CARD_MIN) + pad, picker_w(ui, 1.) + pad)
+}
+
+/// The style's table at scale `s`, showing the hand as entered so far.
+pub(crate) fn log_felt(shell: &Shell, hand: &LiveHand, s: f32) -> AnyElement {
+    felt::table_tagged(
+        &shell.ui,
+        &shell.palette,
+        hand.state(),
+        hand.hero(),
+        hand.is_finished(),
+        s,
+        felt::SeatExtras {
+            tags: &[],
+            wins: &[],
+            hidden: &hand.unknown(),
+            quiet: false,
+        },
+    )
+    .into_any_element()
+}
+
+/// The table fitted to a `w` × `h` box, for the styles whose table has a
+/// fixed width at scale 1 (`FELT_WIDTH`).
+pub(crate) fn log_table_shared(shell: &Shell, hand: &LiveHand, w: f32, h: f32) -> AnyElement {
+    let ui = &shell.ui;
+    let natural = felt::natural_scale(ui);
+    let s = (w / by_style!(ui.style, FELT_WIDTH))
+        .min(h / felt::TABLE_H)
+        .clamp(natural * 0.5, natural * TABLE_MAX);
+    div()
+        .w(px(w))
+        .flex()
+        .flex_none()
+        .justify_center()
+        .child(log_felt(shell, hand, s))
+        .into_any_element()
+}
 
 /// The logger's fields, made on first use.
 #[derive(Clone)]
@@ -459,9 +544,10 @@ impl Shell {
         cx: &mut Context<Self>,
     ) -> Div {
         let (t, p) = (&self.ui.theme, self.palette);
+        let k = unit(&self.ui);
         input.update(cx, |i, _| {
             i.look = Some(InputLook {
-                height: 32.,
+                height: 32. * k,
                 radius: t.radii.sm,
                 fill: p.surface_raised,
                 ring: p.border,
@@ -479,19 +565,21 @@ impl Shell {
         });
         div()
             .flex_none()
-            .w(px(FIELD_W))
-            .h(px(32.))
+            .w(px(FIELD_W * k))
+            .h(px(32. * k))
             .px(px(t.spacing.sm))
             .child(input.clone())
     }
 
     /// 52 cards in four rows; `used` cards are dimmed and cannot be picked.
-    fn card_picker(&self, picked: &[Card], used: CardSet, cx: &mut Context<Self>) -> Div {
+    /// They fit `w` pixels, at their normal size at most.
+    fn card_picker(&self, picked: &[Card], used: CardSet, w: f32, cx: &mut Context<Self>) -> Div {
         let (ui, p) = (self.ui.clone(), self.palette);
         let t = &ui.theme;
+        let scale = picker_scale(&ui, w);
         let rows = Suit::all().rev().map(|suit| {
             let cards = Rank::all().rev().map(move |rank| Card::new(rank, suit));
-            div().flex().gap(px(3.)).children(cards.map(|c| {
+            div().flex().gap(px(CARD_GAP)).children(cards.map(|c| {
                 let taken = used.contains(c) && !picked.contains(&c);
                 let on = picked.contains(&c);
                 div()
@@ -506,23 +594,26 @@ impl Shell {
                             .hover(|s| s.border_color(alpha(p.accent, 0.5)))
                             .press(cx.listener(move |this, _, _, cx| this.log_pick(c, cx)))
                     })
-                    .child(felt::card(&ui, &p, Some(c), 1.))
+                    .child(felt::card(&ui, &p, Some(c), scale))
             }))
         });
-        div().flex().flex_col().gap(px(3.)).children(rows)
+        div().flex().flex_col().gap(px(CARD_GAP)).children(rows)
+    }
+
+    /// The logger is past its setup: a table is on screen.
+    pub(crate) fn log_dealt(&self) -> bool {
+        self.hand_review
+            .log
+            .as_ref()
+            .is_some_and(|l| l.hand.is_some())
     }
 
     /// The logger: the setup form, then the table with the entries.
-    pub(crate) fn hand_log_view(&mut self, cx: &mut Context<Self>) -> Div {
-        let has_hand = self
-            .hand_review
-            .log
-            .as_ref()
-            .is_some_and(|l| l.hand.is_some());
-        if has_hand {
-            self.log_play_view(cx)
+    pub(crate) fn hand_log_view(&mut self, cx: &mut Context<Self>) -> AnyElement {
+        if self.log_dealt() {
+            self.log_play_view(cx).into_any_element()
         } else {
-            self.log_setup_view(cx)
+            self.log_setup_view(cx).into_any_element()
         }
     }
 
@@ -534,7 +625,15 @@ impl Shell {
         let log = self.hand_review.log.as_ref().expect("open");
         let (players, hero, error) = (log.players, log.hero, log.error.clone());
         let hero_cards = log.hero_cards.clone();
-        let width = (felt::FELT_W + felt::PANEL_W + t.spacing.xl).min(self.room_w);
+        // The table's settings, and beside them, where the page has room
+        // for both, the cards to pick.
+        let room = self.room_w;
+        let gap = t.spacing.xl;
+        let k = unit(&ui);
+        let pad = PANEL_PAD * k;
+        let cards_w = side_w(&ui, room) - pad;
+        let fields_w = room - pad - gap - cards_w;
+        let beside = fields_w >= SETUP_MIN * k;
         let row = |label: String, content: Div| {
             div()
                 .flex()
@@ -583,8 +682,12 @@ impl Shell {
             .child(muted(i18n.tr("live-bb"), &ui, &p))
             .child(self.log_field(&inputs.bb, String::new(), cx));
 
-        let stacks = div().flex().flex_wrap().gap(px(t.spacing.md)).children(
-            preflop_order(players).into_iter().map(|s| {
+        let stacks = div()
+            .flex()
+            .flex_wrap()
+            .gap_x(px(t.spacing.lg))
+            .gap_y(px(t.spacing.sm))
+            .children(preflop_order(players).into_iter().map(|s| {
                 let pos = positions[s];
                 let label = if pos == hero {
                     i18n.tr_args("live-seat-hero", &[("position", pos.label().into())])
@@ -602,7 +705,7 @@ impl Shell {
                     .gap(px(t.spacing.xs))
                     .child(
                         div()
-                            .w(px(96.))
+                            .w(px(76. * k))
                             .text_size(px(t.text_size.sm))
                             .font_weight(FontWeight::SEMIBOLD)
                             .child(label),
@@ -610,14 +713,14 @@ impl Shell {
                     .child(self.log_field(&inputs.stacks[s], String::new(), cx))
                     .child(
                         div()
-                            .w(px(72.))
+                            .w(px(64. * k))
                             .whitespace_nowrap()
                             .child(muted(in_bb, &ui, &p)),
                     )
-            }),
-        );
+            }));
 
-        let picker = self.card_picker(&hero_cards, CardSet::EMPTY, cx);
+        let picker_room = if beside { cards_w } else { room - pad };
+        let picker = self.card_picker(&hero_cards, CardSet::EMPTY, picker_room, cx);
         let actions = div()
             .flex()
             .flex_wrap()
@@ -630,20 +733,33 @@ impl Shell {
                 button("log_cancel", i18n.tr("live-cancel"), false, &ui, &p)
                     .press(cx.listener(|this, _, _, cx| this.log_cancel(cx))),
             );
-        felt::panel(&ui, &p)
-            .w(px(width))
-            .gap(px(t.spacing.lg))
-            .child(title(i18n.tr("live-title"), &ui))
-            .child(muted(i18n.tr("live-intro"), &ui, &p))
-            .child(row(i18n.tr("live-players"), seats))
+        let column = || div().flex().flex_col().gap(px(t.spacing.lg));
+        let fields = column()
+            .child(row(i18n.tr("live-players"), div().flex().child(seats)))
             .child(row(i18n.tr("live-hero"), hero_row))
             .child(row(i18n.tr("live-blinds"), blinds))
-            .child(row(i18n.tr("live-stacks"), stacks))
+            .child(row(i18n.tr("live-stacks"), stacks));
+        let cards = column()
             .child(row(i18n.tr("live-hero-cards"), picker))
             .when_some(error, |d, e| {
                 d.child(muted(e, &ui, &p).text_color(p.grade_mistake))
             })
-            .child(actions)
+            .child(actions);
+        felt::panel(&ui, &p)
+            .w(px(room))
+            .gap(px(t.spacing.lg))
+            .child(title(i18n.tr("live-title"), &ui))
+            .child(muted(i18n.tr("live-intro"), &ui, &p))
+            .child(if beside {
+                div()
+                    .flex()
+                    .items_start()
+                    .gap(px(gap))
+                    .child(fields.flex_1().min_w_0())
+                    .child(cards.flex_none().w(px(cards_w)))
+            } else {
+                column().child(fields).child(cards)
+            })
     }
 
     fn log_play_view(&mut self, cx: &mut Context<Self>) -> Div {
@@ -664,9 +780,31 @@ impl Shell {
         let money = |c| format_amount(hand.to_money(c), decimal);
         let label = |s: Seat| state.position(s).label();
 
-        let mut panel = felt::panel(&ui, &p);
-        // Cards to pick go under the table, where all 13 ranks fit.
-        let mut picker = None;
+        // The table with the panel beside it, or under it in a page too
+        // narrow for both.
+        let look = by_style!(ui.style, review_look(self));
+        let (room, gap) = (self.room_w, t.spacing.xl);
+        let side = side_w(&ui, room);
+        let beside = room - gap - side >= by_style!(ui.style, log_table_min(&ui));
+        let (table_w, panel_w) = if beside {
+            (room - gap - side, side)
+        } else {
+            (room, room)
+        };
+        let below = self.view_h - look.chrome_h.0 - t.spacing.xl;
+        let table = by_style!(
+            ui.style,
+            log_table(
+                self,
+                &hand,
+                table_w,
+                if beside { below } else { below * 0.45 },
+                beside
+            )
+        );
+        let cards_w = panel_w - PANEL_PAD * unit(&ui);
+
+        let mut panel = div().flex().flex_col().gap(px(t.spacing.lg));
         match state.phase() {
             Phase::ToAct(seat) => {
                 let b = hand.bounds().expect("to act");
@@ -749,7 +887,7 @@ impl Shell {
                         &ui,
                         &p,
                     ));
-                picker = Some(self.card_picker(&picked, hand.used(), cx));
+                panel = panel.child(self.card_picker(&picked, hand.used(), cards_w, cx));
             }
             Phase::Finished => {
                 panel = panel.child(title(i18n.tr("live-over"), &ui));
@@ -794,7 +932,7 @@ impl Shell {
                             ),
                         );
                     if villain.is_some() {
-                        picker = Some(self.card_picker(&picked, hand.used(), cx));
+                        panel = panel.child(self.card_picker(&picked, hand.used(), cards_w, cx));
                     }
                 }
                 let result = match hand.hero_net_bb() {
@@ -822,23 +960,6 @@ impl Shell {
             }
         }
 
-        // What was entered on this street, in order.
-        let street = state.street();
-        let entries: Vec<String> = state
-            .actions()
-            .get(street as usize)
-            .into_iter()
-            .flatten()
-            .map(|&(s, a)| format!("{} {}", label(s), felt::action_short(&ui, a)))
-            .collect();
-        let street_name = i18n.tr(&format!("street-{}", street_id(street)));
-        if !entries.is_empty() {
-            panel = panel.child(muted(
-                format!("{street_name}: {}", entries.join(" · ")),
-                &ui,
-                &p,
-            ));
-        }
         panel = panel
             .when_some(error, |d, e| {
                 d.child(muted(e, &ui, &p).text_color(p.grade_mistake))
@@ -857,33 +978,28 @@ impl Shell {
                             .press(cx.listener(|this, _, _, cx| this.log_cancel(cx))),
                     ),
             );
-
-        let unknown = hand.unknown();
-        let row = div()
-            .flex()
-            .flex_wrap()
-            .gap(px(t.spacing.xl))
-            .child(felt::table_tagged(
-                &ui,
-                &p,
-                state,
-                hand.hero(),
-                hand.is_finished(),
-                felt::room_scale(&ui, self.room_w, t.spacing.xl),
-                felt::SeatExtras {
-                    tags: &[],
-                    wins: &[],
-                    hidden: &unknown,
-                    quiet: false,
-                },
-            ))
-            .child(panel);
+        // What was entered so far, a line per street. (Under the buttons,
+        // so they stay where they are as it grows.)
+        if !(beside && by_style!(ui.style, LOG_TABLE_HAS_LINE)) {
+            for (i, street) in state.actions().iter().enumerate() {
+                if street.is_empty() {
+                    continue;
+                }
+                let name = i18n.tr(&format!("street-{}", street_id(STREETS[i])));
+                let entries: Vec<String> = street
+                    .iter()
+                    .map(|&(s, a)| format!("{} {}", label(s), felt::action_short(&ui, a)))
+                    .collect();
+                panel = panel.child(muted(format!("{name}: {}", entries.join(" · ")), &ui, &p));
+            }
+        }
         div()
             .flex()
-            .flex_col()
-            .gap(px(t.spacing.lg))
-            .child(row)
-            .children(picker)
+            .items_start()
+            .when(!beside, |d| d.flex_col())
+            .gap(px(gap))
+            .child(table)
+            .child((look.panel)(self, panel_w, panel))
     }
 }
 
