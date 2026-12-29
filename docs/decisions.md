@@ -1063,6 +1063,7 @@ Issue #154, from the app review (#146). Mockups approved by Fernando on 2026-12-
 
 ### Implications
 - At 940×600 the mental-math answer and the range grid fit without scrolling in Salão, Cockpit and Baralho; Classic's larger type still scrolls a little. The texture drill is three cards tall there and scrolls, as before.
+- **Changed by #175:** mental math opens on a start card (what is asked, an example, the target time, the last result) and the clock only runs after "Start" or Enter; it used to deal a question on entering. Picking an exercise before that changes the card; during a session it deals a question, as before. The hand-by-hand summary fits its grid to the window like the painted grid, with the buttons under the score and the legend in the result card.
 - The pictures of the styles are screenshots: a style whose table changes needs a new one (`apps/desktop/assets/styles/`).
 
 ## D38 — One set of keys, Tab everywhere, and readable small text

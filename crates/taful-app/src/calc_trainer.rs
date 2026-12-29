@@ -33,9 +33,24 @@ pub struct CalcOutcome {
     pub queued: bool,
 }
 
+/// The latest attempt at an exercise, as the start card shows it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct CalcLast {
+    pub kind: ExerciseKind,
+    pub skipped: bool,
+    pub correct: bool,
+    pub elapsed: Duration,
+}
+
 /// Review-item key of an exercise: kind and parameter band (§13).
 pub fn item_key(e: &Exercise) -> String {
     format!("{}/{}", e.kind.id(), e.band)
+}
+
+/// A sample question of `kind` (mixed: pot odds) for the start card, the
+/// same one every time.
+pub fn calc_example(kind: Option<ExerciseKind>) -> Exercise {
+    calc::generate(kind.unwrap_or(ExerciseKind::PotOdds), 5)
 }
 
 impl App {
@@ -119,6 +134,22 @@ impl App {
         })
     }
 
+    /// The latest stored attempt at `kind` (`None` = any exercise).
+    pub fn calc_last(&self, kind: Option<ExerciseKind>) -> Result<Option<CalcLast>> {
+        let last = self.store.last_calc_attempt(kind.map(ExerciseKind::id))?;
+        Ok(last.and_then(|a| {
+            Some(CalcLast {
+                // An exercise this version does not have is not shown.
+                kind: ExerciseKind::ALL
+                    .into_iter()
+                    .find(|k| k.id() == a.exercise)?,
+                skipped: a.answer.is_none(),
+                correct: a.correct,
+                elapsed: Duration::from_millis(a.duration_ms.max(0) as u64),
+            })
+        }))
+    }
+
     pub fn calc_stats(&self, kind: ExerciseKind) -> Result<CalcStats> {
         Ok(self.store.calc_stats(kind.id())?)
     }
@@ -144,6 +175,12 @@ mod tests {
         assert!(!out.queued);
         assert_eq!(app.store.review_totals().unwrap(), (0, 0));
         assert_eq!(app.calc_stats(ExerciseKind::Mdf).unwrap().attempts, 1);
+        let last = app.calc_last(None).unwrap().unwrap();
+        assert_eq!(
+            (last.kind, last.skipped, last.correct, last.elapsed),
+            (ExerciseKind::Mdf, false, true, Duration::from_secs(2))
+        );
+        assert_eq!(app.calc_last(Some(ExerciseKind::Spr)).unwrap(), None);
     }
 
     #[test]

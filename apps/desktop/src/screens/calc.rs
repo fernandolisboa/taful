@@ -2,9 +2,12 @@
 //! result with the shortcut next to the exact value.
 
 use gpui::{AnyElement, Context, Div, FontWeight, Rgba, div, prelude::*, px, relative, svg};
+use taful_app::calc_trainer::calc_example;
 use taful_app::fmt;
 use taful_app::i18n::Locale;
-use taful_app::model::{CalcOutcome, CalcRound, Exercise, ExerciseKind, Prompt, Rating, Unit};
+use taful_app::model::{
+    CalcLast, CalcOutcome, CalcRound, Exercise, ExerciseKind, Prompt, Rating, Unit,
+};
 
 use crate::Ui;
 use crate::focus::Press;
@@ -17,6 +20,7 @@ use crate::widgets::{answer_box, button, card, chip, eyebrow, figure, muted};
 pub struct CalcView {
     /// `None` = mixed.
     pub kind: Option<ExerciseKind>,
+    /// `None` until the user starts: the start card is on screen.
     pub round: Option<CalcRound>,
     pub outcome: Option<CalcOutcome>,
     /// When the user left the screen mid-question: the clock is paused
@@ -26,6 +30,10 @@ pub struct CalcView {
     /// order. Read when the screen opens and after each answer, not per
     /// frame.
     pub tally: Vec<(u32, u32)>,
+    /// What the start card shows of [`Self::kind`]: a sample question and
+    /// the latest attempt.
+    pub example: Option<Exercise>,
+    pub last: Option<CalcLast>,
     /// The answers since the app opened, oldest first: right or not, and
     /// the time each took.
     pub session: Vec<(bool, std::time::Duration)>,
@@ -166,6 +174,19 @@ pub fn round_view(
                 )),
         )
         .into_any_element()
+}
+
+/// The key named beside the button it presses.
+pub(crate) fn enter_cap(ui: &Ui, p: &Palette) -> Div {
+    div()
+        .flex_none()
+        .px(px(6.))
+        .rounded(px(4.))
+        .border_1()
+        .border_color(p.border)
+        .text_size(px(ui.theme.text_size.sm))
+        .text_color(p.text_muted)
+        .child("Enter")
 }
 
 /// The colour of a right and of a wrong answer (no red: spec §15.4).
@@ -623,11 +644,30 @@ impl Shell {
             // Time spent on other screens does not count.
             round.started_at += (self.app.now() - left).max(0);
         }
+        // The clock only runs once the user starts: until then the start
+        // card says what is asked.
         if self.calc.round.is_none() {
-            self.calc_new_round();
             self.calc_dev_answers();
         }
+        self.calc_read();
+    }
+
+    /// Reads what the screen shows from the store.
+    fn calc_read(&mut self) {
         self.calc_read_tally();
+        if self.calc.round.is_none() {
+            self.calc_read_start();
+        }
+    }
+
+    /// Reads the start card of the exercise picked.
+    fn calc_read_start(&mut self) {
+        let kind = self.calc.kind;
+        self.calc.example = Some(calc_example(kind));
+        self.calc.last = self.app.calc_last(kind).unwrap_or_else(|e| {
+            taful_app::log_error!("reading the last calc attempt: {e}");
+            None
+        });
     }
 
     /// Screenshots: `TAFUL_CALC_ANSWERS=r,w,s,33` answers the first rounds
@@ -640,8 +680,8 @@ impl Shell {
         };
         if let Ok(id) = std::env::var("TAFUL_CALC_KIND") {
             self.calc.kind = ExerciseKind::ALL.into_iter().find(|k| k.id() == id);
-            self.calc_new_round();
         }
+        self.calc_new_round();
         let steps: Vec<&str> = script.split(',').collect();
         for (i, step) in steps.iter().enumerate() {
             let Some(round) = &mut self.calc.round else {
@@ -702,9 +742,14 @@ impl Shell {
         self.input.clear();
     }
 
-    pub(crate) fn calc_key(&mut self, key: KeyResult, _cx: &mut Context<Self>) {
+    pub(crate) fn calc_key(&mut self, key: KeyResult, held: bool, _cx: &mut Context<Self>) {
         match key {
-            KeyResult::Submit if self.calc.outcome.is_some() => self.calc_new_round(),
+            // A held Enter must not skip the start card or a result.
+            KeyResult::Submit if !self.calc.running() => {
+                if !held {
+                    self.calc_new_round();
+                }
+            }
             KeyResult::Submit => {
                 if let Some(x) = fmt::parse_number(&self.input, self.ui.i18n.locale()) {
                     self.calc_answer(Some(x));
@@ -734,7 +779,14 @@ impl Shell {
         ) -> impl Fn(&gpui::ClickEvent, &mut gpui::Window, &mut gpui::App) + 'static {
             cx.listener(move |this, _, window, cx| {
                 this.calc.kind = k;
-                this.calc_new_round();
+                // Before the first question, the start card explains the
+                // exercise picked.
+                if this.calc.round.is_none() {
+                    this.input.clear();
+                    this.calc_read_start();
+                } else {
+                    this.calc_new_round();
+                }
                 window.focus(&this.focus);
                 cx.notify();
             })
@@ -975,11 +1027,159 @@ impl Shell {
             })
     }
 
+    /// Before the first question: what is asked, with an example, the
+    /// target time and how the last attempt went.
+    fn calc_start_card(&self, short: bool, cx: &mut Context<Self>) -> Div {
+        let (ui, p) = (&self.ui, &self.palette);
+        let t = &ui.theme;
+        let loc = ui.i18n.locale();
+        let kind = self.calc.kind;
+        let settings = self.app.calc_settings();
+        let num = |x: f64| fmt::number_trim(x, 1, loc);
+        let (target, target_note) = match kind {
+            Some(k) => {
+                let x = settings.get(k).target_secs;
+                (
+                    ui.i18n.tr_args("calc-secs", &[("secs", num(x).into())]),
+                    ui.i18n
+                        .tr_args("calc-start-target-half", &[("secs", num(x / 2.).into())]),
+                )
+            }
+            None => {
+                let (low, high) = ExerciseKind::ALL
+                    .into_iter()
+                    .map(|k| settings.get(k).target_secs)
+                    .fold((f64::MAX, 0f64), |(lo, hi), x| (lo.min(x), hi.max(x)));
+                (
+                    ui.i18n.tr_args(
+                        "calc-start-target-range",
+                        &[("from", num(low).into()), ("to", num(high).into())],
+                    ),
+                    ui.i18n.tr("calc-start-target-varies"),
+                )
+            }
+        };
+        let (last, last_color, last_note) = match &self.calc.last {
+            None => (
+                "—".to_string(),
+                p.text_muted,
+                ui.i18n.tr("calc-start-last-none"),
+            ),
+            Some(l) => {
+                let key = match (l.skipped, l.correct) {
+                    (true, _) => "calc-result-skipped",
+                    (_, true) => "calc-result-right",
+                    (_, false) => "calc-result-wrong",
+                };
+                let secs = fmt::number(l.elapsed.as_secs_f64(), 1, loc);
+                let name = ui.i18n.tr(&format!("calc-kind-{}", l.kind.id()));
+                (
+                    ui.i18n.tr(key),
+                    verdict_color(l.correct, p),
+                    ui.i18n.tr_args(
+                        "calc-start-last-note",
+                        &[("kind", name.into()), ("secs", secs.into())],
+                    ),
+                )
+            }
+        };
+        let tile = |label: &str, value: String, color: Rgba, note: String| {
+            div()
+                .flex_1()
+                .min_w_0()
+                .flex()
+                .flex_col()
+                .gap(px(t.spacing.xs))
+                .p(px(t.spacing.md))
+                .rounded(px(t.radii.md))
+                .border_1()
+                .border_color(p.border)
+                .bg(alpha(p.text, 0.03))
+                .child(eyebrow(ui.i18n.tr(label), ui, p).text_color(p.text_muted))
+                .child(
+                    // Not a `figure`: the display faces close the space
+                    // between a number and its unit.
+                    div()
+                        .text_size(px(t.text_size.xl))
+                        .line_height(px(t.text_size.xl * 1.3))
+                        .font_weight(FontWeight::BOLD)
+                        .text_color(color)
+                        .child(value),
+                )
+                .child(
+                    div()
+                        .text_size(px(t.text_size.sm))
+                        .text_color(p.text_muted)
+                        .child(note),
+                )
+        };
+        let how = muted(ui.i18n.tr("calc-start-how"), ui, p);
+        let start = div()
+            .flex()
+            .items_center()
+            .gap(px(t.spacing.sm))
+            .child(
+                button("calc-start", ui.i18n.tr("calc-start"), true, ui, p).press(cx.listener(
+                    |this, _, window, cx| {
+                        this.calc_new_round();
+                        window.focus(&this.focus);
+                        cx.notify();
+                    },
+                )),
+            )
+            .child(enter_cap(ui, p));
+        let id = kind.map_or("mixed", ExerciseKind::id);
+        let name = match kind {
+            None => ui.i18n.tr("calc-mixed"),
+            Some(k) => ui.i18n.tr(&format!("calc-kind-{}", k.id())),
+        };
+        let example = self.calc.example.as_ref().map(|e| {
+            div()
+                .flex()
+                .flex_col()
+                .gap(px(t.spacing.xs))
+                .child(eyebrow(ui.i18n.tr("calc-start-example"), ui, p).text_color(p.text_muted))
+                .child(
+                    div()
+                        .text_size(px(t.text_size.md))
+                        .line_height(px(t.text_size.md * 1.5))
+                        .child(prompt_text(e, ui)),
+                )
+        });
+        div()
+            .flex()
+            .flex_col()
+            .gap(px(t.spacing.md))
+            .child(eyebrow(name, ui, p))
+            .child(
+                div()
+                    .text_size(px(t.text_size.lg))
+                    .line_height(px(t.text_size.lg * 1.5))
+                    .child(ui.i18n.tr(&format!("calc-about-{id}"))),
+            )
+            .children(example)
+            .child(
+                div()
+                    .flex()
+                    .gap(px(t.spacing.sm))
+                    .child(tile("calc-start-target", target, p.text, target_note))
+                    .child(tile("calc-start-last", last, last_color, last_note)),
+            )
+            // In a low window the way to start comes first.
+            .map(|d| {
+                if short {
+                    d.child(start).child(how)
+                } else {
+                    d.child(how).child(start)
+                }
+            })
+    }
+
     pub(crate) fn calc_view(&mut self, cx: &mut Context<Self>) -> AnyElement {
         let (ui, p) = (self.ui.clone(), self.palette);
         let t = &ui.theme;
         if self.calc.tally.is_empty() {
-            self.calc_read_tally();
+            self.calc_read();
         }
         let columns = self.room_w >= COLUMNS_MIN;
         let short = self.view_h + crate::caption::HEIGHT < SHORT_MAX;
@@ -987,7 +1187,10 @@ impl Shell {
             .calc
             .round
             .as_ref()
-            .map(|r| r.exercise.target(self.app.calc_settings()).as_secs_f64());
+            .map(|r| r.exercise.kind)
+            // The start card's exercise; a mixed session has no one target.
+            .or(self.calc.kind)
+            .map(|k| self.app.calc_settings().get(k).target_secs);
         let body: AnyElement = match (&self.calc.round, &self.calc.outcome) {
             (Some(round), Some(o)) => outcome_body(round, o, short, &ui, &p)
                 .child(
@@ -1003,17 +1206,7 @@ impl Shell {
                                 .min_w_0()
                                 .children(queued_note(round, o, &ui, &p)),
                         )
-                        .child(
-                            div()
-                                .flex_none()
-                                .px(px(6.))
-                                .rounded(px(4.))
-                                .border_1()
-                                .border_color(p.border)
-                                .text_size(px(t.text_size.sm))
-                                .text_color(p.text_muted)
-                                .child("Enter"),
-                        )
+                        .child(enter_cap(&ui, &p))
                         .child(
                             button("calc-next", ui.i18n.tr("calc-next"), true, &ui, &p).press(
                                 cx.listener(|this, _, window, cx| {
@@ -1066,17 +1259,7 @@ impl Shell {
                         ),
                 )
                 .into_any_element(),
-            _ => div()
-                .child(
-                    button("calc-start", ui.i18n.tr("calc-start"), true, &ui, &p).press(
-                        cx.listener(|this, _, window, cx| {
-                            this.calc_new_round();
-                            window.focus(&this.focus);
-                            cx.notify();
-                        }),
-                    ),
-                )
-                .into_any_element(),
+            _ => self.calc_start_card(short, cx).into_any_element(),
         };
         // Which exercise this is, and its number in the session.
         let number = self.calc.session.len() + usize::from(self.calc.outcome.is_none());
