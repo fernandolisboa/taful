@@ -304,6 +304,7 @@ pub fn grade(ev_loss_bb: f64, pot_bb: f64, chosen_freq: f32, tolerance_bb: f64, 
 
 - `ev_loss = max_a EV(combo, a) − EV(combo, chosen)`, from the reference node for hero's exact combo.
 - `Best` if `chosen_freq ≥ 0.10` or `ev_loss ≤ tolerance_bb`, where `tolerance_bb = exploitability_pct × pot` of that spot.
+- For a hand the reference does not bring to the decision (reach < 0.001), `chosen_freq` is passed as 0: only EV loss counts (D39).
 - Otherwise each scale yields a grade and the **worse** one wins. Defaults: abs `[0.1, 0.5, 2.0]` bb, rel `[2, 5, 15]` % of pot before the decision.
 - Thresholds load from `config/grading.toml`; changing them never requires a code change. `version` is bumped with any change and stored with each graded decision (the "thresholds version" in §14.2).
 - Property tests: monotone in `ev_loss`; never stricter than `tolerance_bb`; `Best` whenever the chosen action has ≥ 10% frequency.
