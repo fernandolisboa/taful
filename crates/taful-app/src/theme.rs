@@ -584,6 +584,13 @@ impl Theme {
         let c = &self.colors;
         let pair = |name, fg, bg, role| TextPair { name, fg, bg, role };
         use TextRole::{Large, Normal};
+        let best = |a: TextPair, b: TextPair| {
+            if a.fg.contrast(a.bg) > b.fg.contrast(b.bg) {
+                a
+            } else {
+                b
+            }
+        };
         vec![
             pair("text on background", c.text, c.background, Normal),
             pair("text on surface", c.text, c.surface, Normal),
@@ -610,6 +617,20 @@ impl Theme {
                 Normal,
             ),
             pair("on_accent on accent", c.on_accent, c.accent, Normal),
+            // The range trainer's calls and marks: whichever reads best.
+            best(
+                pair("text on grade_best", c.text, c.grade_best, Normal),
+                pair("on_accent on grade_best", c.on_accent, c.grade_best, Normal),
+            ),
+            best(
+                pair("text on grade_mistake", c.text, c.grade_mistake, Normal),
+                pair(
+                    "on_accent on grade_mistake",
+                    c.on_accent,
+                    c.grade_mistake,
+                    Normal,
+                ),
+            ),
             pair("text on felt", c.text, c.felt, Normal),
             pair("text on seat", c.text, c.seat, Normal),
             pair("text on seat_active", c.text, c.seat_active, Normal),
