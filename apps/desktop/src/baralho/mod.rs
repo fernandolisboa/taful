@@ -30,7 +30,7 @@ use crate::screens::table::TableScreen;
 use crate::shell::Shell;
 use crate::theme::Palette;
 
-pub use self::review::{hand_ink, hand_list_chrome, hand_scrub_ink, review_look};
+pub use self::review::{hand_ink, hand_list_foot, hand_scrub_ink, review_look};
 pub use self::table::{TableState, close_menu};
 pub use self::widgets::{
     answer_box, button, card, chip, empty_state, eyebrow, figure, muted, progress, segment,
@@ -317,6 +317,24 @@ pub fn felt_table(
         // A revealed table is a hand that is over: nobody is to act.
         tabletop::table(ui, p, &bx, state, hero, reveal, extra, None, turn)
     })
+}
+
+/// The width of a card at scale 1 ([`felt_card`]), in window pixels.
+pub fn card_w() -> f32 {
+    kit::CardSize::MD.w * 0.5 * scale()
+}
+
+/// The table of a hand being logged, as wide as `w` allows, up to the
+/// review screens' size: it fits the window as the canvas does.
+pub fn log_table(
+    shell: &Shell,
+    hand: &taful_app::live::LiveHand,
+    w: f32,
+    _: f32,
+    _: bool,
+) -> AnyElement {
+    let s = (w / (HOOK_TABLE_W * scale())).min(1.);
+    crate::screens::hand_log::log_felt(shell, hand, s)
 }
 
 /// The side panel next to a table in those screens: wide enough for the

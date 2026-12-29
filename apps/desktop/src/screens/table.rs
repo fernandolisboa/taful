@@ -1269,12 +1269,15 @@ impl TableScreen {
             panel = panel.child(
                 div()
                     .flex()
+                    // The step goes under a title that fills the line.
+                    .flex_wrap()
                     .justify_between()
-                    .gap(px(th.spacing.sm))
+                    .gap_x(px(th.spacing.sm))
                     .text_size(px(th.text_size.sm))
                     .text_color(p.text_muted)
                     .child(
                         div()
+                            .max_w_full()
                             .font_weight(gpui::FontWeight::SEMIBOLD)
                             .child(i18n.tr_args("table-guided-title", &[("name", name.into())])),
                     )
@@ -1692,8 +1695,8 @@ impl TableScreen {
                     &self.ui,
                     p,
                     &Explain {
-                        to_call: q.state().bounds().map(|b| b.to_call),
                         narrow: self.narrow_explanation(),
+                        to_call: felt::call_cost(q.state()),
                         ..Explain::of(d)
                     },
                 )),
@@ -2167,6 +2170,10 @@ impl TableScreen {
             .child(
                 div()
                     .flex()
+                    // The fourth mode leaves no room for the button in
+                    // the smallest window.
+                    .flex_wrap()
+                    .gap_y(px(th.spacing.sm))
                     .items_center()
                     .justify_between()
                     .child(self.control_row(i18n.tr("table-row-mode"), modes))

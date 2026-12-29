@@ -192,7 +192,7 @@ impl Shell {
                 &ui,
                 &p,
                 &Explain {
-                    to_call: state.bounds().map(|b| b.to_call),
+                    to_call: felt::call_cost(&state),
                     ..Explain::of(d)
                 },
             ));

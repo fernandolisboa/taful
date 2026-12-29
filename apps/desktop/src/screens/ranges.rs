@@ -1484,8 +1484,9 @@ pub(crate) fn cell_box(look: Look, size: f32, ui: &Ui, p: &Palette) -> Div {
 /// A cell's mark, in its top right corner.
 pub(crate) fn corner(mark: &'static str, size: f32, color: Rgba, ui: &Ui, p: &Palette) -> Div {
     let s = (size * 0.34).clamp(9., 13.).round();
-    // Too small to read: the corner's color says it, with the cell's outline.
-    let legible = s >= ui.min_text;
+    // A sign is smaller than its line: at a size that reads, it still fits
+    // the box, and the box stays off the hand's name.
+    let glyph = s.max(ui.min_text);
     div()
         .absolute()
         .top_0()
@@ -1496,11 +1497,11 @@ pub(crate) fn corner(mark: &'static str, size: f32, color: Rgba, ui: &Ui, p: &Pa
         .justify_center()
         .rounded_bl(px(3.))
         .bg(color)
-        .text_size(px(s))
+        .text_size(px(glyph))
         .line_height(px(s))
         .font_weight(FontWeight::BOLD)
         .text_color(on_color(color, p))
-        .when(legible, |d| d.child(mark))
+        .child(mark)
 }
 
 /// A hand's name over its cell; `marked` when the cell has a [`corner`].

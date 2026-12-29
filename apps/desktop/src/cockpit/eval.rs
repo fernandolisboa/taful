@@ -354,7 +354,9 @@ fn actions_table(shown: &Shown<'_>, s: f32, pal: &Pal, tp: &TablePal) -> Div {
         let text = i18n.tr_args("cockpit-col-freq", &[("hand", HAND_SLOT.into())]);
         let (before, after) = text.split_once(HAND_SLOT).unwrap_or((&text, ""));
         let mut row = div().flex().items_center().child(head(before.to_owned()));
-        for c in insight.iter().flat_map(|i| i.hand.cards()) {
+        // A stored hand has no range, only its graded decision.
+        let hand = insight.map(|i| i.hand).or(graded.map(|d| d.hand));
+        for c in hand.iter().flat_map(|h| h.cards()) {
             row = row
                 .child(head(c.rank().to_char().to_string()))
                 .child(kit::icon(kit::suit_icon(c.suit()), 8. * s, pal.dim).mr(px(1. * s)));

@@ -282,6 +282,7 @@ pub fn review_look(shell: &Shell) -> Look {
                 )
         },
         row,
+        decision: crate::screens::review::plain_decision,
         button,
         eyebrow: |shell, text| {
             typo::caps(11., 800, 120)
@@ -310,8 +311,8 @@ pub fn hand_scrub_ink(shell: &Shell) -> crate::theme::Ink {
     bx(&shell.ui).on_felt_mut
 }
 
-/// The window's height the navigation and the heading take over the hand
-/// list's sheet.
-pub fn hand_list_chrome(_: &Shell) -> f32 {
-    96. * super::scale()
+/// The room kept in the window under the hand list's table: the sheet's
+/// own edge under its content.
+pub fn hand_list_foot(_: &Shell) -> f32 {
+    (super::chrome::SHEET_PAD + kit::SHEET_DROP + 8.) * super::scale()
 }
