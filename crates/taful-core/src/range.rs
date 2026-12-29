@@ -65,6 +65,23 @@ impl HandClass {
         v
     }
 
+    /// Whether `other` is one step away: each card at most one rank off in
+    /// the same shape (pair, suited, offsuit), or the same ranks suited
+    /// against offsuit.
+    pub fn is_neighbour(self, other: HandClass) -> bool {
+        use HandClass::{Offsuit, Pair, Suited};
+        let near = |a: Rank, b: Rank| a.index().abs_diff(b.index()) <= 1;
+        self != other
+            && match (self, other) {
+                (Pair(a), Pair(b)) => near(a, b),
+                (Suited(a, b), Suited(c, d)) | (Offsuit(a, b), Offsuit(c, d)) => {
+                    near(a, c) && near(b, d)
+                }
+                (Suited(a, b), Offsuit(c, d)) | (Offsuit(a, b), Suited(c, d)) => (a, b) == (c, d),
+                _ => false,
+            }
+    }
+
     /// Number of hand classes (13 pairs + 78 suited + 78 offsuit).
     pub const COUNT: usize = 169;
 
@@ -409,6 +426,25 @@ impl fmt::Display for Range {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn neighbours_are_one_step_away() {
+        let c = |s: &str| HandClass::all().find(|c| c.to_string() == s).unwrap();
+        for (a, b, near) in [
+            ("77", "88", true),
+            ("77", "99", false),
+            ("JTs", "T9s", true),
+            ("JTs", "J9s", true),
+            ("JTs", "J8s", false),
+            ("JTs", "JTo", true),
+            ("JTs", "J9o", false),
+            ("JTs", "JJ", false),
+            ("JTs", "JTs", false),
+        ] {
+            assert_eq!(c(a).is_neighbour(c(b)), near, "{a} {b}");
+            assert_eq!(c(b).is_neighbour(c(a)), near, "{b} {a}");
+        }
+    }
 
     #[test]
     fn class_index_roundtrip() {

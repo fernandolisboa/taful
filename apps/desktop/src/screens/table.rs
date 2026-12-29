@@ -523,7 +523,7 @@ impl TableScreen {
                 let opponent = self.opponent.as_deref();
                 self.question = t
                     .preflop
-                    .spot(self.kind, seed)
+                    .spot_against(self.kind, opponent, seed)
                     .ok()
                     .map(|s| DrillSpot::Preflop(Box::new(s.against(opponent))));
                 self.question_landed(cx);

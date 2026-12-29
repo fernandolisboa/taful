@@ -20,9 +20,11 @@ use taful_core::config::GameConfig;
 use taful_core::engine::Phase;
 use taful_core::grading::{Thresholds, grade};
 use taful_core::iso::{Flop, SuitPerm, deal_weights};
+use taful_core::range::HandClass;
 use taful_solver::format::FormatError;
 use taful_solver::postflop::{PostflopFile, SpotGeometry, geometry};
 
+use crate::difficulty::{self, Aim, Candidate, Difficulty, MIN_REACH, Options};
 use crate::preflop::{Action, BB_CHIPS, Card, GameState, Hand, Position, Seat};
 pub use crate::preflop::{GradedDecision, VsProfile};
 pub use crate::template::NodeType;
@@ -509,7 +511,8 @@ impl PostflopTrainer {
     /// by id (`None` = any). The flop is weighted by real frequency and
     /// relabeled by a random suit permutation; the line is sampled from both
     /// ranges' aggregate frequencies, stopping at a random flop or turn
-    /// decision; hands are drawn from each player's reach there.
+    /// decision; hands are drawn from each player's reach there, hero's
+    /// favouring close choices (D35).
     pub fn spot(&self, spot: Option<&str>, seed: u64) -> Result<PostflopSpot, PostflopError> {
         self.generate(
             &SpotRequest {
@@ -543,11 +546,13 @@ impl PostflopTrainer {
     ) -> Result<PostflopSpot, PostflopError> {
         let mut rng = ChaCha8Rng::seed_from_u64(seed);
         let mut rivers = RIVER_SOLVES;
+        let aim = Aim::draw(&mut rng);
         for attempt in 0..ATTEMPTS {
             // The first half deals from the cycle; when a request only fits
             // flops already dealt in it, the second half uses every flop.
             let cycle = attempt < ATTEMPTS / 2;
-            if let Some(s) = self.try_generate(req, &mut rng, &mut rivers, cycle)? {
+            let choosy = attempt < CHOOSY_ATTEMPTS;
+            if let Some(s) = self.try_generate(req, aim, &mut rng, &mut rivers, cycle, choosy)? {
                 return Ok(s);
             }
         }
@@ -566,9 +571,11 @@ impl PostflopTrainer {
     fn try_generate(
         &self,
         req: &SpotRequest<'_>,
+        aim: Aim,
         rng: &mut ChaCha8Rng,
         rivers: &mut usize,
         cycle: bool,
+        choosy: bool,
     ) -> Result<Option<PostflopSpot>, PostflopError> {
         let cfg = match req.spot {
             Some(id) => self
@@ -687,45 +694,96 @@ impl PostflopTrainer {
             }
         }
 
-        self.spot_at(cfg, walk, None, fallback, rng)
+        // A river deal costs a solve: take what it offers.
+        let choosy = choosy && walk.street() != Street::River;
+        let Some(hand) = self.draw_hero(&walk, req.missed, aim, choosy, rng)? else {
+            return Ok(None);
+        };
+        self.spot_at(cfg, walk, hand, fallback, rng)
     }
 
-    /// The question at `walk`'s node: hero (who acts there) holds `hand`, or
-    /// one drawn from the reach, and the villain's hand is drawn. `None`
-    /// when a side has no hand to hold there.
+    /// Hero's hand at `walk`'s node, from hero's reach by difficulty (D35).
+    /// `None` when hero has no hand to hold there or, if `choosy`, none that
+    /// fits the aim (or is near the missed hand).
+    fn draw_hero(
+        &self,
+        walk: &Walk,
+        missed: Option<HandClass>,
+        aim: Aim,
+        choosy: bool,
+        rng: &mut ChaCha8Rng,
+    ) -> Result<Option<Hand>, PostflopError> {
+        let node = walk.node().ok_or(PostflopError::NoData)?;
+        let dead = CardSet::from_cards(walk.board());
+        let reach = walk.reach(node.side);
+        let live: Vec<(Hand, f32)> = (0..NUM_COMBOS)
+            .map(|h| (Hand::from_combo(h).expect("<1326"), reach[h]))
+            .filter(|(hand, r)| *r > 0.0 && !hand.mask().intersects(dead))
+            .collect();
+        let top = live.iter().map(|(_, r)| *r).fold(0.0, f32::max);
+        let vs_profile = walk.vs_profile().is_some();
+        let mut all: Vec<Candidate<Hand>> = live
+            .into_iter()
+            .filter(|(_, r)| *r >= MIN_REACH * top)
+            .filter_map(|(hand, r)| {
+                let freqs = walk.strategy(hand)?;
+                let evs = if vs_profile {
+                    walk.profile_ev_bb(hand)?
+                } else {
+                    walk.ev_bb(hand)?
+                };
+                let o = Options {
+                    actions: &node.actions,
+                    freqs: &freqs,
+                    evs: &evs,
+                    pot_bb: node.pot as f64 / BB_CHIPS as f64,
+                    tolerance_bb: node.tolerance_bb,
+                    vs_profile,
+                };
+                Some(Candidate::new(hand, r, &o, &self.thresholds))
+            })
+            .collect();
+        if let Some(missed) = missed {
+            if let Some(c) = difficulty::draw_near(&all, missed, |h| HandClass::of(*h), rng) {
+                return Ok(Some(c.item));
+            }
+            if choosy {
+                return Ok(None);
+            }
+            if all.iter().any(|c| c.difficulty == Difficulty::Close) {
+                all.retain(|c| c.difficulty == Difficulty::Close);
+            }
+        }
+        let hand = if choosy {
+            // Not holding out for a fold: half the decisions have none.
+            aim.hit_difficulty(&all, rng)
+        } else {
+            aim.nearest(&all, rng)
+        };
+        Ok(hand.map(|c| c.item))
+    }
+
+    /// The question at `walk`'s node: hero (who acts there) holds `hand` and
+    /// the villain's hand is drawn from the reach. `None` when the villain
+    /// has no hand to hold there.
     pub(crate) fn spot_at(
         &self,
         cfg: &SpotConfig,
         walk: Walk,
-        hand: Option<Hand>,
+        hero_hand: Hand,
         fallback: Option<String>,
         rng: &mut ChaCha8Rng,
     ) -> Result<Option<PostflopSpot>, PostflopError> {
         let node = walk.node().ok_or(PostflopError::NoData)?;
         let hero_p = node.side;
         let dead = CardSet::from_cards(walk.board());
-        let draw = |rng: &mut ChaCha8Rng, r: &[f32], dead: CardSet, need_live: bool| {
-            let hs: Vec<usize> = (0..NUM_COMBOS)
-                .filter(|&h| {
-                    let hand = Hand::from_combo(h).expect("<1326");
-                    r[h] > 0.0
-                        && !hand.mask().intersects(dead)
-                        && (!need_live || walk.strategy(hand).is_some())
-                })
-                .collect();
-            hs.choose_weighted(rng, |&h| r[h])
-                .ok()
-                .map(|&h| Hand::from_combo(h).expect("<1326"))
-        };
-        let Some(hero_hand) = hand.or_else(|| draw(rng, walk.reach(hero_p), dead, true)) else {
-            return Ok(None);
-        };
-        let Some(villain_hand) = draw(
-            rng,
-            walk.reach(hero_p ^ 1),
-            dead.union(hero_hand.mask()),
-            false,
-        ) else {
+        let dead = dead.union(hero_hand.mask());
+        let reach = walk.reach(hero_p ^ 1);
+        let live: Vec<(Hand, f32)> = (0..NUM_COMBOS)
+            .map(|h| (Hand::from_combo(h).expect("<1326"), reach[h]))
+            .filter(|(hand, r)| *r > 0.0 && !hand.mask().intersects(dead))
+            .collect();
+        let Ok(&(villain_hand, _)) = live.choose_weighted(rng, |(_, r)| *r) else {
             return Ok(None);
         };
         let pos = walk.positions();
@@ -809,6 +867,10 @@ impl PostflopTrainer {
 
 /// Deals tried by [`PostflopTrainer::generate`] before giving up.
 const ATTEMPTS: usize = 60;
+/// The first of those deals hold out for a hand of the difficulty aimed at:
+/// at some decisions every hand has one obvious action. Few, because each
+/// can load another library file.
+const CHOOSY_ATTEMPTS: usize = 10;
 /// River solves one [`PostflopTrainer::generate`] call may run (each is
 /// about 0.4 s in release; solving off the UI thread is an M6 follow-up).
 const RIVER_SOLVES: usize = 8;
@@ -836,6 +898,9 @@ pub struct SpotRequest<'a> {
     pub street: Option<Street>,
     pub node_type: Option<NodeType>,
     pub hero: Option<Position>,
+    /// A hand class missed before: ask about it or a neighbour where that
+    /// is a close choice on the board dealt, else about another close one.
+    pub missed: Option<HandClass>,
     /// Bot profile id the villain plays (`None` = the reference). A file
     /// without that profile's data deals a reference spot instead and says
     /// so in [`PostflopSpot::fallback`] (#27).
@@ -968,6 +1033,36 @@ mod tests {
             Thresholds::default(),
         )
         .expect("fixture library opens")
+    }
+
+    /// #147: postflop questions favour close choices too, and a review asks
+    /// about the missed hand or a neighbour where the board makes it one.
+    #[test]
+    fn spots_are_worth_thinking_about() {
+        let t = trainer();
+        let (mut clear, mut near) = (0, 0);
+        for seed in 0..120 {
+            let s = t.spot(None, seed).unwrap();
+            let d = t.grade(&s, 0).unwrap();
+            clear += u32::from(d.difficulty(&t.thresholds) == Difficulty::Clear);
+            if d.difficulty(&t.thresholds) != Difficulty::Close {
+                continue;
+            }
+            // Asked again on a fresh suit relabeling: always a close hand.
+            let missed = HandClass::of(s.hand);
+            let req = SpotRequest {
+                missed: Some(missed),
+                ..SpotRequest::default()
+            };
+            let again = t.generate(&req, seed).unwrap();
+            let d = t.grade(&again, 0).unwrap();
+            assert_ne!(d.difficulty(&t.thresholds), Difficulty::Clear, "{seed}");
+            let asked = HandClass::of(again.hand);
+            near += u32::from(asked == missed || asked.is_neighbour(missed));
+        }
+        println!("{clear} clear, {near} near");
+        assert!(clear * 100 <= 35 * 120, "{clear} of 120 clear");
+        assert!(near >= 40, "only {near} near the missed hand");
     }
 
     /// Postflop spots' stories (#53) rebuild the preflop line, deal the

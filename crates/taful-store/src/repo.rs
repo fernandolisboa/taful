@@ -962,6 +962,22 @@ impl Store {
         Ok(rows.collect::<rusqlite::Result<_>>()?)
     }
 
+    /// The hand of the latest mistake that reviewed `item_id`, if any.
+    pub fn last_missed_hand(&self, item_id: &str) -> Result<Option<String>> {
+        Ok(self
+            .conn()
+            .query_row(
+                "SELECT d.hero_combo FROM review_log l
+                 JOIN decisions d ON d.id = l.source_id
+                 WHERE l.item_id = ?1 AND l.source_kind = 'decision'
+                     AND d.grade IN ('inaccuracy', 'mistake', 'blunder')
+                 ORDER BY l.reviewed_at DESC, l.rowid DESC LIMIT 1",
+                params![item_id],
+                |r| r.get(0),
+            )
+            .optional()?)
+    }
+
     /// EV loss per leak bucket over the last `window` decisions that have a
     /// context, worst total first.
     pub fn bucket_stats(&self, window: u32) -> Result<Vec<BucketStats>> {

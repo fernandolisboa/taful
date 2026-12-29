@@ -9,12 +9,13 @@ use std::sync::Arc;
 
 use serde_json::json;
 use taful_core::action::Street;
-use taful_core::grading::Grade;
+use taful_core::grading::{Grade, Thresholds};
 use taful_core::iso::Flop;
 use taful_core::range::HandClass;
 use taful_core::srs::Rating;
 use taful_store::{DecisionContext, DecisionRow, HandRow, NewDecision, NewHand};
 
+use crate::difficulty::Difficulty;
 use crate::hand::{FullHand, HandEnd, Replay};
 use crate::hand_history::Site;
 use crate::import::Ungraded;
@@ -44,6 +45,17 @@ pub const LEAK_MIN_DECISIONS: u32 = 10;
 pub const TOP_LEAKS: usize = 3;
 /// Hands kept in the hand-review list.
 pub const RECENT_HANDS: u32 = 30;
+
+/// Which hand a spot of a template deals.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum HandPick {
+    /// By difficulty, from hero's range.
+    Any,
+    /// The missed class or a neighbour.
+    Near(HandClass),
+    /// This class (preflop only).
+    Exactly(HandClass),
+}
 
 /// Why a spot template could not be dealt.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -98,13 +110,26 @@ impl Trainers {
 
     /// A spot of `template` (a review of a past mistake, spec §13): same
     /// configuration, line, history, hero position and opponent, a fresh
-    /// board of the same family and fresh hands.
+    /// board of the same family and fresh hands, favouring close choices
+    /// (D35).
     pub fn spot_for_template(
         &self,
         t: &SpotTemplate,
         seed: u64,
     ) -> std::result::Result<DrillSpot, TemplateError> {
-        self.spot_of(t, None, seed)
+        self.spot_of(t, HandPick::Any, seed)
+    }
+
+    /// As [`Self::spot_for_template`], asking again about a hand missed
+    /// there: the same hand class or a neighbour (D35). On a fresh board
+    /// where none of them is a close choice, another close hand.
+    pub fn spot_near_miss(
+        &self,
+        t: &SpotTemplate,
+        missed: HandClass,
+        seed: u64,
+    ) -> std::result::Result<DrillSpot, TemplateError> {
+        self.spot_of(t, HandPick::Near(missed), seed)
     }
 
     /// A spot of the preflop `template` with a hand of `class` (a range
@@ -118,13 +143,13 @@ impl Trainers {
         if !t.is_preflop() {
             return Err(TemplateError::Gone);
         }
-        self.spot_of(t, Some(class), seed)
+        self.spot_of(t, HandPick::Exactly(class), seed)
     }
 
     fn spot_of(
         &self,
         t: &SpotTemplate,
-        class: Option<HandClass>,
+        pick: HandPick,
         seed: u64,
     ) -> std::result::Result<DrillSpot, TemplateError> {
         if t.config != self.config_key() {
@@ -149,9 +174,11 @@ impl Trainers {
             {
                 return Err(TemplateError::Gone);
             }
-            let spot = match class {
-                Some(c) => self.preflop.spot_with_class(node, c, seed),
-                None => self.preflop.spot_at(node, seed),
+            let vs = t.opponent.as_deref();
+            let spot = match pick {
+                HandPick::Exactly(c) => self.preflop.spot_with_class(node, c, seed),
+                HandPick::Near(c) => self.preflop.spot_near(node, c, vs, seed),
+                HandPick::Any => self.preflop.spot_at_against(node, vs, seed),
             }
             .map_err(|_| TemplateError::Unavailable)?;
             // Deals run in the background, answers on the UI thread: a
@@ -180,6 +207,10 @@ impl Trainers {
                 texture: t.texture.as_deref(),
                 script: Some(&t.postflop),
                 hero: Some(t.hero),
+                missed: match pick {
+                    HandPick::Near(c) => Some(c),
+                    HandPick::Any | HandPick::Exactly(_) => None,
+                },
                 opponent: t.opponent.as_deref(),
                 ..SpotRequest::default()
             },
@@ -575,9 +606,20 @@ impl App {
         })?)
     }
 
-    /// Feed the FSRS queue (spec §13): a decision below `Correct` creates or
-    /// updates its template's item; any decision on an existing item reviews
-    /// it.
+    /// The hand class of the latest mistake that reviewed the
+    /// item (what its next review asks about, D35).
+    pub(crate) fn last_missed_class(&self, item_id: &str) -> Result<Option<HandClass>> {
+        Ok(self
+            .store
+            .last_missed_hand(item_id)?
+            .and_then(|h| h.parse().ok())
+            .map(HandClass::of))
+    }
+
+    /// Feed the FSRS queue (spec §13) from play: a decision below `Correct`
+    /// creates or updates its template's item. A right answer reviews an
+    /// existing item only when it is due and the hand was a close choice
+    /// (D35): an easy fold says nothing about the mistake.
     pub(crate) fn review_decision(
         &self,
         d: &GradedDecision,
@@ -585,11 +627,19 @@ impl App {
         id: &str,
     ) -> Result<()> {
         let key = ctx.template.key();
-        let exists = self
-            .store
-            .review_item(ItemKind::SpotTemplate.id(), &key)?
-            .is_some();
-        if exists || d.grade > Grade::Correct {
+        let counts = || -> Result<bool> {
+            let due = self
+                .store
+                .review_item(ItemKind::SpotTemplate.id(), &key)?
+                .is_some_and(|item| item.due <= self.store.now());
+            Ok(due && {
+                let shipped = Thresholds::default();
+                let t = self.trainers.as_ref();
+                let t = t.map_or(&shipped, |t| t.preflop.thresholds());
+                d.difficulty(t) == Difficulty::Close
+            })
+        };
+        if d.grade > Grade::Correct || counts()? {
             self.scheduler.review(
                 &self.store,
                 ItemKind::SpotTemplate,
@@ -1551,6 +1601,172 @@ mod tests {
         assert!(r.decisions.is_empty());
         assert_eq!(r.summary.hero_hand, Some(h.hero_hand()));
         assert!(a.recent_hands().unwrap().iter().any(|s| s.id == id));
+    }
+
+    /// The worst answer to `spot`, when it is a mistake.
+    fn miss(t: &Trainers, spot: &DrillSpot) -> Option<GradedDecision> {
+        spot.actions(t)
+            .into_iter()
+            .map(|a| t.answer(spot, a).unwrap())
+            .max_by(|a, b| a.ev_loss_bb.total_cmp(&b.ev_loss_bb))
+            .filter(|d| d.grade > Grade::Correct)
+    }
+
+    /// #147: a review asks about the missed hand class or a neighbour, and
+    /// at most 20% of the reviews have an obvious answer.
+    #[test]
+    fn reviews_ask_about_the_missed_hand_or_a_neighbour() {
+        use std::sync::atomic::Ordering;
+
+        use crate::i18n::Locale;
+        use crate::preflop::SpotKind;
+        use crate::review::DAY_MS;
+        use crate::review_session::ReviewPrompt;
+
+        let (mut reviews, mut clear, mut same) = (0, 0, 0);
+        let (mut a, clock) = app_at(1_000_000);
+        let t = a.trainers().unwrap();
+        let mut last_missed = std::collections::HashMap::new();
+        for seed in 0.. {
+            if reviews == 120 {
+                break;
+            }
+            let kind = SpotKind::ALL[seed as usize % SpotKind::ALL.len()];
+            let vs = [None, Some("nit"), None, Some("maniac")][seed as usize % 4];
+            let spot = t.preflop.spot_against(kind, vs, seed).unwrap().against(vs);
+            let spot = DrillSpot::Preflop(Box::new(spot));
+            let Some(d) = miss(&t, &spot) else { continue };
+            let ctx = spot.context(&t);
+            a.record_spot_decision(&d, &ctx, None).unwrap();
+            last_missed.insert(ctx.template.key(), HandClass::of(spot.hand()));
+            // A day covers every rating a miss can get; an item missed
+            // earlier may come up first.
+            clock.fetch_add(DAY_MS, Ordering::SeqCst);
+            let Some(ReviewPrompt::Spot {
+                item_id,
+                template,
+                spot: again,
+            }) = a.next_review(Locale::PtBr).unwrap()
+            else {
+                panic!("the mistake is due");
+            };
+            let missed = last_missed[&template.key()];
+            let asked = HandClass::of(again.hand());
+            assert!(
+                asked == missed || asked.is_neighbour(missed),
+                "{missed} missed, {asked} asked"
+            );
+            let acts = again.actions(&t);
+            let best = acts[t.answer(&again, acts[0]).unwrap().best()];
+            let d = a.answer_spot_review(&item_id, &again, best).unwrap();
+            reviews += 1;
+            same += u32::from(asked == missed);
+            clear += u32::from(d.difficulty(t.preflop.thresholds()) == Difficulty::Clear);
+        }
+        println!("{clear} of {reviews} clear, {same} the same class");
+        assert!(clear * 5 <= reviews, "{clear} of {reviews} clear");
+        assert!(same < reviews, "neighbours come up too");
+    }
+
+    /// #147: leak drills deal like spot mode, and a mistake on the same
+    /// template that did not review the item (a range trainer review) does
+    /// not change what the item asks.
+    #[test]
+    fn drills_favour_close_hands_and_items_keep_their_own_mistake() {
+        use crate::preflop::SpotKind;
+
+        let (mut a, _) = app_at(1_000_000);
+        let t = a.trainers().unwrap();
+        let bucket = LeakBucket {
+            spot: PREFLOP.into(),
+            street: Street::Preflop,
+            node_type: NodeType::Preflop(SpotKind::Vs3Bet),
+            texture: None,
+            opponent: None,
+        };
+        let clear = (0..200)
+            .filter(|&seed| {
+                let s = t.spot_for_bucket(&bucket, seed).unwrap();
+                let d = t.answer(&s, s.actions(&t)[0]).unwrap();
+                d.difficulty(t.preflop.thresholds()) == Difficulty::Clear
+            })
+            .count();
+        assert!(clear <= 70, "{clear} of 200 clear");
+
+        let (spot, d) = (0..)
+            .map(|seed| t.spot_for_bucket(&bucket, seed).unwrap())
+            .find_map(|s| miss(&t, &s).map(|d| (s, d)))
+            .unwrap();
+        let ctx = spot.context(&t);
+        a.record_spot_decision(&d, &ctx, None).unwrap();
+        let item = a
+            .store
+            .review_item("spot_template", &ctx.template.key())
+            .unwrap()
+            .unwrap();
+        let class = HandClass::of(spot.hand());
+        let (other, d) = (0..)
+            .map(|seed| t.spot_for_template(&ctx.template, seed).unwrap())
+            .filter(|s| HandClass::of(s.hand()) != class)
+            .find_map(|s| miss(&t, &s).map(|d| (s, d)))
+            .unwrap();
+        a.store_decision(None, &d, &other.context(&t), None)
+            .unwrap();
+        assert_eq!(a.last_missed_class(&item.id).unwrap(), Some(class));
+    }
+
+    /// #147: in free play a right answer leaves a mistake's item alone when
+    /// the hand was obvious (even once due) or the item is not due; a right
+    /// answer to a close choice reviews it once due.
+    #[test]
+    fn easy_answers_in_free_play_do_not_clear_a_mistake() {
+        use std::sync::atomic::Ordering;
+
+        use crate::review::DAY_MS;
+
+        let (mut a, clock) = app_at(1_000_000);
+        let t = a.trainers().unwrap();
+        let tpl = SpotTemplate::parse(&format!("v2|{}|preflop||-|UTG|reference", t.config_key()))
+            .unwrap();
+        let find = |difficulty: Difficulty| {
+            (0..200)
+                .map(|seed| t.spot_for_template(&tpl, seed).unwrap())
+                .find_map(|s| {
+                    let d = miss(&t, &s)?;
+                    (d.difficulty(t.preflop.thresholds()) == difficulty).then_some((s, d))
+                })
+                .unwrap()
+        };
+        let right = |s: &DrillSpot, d: &GradedDecision| t.answer(s, d.actions[d.best()]).unwrap();
+        let (close, missed) = find(Difficulty::Close);
+        let (easy, easy_missed) = find(Difficulty::Clear);
+        let ctx = close.context(&t);
+        a.record_spot_decision(&missed, &ctx, None).unwrap();
+        let item = |a: &App| {
+            a.store
+                .review_item("spot_template", &tpl.key())
+                .unwrap()
+                .unwrap()
+        };
+        let before = item(&a);
+
+        a.record_spot_decision(&right(&easy, &easy_missed), &ctx, None)
+            .unwrap();
+        a.record_spot_decision(&right(&close, &missed), &ctx, None)
+            .unwrap();
+        assert_eq!(item(&a), before, "not due");
+        clock.fetch_add(DAY_MS, Ordering::SeqCst);
+        a.record_spot_decision(&right(&easy, &easy_missed), &ctx, None)
+            .unwrap();
+        assert_eq!(item(&a), before, "due, but nothing to think about");
+        a.record_spot_decision(&right(&close, &missed), &ctx, None)
+            .unwrap();
+        let after = item(&a);
+        assert_eq!(after.reps, before.reps + 1);
+        assert!(after.due > a.now());
+        // A miss always counts.
+        a.record_spot_decision(&easy_missed, &ctx, None).unwrap();
+        assert_eq!(item(&a).reps, after.reps + 1);
     }
 
     #[test]
