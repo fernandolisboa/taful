@@ -559,6 +559,9 @@ pub struct ReviewedDecision {
     /// Graded against a bot profile: `hand_evs` are hero's best-response
     /// EVs against it, and this holds the reference EVs and both lines.
     pub vs_profile: Option<VsProfile>,
+    /// See [`GradedDecision::in_range`]; `true` for decisions stored before
+    /// D39, which were graded by frequency.
+    pub in_range: bool,
 }
 
 /// A stored hand, ready to step through (spec §15.1 #5).
@@ -652,7 +655,11 @@ fn decision_json(d: &GradedDecision) -> (serde_json::Value, serde_json::Value) {
             "ev_gap": v.ev_gap_bb,
         });
     }
-    (ev, json!({ "hand": d.hand_freqs, "range": d.range_freqs }))
+    let mut freqs = json!({ "hand": d.hand_freqs, "range": d.range_freqs });
+    if !d.in_range {
+        freqs["in_range"] = json!(false);
+    }
+    (ev, freqs)
 }
 
 fn floats(v: &serde_json::Value) -> Vec<f32> {
@@ -1147,6 +1154,7 @@ impl App {
                     ev_loss_bb: d.ev_loss,
                     grade: grade_from_id(&d.grade)?,
                     vs_profile: vs_from_json(&d.ev_per_action),
+                    in_range: d.frequencies["in_range"].as_bool().unwrap_or(true),
                 })
             })
             .filter(|d| d.step < states.len())
@@ -1833,7 +1841,7 @@ mod tests {
     fn hands_are_stored_and_replayed() {
         let mut a = app();
         let t = a.trainers().unwrap();
-        let mut stored = 0;
+        let (mut stored, mut outside, mut counted) = (0, 0, 0);
         for seed in 0..40 {
             let mut h = FullHand::new(&t.preflop, t.post(), None, seed).unwrap();
             while h.end.is_none() {
@@ -1849,10 +1857,16 @@ mod tests {
             for (rd, hd) in r.decisions.iter().zip(&h.decisions) {
                 assert_eq!(rd.step, hd.step);
                 assert_eq!(rd.grade, hd.graded.grade);
+                assert_eq!(rd.in_range, hd.graded.in_range);
+                outside += u32::from(!rd.in_range);
+                counted += u32::from(rd.in_range && hd.context.street == Street::Preflop);
                 assert_eq!(r.states[rd.step].to_act(), Some(h.hero));
             }
             assert_eq!(r.summary.hero_hand, Some(h.hero_hand()));
         }
+        // Hands outside the reference's range have no mix to deviate from.
+        assert!(outside > 0);
+        assert_eq!(a.deviation().unwrap().decisions, counted);
         let all = a.hands().unwrap();
         assert_eq!(all.len(), stored);
         for h in &all {

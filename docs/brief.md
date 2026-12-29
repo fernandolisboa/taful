@@ -44,7 +44,7 @@ Waves below describe sequencing, not scope: every format in §1 is part of the p
 
   | Grade | Absolute | Relative |
   |---|---|---|
-  | best | played by the reference at ≥ 10% frequency, or within solver tolerance of max EV | — |
+  | best | played by the reference at ≥ 10% frequency (for a hand in its range, D39), or within solver tolerance of max EV | — |
   | correct | < 0.1bb | < 2% of pot |
   | inaccuracy | < 0.5bb | < 5% of pot |
   | mistake | < 2bb | < 15% of pot |

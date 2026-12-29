@@ -281,6 +281,7 @@ pub fn hand_open(shell: &mut Shell, cx: &mut Context<Shell>) -> AnyElement {
             grade: d.grade,
             thresholds_version: 0,
             vs_profile: d.vs_profile.clone(),
+            in_range: d.in_range,
         });
     let mut side = kit::panel(&pal).w(px(side_w));
     if let (Some(g), Some(d)) = (&graded, decision) {
