@@ -41,8 +41,7 @@ pub enum Difficulty {
     Free,
 }
 
-/// Under this reach the reference does not bring a hand to a decision. It is
-/// the reach under which the postflop library keeps no strategy, and three
+/// Under this reach the reference does not bring a hand to a decision. Three
 /// choices the reference makes 10% of the time (all `Best`) stay above it.
 const NO_REACH: f32 = 0.001;
 
@@ -91,8 +90,10 @@ impl Options<'_> {
         let best = argmax(self.evs);
         // Against a profile too: where the exploit is not what the reference
         // always plays, there is something to think about.
-        let pure = !self.in_range || self.freqs.get(best).is_none_or(|&f| f > PURE_FREQ);
-        let usual = self.vs_profile && self.in_range && best == argmax(self.freqs);
+        // Outside the range the mix is noise (D39): only the EVs tell.
+        let noise = !self.in_range && !self.vs_profile;
+        let pure = noise || self.freqs.get(best).is_none_or(|&f| f > PURE_FREQ);
+        let usual = self.vs_profile && best == argmax(self.freqs);
         if (pure && self.gap() > CLOSE_GAP_BB) || (usual && self.gap() > WIDE_GAP_BB) {
             return Difficulty::Clear;
         }
@@ -235,5 +236,35 @@ impl Aim {
             .chain(SHARES.iter().map(|(d, _)| *d))
             .flat_map(|difficulty| [self.folds, !self.folds].map(|folds| Aim { difficulty, folds }))
             .find_map(|aim| aim.hit(all, rng))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A hand the reference never has here is as hard as its EVs say; its
+    /// frequencies, however mixed, do not make it a close choice (D39).
+    #[test]
+    fn outside_the_range_only_the_evs_make_a_choice_close() {
+        let t = Thresholds::default();
+        let of = |in_range, vs_profile, evs: &[f32]| {
+            Options {
+                actions: &[Action::Fold, Action::Call],
+                freqs: &[0.95, 0.05],
+                evs,
+                pot_bb: 10.0,
+                tolerance_bb: 0.01,
+                vs_profile,
+                in_range,
+            }
+            .difficulty(&t)
+        };
+        let far = [0.0, -4.0];
+        assert_eq!(of(true, false, &far), Difficulty::Close);
+        assert_eq!(of(false, false, &far), Difficulty::Clear);
+        // Against a profile the range changes nothing.
+        assert_eq!(of(true, true, &far), of(false, true, &far));
+        assert_eq!(of(false, false, &[0.0, -0.05]), Difficulty::Free);
     }
 }

@@ -555,6 +555,9 @@ pub struct ReviewedDecision {
     pub range_freqs: Vec<f32>,
     pub pot_bb: f64,
     pub ev_loss_bb: f64,
+    /// See [`GradedDecision::tolerance_bb`]; 0 for decisions stored before
+    /// D39, which did not keep it.
+    pub tolerance_bb: f64,
     pub grade: Grade,
     /// Graded against a bot profile: `hand_evs` are hero's best-response
     /// EVs against it, and this holds the reference EVs and both lines.
@@ -643,7 +646,7 @@ fn grade_from_id(id: &str) -> Option<Grade> {
 
 fn decision_json(d: &GradedDecision) -> (serde_json::Value, serde_json::Value) {
     let actions: Vec<String> = d.actions.iter().map(|a| a.to_string()).collect();
-    let mut ev = json!({ "actions": actions, "ev": d.hand_evs });
+    let mut ev = json!({ "actions": actions, "ev": d.hand_evs, "tolerance": d.tolerance_bb });
     // Against a profile `ev` is against the profile; the reference EVs and
     // both lines come along for the review (spec §8 payload).
     if let Some(v) = &d.vs_profile {
@@ -1152,6 +1155,7 @@ impl App {
                     actions,
                     pot_bb: d.pot,
                     ev_loss_bb: d.ev_loss,
+                    tolerance_bb: d.ev_per_action["tolerance"].as_f64().unwrap_or(0.0),
                     grade: grade_from_id(&d.grade)?,
                     vs_profile: vs_from_json(&d.ev_per_action),
                     in_range: d.frequencies["in_range"].as_bool().unwrap_or(true),
@@ -1858,6 +1862,7 @@ mod tests {
                 assert_eq!(rd.step, hd.step);
                 assert_eq!(rd.grade, hd.graded.grade);
                 assert_eq!(rd.in_range, hd.graded.in_range);
+                assert!((rd.tolerance_bb - hd.graded.tolerance_bb).abs() < 1e-9);
                 outside += u32::from(!rd.in_range);
                 counted += u32::from(rd.in_range && hd.context.street == Street::Preflop);
                 assert_eq!(r.states[rd.step].to_act(), Some(h.hero));

@@ -1090,9 +1090,10 @@ Issue #156, from the app review (#146).
 
 ### Decision
 - **A hand is outside the range when its reach is under 0.001:** the product of the reference's frequencies for hero's own earlier actions. It is then graded by EV loss alone, as against a profile (D8). An action within the solver's tolerance of the best one is still Best.
-- **Why 0.001.** It is the reach under which the postflop library keeps no strategy, and three actions the reference plays 10% of the time (each one Best) stay above it, so nobody leaves the range by playing Best twice or three times.
+- **Why 0.001.** Low enough that three actions the reference plays 10% of the time (each one Best) stay above it, so nobody leaves the range by playing Best twice or three times.
 - The same rule holds after the flop, and in imported and live hands. Drills are not affected in practice: they deal hands from the range.
-- The mark is stored with the decision (`frequencies.in_range: false`), so the review colors each action by the same rule. The deviation map on the dashboard leaves such decisions out: there is no mix to deviate from.
+- **Difficulty (D35)** follows: against the reference, such a hand is a clear choice when the best action is more than 0.1 bb ahead, however mixed its frequencies look.
+- The mark (`frequencies.in_range: false`) and the solver's tolerance are stored with the decision, so the review colors each action by the same rule. The deviation map on the dashboard leaves such decisions out: there is no mix to deviate from.
 
 ### Measured
 - 3,000 full hands, preflop part, a player who picks the best action 60% of the time and any action otherwise: 22 of 3,147 decisions were at least an Inaccuracy by EV and graded Best, up to 17.4 bb. All 22 had a reach of exactly 0.

@@ -277,7 +277,7 @@ pub fn hand_open(shell: &mut Shell, cx: &mut Context<Shell>) -> AnyElement {
             range_freqs: d.range_freqs.clone(),
             pot_bb: d.pot_bb,
             ev_loss_bb: d.ev_loss_bb,
-            tolerance_bb: 0.,
+            tolerance_bb: d.tolerance_bb,
             grade: d.grade,
             thresholds_version: 0,
             vs_profile: d.vs_profile.clone(),
