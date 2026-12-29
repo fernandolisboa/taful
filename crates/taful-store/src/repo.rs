@@ -482,7 +482,7 @@ impl Store {
                  content_version, due)
              VALUES (?1, ?2, ?2, ?3, ?4, ?5, ?6)
              ON CONFLICT (kind, item_key) DO UPDATE SET deleted_at = NULL,
-                 updated_at = excluded.updated_at, content_version = excluded.content_version,
+                 created_at = excluded.created_at, updated_at = excluded.updated_at, content_version = excluded.content_version,
                  due = excluded.due, stability = NULL, difficulty = NULL, last_review = NULL,
                  reps = 0, lapses = 0
              WHERE review_items.deleted_at IS NOT NULL",

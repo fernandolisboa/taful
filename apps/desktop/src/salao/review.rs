@@ -219,7 +219,9 @@ pub fn review_look(_: &Shell) -> Look {
                 .text(28., 1.2)
                 .flex_none()
                 .mr(px(8.))
+                .relative()
                 .text_color(shell.palette.text)
+                .child(crate::tour::anchor("screen_title"))
                 .child(text)
         },
         panel: |shell, w, content| {

@@ -132,7 +132,7 @@ fn head(shell: &Shell, mark: Mark, title: String, line: String) -> Div {
     let tp = TablePal::new(&shell.ui);
     use taful_app::model::Grade;
     let (tone, lit, word) = match mark {
-        Mark::Turn(_) => (pal.amber, false, shell.ui.i18n.tr("review-your-turn")),
+        Mark::Turn(_) => (pal.amber, false, title.clone()),
         Mark::Right => (pal.grade(Grade::Best), true, title.clone()),
         Mark::Wrong => (pal.grade(Grade::Mistake), true, title.clone()),
         Mark::Grade(g) => (pal.grade(g), true, title.clone()),
@@ -377,7 +377,8 @@ pub fn review(shell: &mut Shell, frame: Frame, cx: &mut Context<Shell>) -> AnyEl
     let (left, right): (Div, Div) = match &frame.item {
         Item::Spot(s) => {
             // The table as shown, with hero's answer on it once given.
-            let story = Story::of(&s.state).ok();
+            // (A state the story cannot be read from keeps the table as asked.)
+            let story = Story::of(&s.state).ok().or_else(|| s.story.clone());
             let scene = story.as_ref().map(|story| {
                 let last = story.states.len().saturating_sub(1);
                 let grades: Vec<_> = s.graded.iter().map(|d| (last, d.grade)).collect();

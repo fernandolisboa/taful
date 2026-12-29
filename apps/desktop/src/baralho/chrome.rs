@@ -324,6 +324,8 @@ fn sheet_page(
                     .pt(u(10.))
                     .pb(u(30.))
                     .text_color(bx.on_felt)
+                    .relative()
+                    .child(crate::tour::anchor("screen_title"))
                     .child(body),
             )
             .into_any_element();

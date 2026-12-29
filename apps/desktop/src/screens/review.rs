@@ -190,7 +190,7 @@ impl Shell {
     }
 
     /// The key a button shows, pressed: a letter answers a spot (F, C, A,
-    /// R or 1–6) or picks a quiz choice (A–D). `true` when it was used.
+    /// R or 1–6) or picks a quiz choice (A–F). `true` when it was used.
     pub(crate) fn review_letter(&mut self, ev: &KeyDownEvent) -> bool {
         let ks = &ev.keystroke;
         if ev.is_held
@@ -497,6 +497,8 @@ pub(crate) fn classic_look(shell: &Shell) -> Look {
         ),
         title: |shell, text| {
             div()
+                .relative()
+                .child(crate::tour::anchor("screen_title"))
                 .flex_none()
                 .text_size(px(shell.ui.theme.text_size.xl))
                 .font_weight(FontWeight::BOLD)
@@ -739,7 +741,7 @@ const BAR_H: f32 = 84.;
 
 impl Shell {
     /// Reads the item on screen into the frame's parts.
-    fn review_frame(&mut self) -> Option<Frame> {
+    fn review_frame(&mut self, due: u32) -> Option<Frame> {
         let ui = self.ui.clone();
         let i18n = &ui.i18n;
         let loc = i18n.locale();
@@ -754,7 +756,6 @@ impl Shell {
         let facts = self.app.review_facts(&item_id).ok().flatten();
         // A texture drill is answered inside its own card.
         let answered = self.review.feedback.is_some() || facts.is_some_and(|f| f.due > now);
-        let due = self.app.due_count().unwrap_or(0);
         let done = self.review.done;
         let total = done + due;
         let n = if answered { done.max(1) } else { done + 1 };
@@ -1296,7 +1297,7 @@ impl Shell {
             );
         }
         if self.review.loaded
-            && let Some(frame) = self.review_frame()
+            && let Some(frame) = self.review_frame(due)
         {
             return by_style!(ui.style, review(self, frame, cx));
         }
