@@ -444,6 +444,8 @@ impl Shell {
             ));
         } else if h.decisions.is_empty() {
             panel = panel.child(muted(ui.i18n.tr("hand-review-no-decisions"), &ui, &p));
+        } else if h.summary.is_unfinished() {
+            panel = panel.child(muted(ui.i18n.tr("hand-review-unfinished"), &ui, &p));
         }
 
         // A narrow pane draws the table smaller to keep the panel beside it;

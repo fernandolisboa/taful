@@ -36,7 +36,7 @@ use crate::template::{NodeType, PREFLOP, SpotContext, SpotTemplate, short_config
 use crate::walk::{Progress, Walk};
 
 /// The button seat in every hand; positions follow from it.
-const BUTTON: Seat = 0;
+pub(crate) const BUTTON: Seat = 0;
 
 /// Why a hand left the reference strategy.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -307,6 +307,28 @@ impl FullHand {
             Some(Tree::Postflop { walk, .. }) => walk.node().map(|n| n.actions).unwrap_or_default(),
             None => Vec::new(),
         }
+    }
+
+    /// Hero's best action before the flop: the one that grades as no loss.
+    pub(crate) fn best_preflop_action(&self, pre: &PreflopTrainer) -> Result<Action, HandError> {
+        let node = self
+            .preflop_node()
+            .filter(|_| self.hero_turn())
+            .ok_or(HandError::NotHeroTurn)?;
+        let opponent = pre.opponent_at(node, &self.seat_profiles, self.hero);
+        let table = Some(self.seat_profiles.as_slice());
+        let d = pre.grade_at(node, self.hero_hand(), 0, opponent.as_deref(), table)?;
+        Ok(d.actions[d.best()])
+    }
+
+    /// Hero folded without being asked: the hand came to a point where
+    /// folding is the only action the strategy has.
+    pub fn folded_without_choice(&self) -> bool {
+        self.state.players()[self.hero].folded
+            && self
+                .decisions
+                .last()
+                .is_none_or(|d| d.graded.actions[d.graded.chosen] != Action::Fold)
     }
 
     /// The chart node, while the hand is before the flop.
@@ -594,6 +616,14 @@ impl FullHand {
                 break;
             };
             if seat == self.hero {
+                // With folding as the only action there is nothing to ask
+                // (or to grade): hero folds and the hand is over.
+                if actions == [Action::Fold] {
+                    self.advance(pre, post, Action::Fold)?;
+                    if self.end.is_none() {
+                        self.end = Some(HandEnd::HeroFolded);
+                    }
+                }
                 break;
             }
             let idx: Vec<usize> = (0..actions.len()).collect();
@@ -1194,6 +1224,35 @@ pub(crate) mod tests {
             assert_eq!(a.decisions, b.decisions);
             assert_eq!(a.end, b.end);
         }
+    }
+
+    /// A point of the chart where folding is all hero can do is not a
+    /// question (#148): hero folds, ungraded, and the hand is over.
+    #[test]
+    fn a_lone_fold_is_not_asked() {
+        let pre = pre();
+        let line = "UTG:f,HJ:r250,CO:r750,BTN:r1650,SB:a";
+        let bb = (0..6).find(|&s| Position::of(6, BUTTON, s) == Position::Bb);
+        let mut h = FullHand::new(&pre, None, bb, 3).unwrap();
+        // The same deal with the other seats on that line.
+        let holes: Vec<_> = h.state.players().iter().map(|p| Some(p.hole)).collect();
+        h.state = GameState::new_with_holes(pre.config().clone(), BUTTON, 0, &holes).unwrap();
+        h.end = None;
+        let line: taful_core::action::Line = line.parse().unwrap();
+        for (_, a) in &line.0 {
+            h.state = h.state.apply(*a).unwrap();
+        }
+        let node = pre.node_at(&line).unwrap();
+        assert_eq!(pre.actions(node), [Action::Fold]);
+        h.tree = Some(Tree::Preflop(node));
+        h.decisions.clear();
+        h.run_bots(&pre, None).unwrap();
+        assert!(h.end.is_some());
+        assert!(h.hero_actions(&pre).is_empty());
+        assert!(h.decisions.is_empty());
+        assert!(h.state.players()[h.hero].folded);
+        assert!(h.folded_without_choice());
+        assert_eq!(h.hero_net_bb(), Some(-1.0));
     }
 
     #[test]
