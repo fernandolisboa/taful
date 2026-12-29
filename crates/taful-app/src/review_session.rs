@@ -14,7 +14,7 @@ use std::sync::Arc;
 use taful_content::quiz::{Answer, RenderedQuestion};
 use taful_core::calc::ExerciseKind;
 use taful_core::srs::Rating;
-use taful_store::{Hold, ReviewItem};
+use taful_store::{Hold, Millis, ReviewItem};
 
 use crate::calc_trainer::CalcRound;
 use crate::i18n::Locale;
@@ -110,10 +110,34 @@ const TEXTURE: &str = "texture_drill";
 /// Deals tried for a spot template before it is skipped for now.
 const TEMPLATE_TRIES: usize = 3;
 
+/// What the review screen says about an item besides its prompt (#152).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct ReviewFacts {
+    /// When the item entered the queue.
+    pub since: Millis,
+    /// Reviews answered so far; the one on screen is the next.
+    pub reviews: u32,
+    /// When it is due: now or earlier while it waits for an answer, the
+    /// next date once answered.
+    pub due: Millis,
+}
+
 /// Due items read per [`App::next_review`] call.
 const SCAN: u32 = 100;
 
 impl App {
+    /// The queue facts of an item, `None` once it has left the queue.
+    pub fn review_facts(&self, item_id: &str) -> Result<Option<ReviewFacts>> {
+        Ok(self
+            .store
+            .review_item_by_id(item_id)?
+            .map(|item| ReviewFacts {
+                since: item.created_at,
+                reviews: item.reps,
+                due: item.due,
+            }))
+    }
+
     /// Number of items due now that this build can present.
     pub fn due_count(&mut self) -> Result<u32> {
         let now = self.now();
@@ -435,10 +459,16 @@ mod tests {
         let mut seen = Vec::new();
         while let Some(p) = app.next_review(Locale::PtBr).unwrap() {
             match p {
-                ReviewPrompt::Calc { round, .. } => {
+                ReviewPrompt::Calc { item_id, round } => {
                     assert_eq!(round.exercise.kind, ExerciseKind::Mdf);
+                    let before = app.review_facts(&item_id).unwrap().unwrap();
+                    assert!(before.since <= before.due && before.due <= app.now());
                     app.calc_submit(&round, Some(round.exercise.answer))
                         .unwrap();
+                    let after = app.review_facts(&item_id).unwrap().unwrap();
+                    assert_eq!(after.since, before.since);
+                    assert_eq!(after.reviews, before.reviews + 1);
+                    assert!(after.due > app.now(), "an answered item comes back later");
                     seen.push("calc");
                 }
                 ReviewPrompt::Quiz {

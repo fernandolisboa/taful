@@ -384,6 +384,8 @@ pub struct ReviewItem {
     pub last_review: Option<Millis>,
     pub reps: u32,
     pub lapses: u32,
+    /// When the item entered the queue.
+    pub created_at: Millis,
 }
 
 /// The outcome of one review, written to the item and the log together.
@@ -417,7 +419,7 @@ pub struct LoggedReview {
 }
 
 const ITEM_COLS: &str = "id, kind, item_key, content_version, stability, difficulty, due, \
-                         last_review, reps, lapses";
+                         last_review, reps, lapses, created_at";
 
 fn item_row(r: &Row<'_>) -> rusqlite::Result<ReviewItem> {
     Ok(ReviewItem {
@@ -431,6 +433,7 @@ fn item_row(r: &Row<'_>) -> rusqlite::Result<ReviewItem> {
         last_review: r.get(7)?,
         reps: r.get(8)?,
         lapses: r.get(9)?,
+        created_at: r.get(10)?,
     })
 }
 
