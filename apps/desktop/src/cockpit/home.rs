@@ -171,8 +171,13 @@ fn dash(ui: &Ui, pal: &Pal) -> Div {
 
 fn reviews(ui: &Ui, pal: &Pal, d: &Dashboard, w: f32, cx: &mut Context<Shell>) -> Div {
     let (i18n, r) = (&ui.i18n, &d.reviews);
-    // A narrow panel has thinner bars, clear of the detail line.
-    let (bar_w, bar_gap) = if w < 320. { (11., 3.) } else { (13., 5.) };
+    // A narrow panel has smaller bars, clear of the detail line and of the
+    // button over them.
+    let (bar_w, bar_gap, bars_h) = if w < 320. {
+        (11., 3., 38.)
+    } else {
+        (13., 5., 46.)
+    };
     let most = r.forecast.iter().copied().max().unwrap_or(0).max(1);
     let bars = r
         .forecast
@@ -186,7 +191,7 @@ fn reviews(ui: &Ui, pal: &Pal, d: &Dashboard, w: f32, cx: &mut Context<Shell>) -
                 i18n.tr(&format!("cockpit-day-{}", day.weekday))
             };
             // An empty day keeps a stub, so the week still reads as seven days.
-            let height = (46. * *n as f32 / most as f32).round().max(2.);
+            let height = (bars_h * *n as f32 / most as f32).round().max(2.);
             div()
                 .relative()
                 .w(px(bar_w))
@@ -250,7 +255,7 @@ fn reviews(ui: &Ui, pal: &Pal, d: &Dashboard, w: f32, cx: &mut Context<Shell>) -
             .flex()
             .items_end()
             .gap(px(bar_gap))
-            .h(px(46.))
+            .h(px(bars_h))
             .children(bars),
     )
 }
@@ -693,9 +698,12 @@ fn tracks(
     let inner = w - 2. - 28.;
     let button_w = words.button.chars().count() as f32 * 6.2 + 58.;
     let room = inner - 14. - button_w;
-    // A narrow panel has the button under the words instead.
-    let stacked = room < NEXT_TITLE_MIN_W;
-    let long = words.title.chars().count() as f32 * 10.4 > if stacked { inner } else { room };
+    // The button goes under the words in a narrow panel, or when the title
+    // would take a third line beside it at its smallest (about 7.6 pixels a
+    // letter).
+    let letters = words.title.chars().count() as f32;
+    let stacked = room < NEXT_TITLE_MIN_W || letters * 7.6 > 1.8 * room;
+    let long = letters * 10.4 > if stacked { inner } else { room };
     let next_h = match (stacked, long) {
         (true, _) => NEXT_STACKED_H,
         (_, true) => NEXT_TALL_H,
@@ -703,7 +711,7 @@ fn tracks(
     };
     // The longest titles need smaller letters still to keep to two lines.
     let two_lines = 1.8 * if stacked { inner } else { room };
-    let longest = words.title.chars().count() as f32 * 8.6 > two_lines;
+    let longest = letters * 8.6 > two_lines;
     let title = div()
         .font_weight(STRONG)
         .map(|d| {
@@ -766,6 +774,8 @@ fn tracks(
     };
     let levels = &lessons.summary.levels;
     let last = levels.len().saturating_sub(1);
+    // A narrow panel keeps room for a long level's blocks.
+    let (name_w, block_gap) = if w < 400. { (112., 1.) } else { (150., 3.) };
     let row_h = track_h(h, next_h, levels.len());
     let rows = levels.iter().enumerate().map(|(i, track)| {
         let total = track.lessons.len();
@@ -786,14 +796,14 @@ fn tracks(
             .child(
                 div()
                     .flex_none()
-                    .w(px(150.))
+                    .w(px(name_w))
                     .font_weight(FontWeight::MEDIUM)
                     .truncate()
                     .when(!open, |d| d.text_color(pal.dim))
                     .child(i18n.tr(&track.title_key())),
             )
             .child(
-                div().flex_1().flex().gap(px(3.)).children(
+                div().flex_1().flex().gap(px(block_gap)).children(
                     kit::steps(&track.lessons, marked, pal)
                         .into_iter()
                         .map(|b| b.flex_1().h(px(10.)).rounded(px(1.5))),

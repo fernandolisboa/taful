@@ -63,8 +63,8 @@ struct Big {
 
 fn big(card: Big, slot: usize, bx: &Bx, p: &Palette) -> Div {
     let tone = card.pip.tone(bx, p);
-    // A title that would take a third line is set smaller: the card has room
-    // for two over the text, the visual and the button.
+    // A title past two lines at the design's size is set smaller, so even
+    // the longest (three lines) leaves room for the visual over the button.
     let title_size = if card.title.chars().count() > TITLE_LETTERS {
         24.
     } else {
