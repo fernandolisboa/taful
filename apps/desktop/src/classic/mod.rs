@@ -192,9 +192,9 @@ pub fn log_table_min(ui: &Ui) -> f32 {
 /// panel beside it does.
 pub const LOG_TABLE_HAS_LINE: bool = false;
 
-/// The width of a card at scale 1 (`felt_card`), in window pixels.
-pub fn card_w() -> f32 {
-    crate::felt::CARD_W
+/// The width of `felt_card` at scale `s`, in window pixels.
+pub fn card_w(s: f32) -> f32 {
+    crate::felt::CARD_W * s
 }
 
 /// The inks of the open hand's timeline, on the page.

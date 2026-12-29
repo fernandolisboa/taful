@@ -552,6 +552,11 @@ impl CardSize {
         self.dims().1
     }
 
+    /// The rank's text size.
+    pub fn rank(self) -> f32 {
+        self.dims().3
+    }
+
     fn face(self) -> &'static str {
         match self {
             CardSize::Xs => "salao/img/card_xs.png",

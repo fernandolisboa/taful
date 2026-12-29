@@ -46,6 +46,35 @@ pub fn width(text: &str, family: Option<&str>, weight: FontWeight, size: f32) ->
 /// A letter's usual width, in ems.
 const LETTER: f32 = 0.55;
 
+/// The smallest text, in window pixels, of anything drawn smaller than it
+/// was designed (a table fitted to a small window, a canvas scaled down).
+pub const TEXT_FLOOR: f32 = 11.;
+
+/// A drawing at this scale or more of its designed size is drawn as
+/// designed, text and all: the styles' tables are a little under their
+/// mockups' size in the window the mockups were made for (1600 × 900), and
+/// nothing may move there.
+const AS_DESIGNED: f32 = 0.88;
+
+/// A text designed at `size` pixels in a drawing `k` times its designed
+/// size. Down to [`AS_DESIGNED`] it follows the drawing. In a smaller one
+/// it shrinks down to [`TEXT_FLOOR`] and no further (a design's own smaller
+/// print is brought up to it); larger text stops a little above the floor,
+/// so the small print still reads as smaller.
+pub fn floored(size: f32, k: f32) -> f32 {
+    if k >= AS_DESIGNED {
+        return size * k;
+    }
+    let least = TEXT_FLOOR + ((size - 13.) * 0.5).clamp(0., 1.5);
+    (size * k).max(least)
+}
+
+/// The scale at which a box is drawn to hold text of `size` in a drawing
+/// at `k`: the drawing's, or the one [`floored`] stops the text at.
+pub fn floor_scale(size: f32, k: f32) -> f32 {
+    floored(size, k) / size
+}
+
 /// One line that ends in an ellipsis where its box ends. GPUI's `truncate`
 /// measures the text once, at its full length, and never again: in a box
 /// that turns out narrower the line is cut in the middle of a letter, with
@@ -64,6 +93,29 @@ impl<E: Styled> OneLine for E {}
 #[cfg(test)]
 mod tests {
     use std::path::Path;
+
+    #[test]
+    fn small_drawings_keep_text_readable() {
+        use super::{TEXT_FLOOR, floor_scale, floored};
+        // At the designed size and above, nothing changes.
+        assert_eq!(floored(12., 1.), 12.);
+        assert_eq!(floored(12., 1.5), 18.);
+        assert_eq!(floored(10., 1.), 10.);
+        // Smaller, text stops at the floor, and larger text above it.
+        assert_eq!(floored(10., 0.9), 9.);
+        assert_eq!(floored(12., 0.4), TEXT_FLOOR);
+        assert_eq!(floored(10., 0.4), TEXT_FLOOR);
+        assert_eq!(floored(30., 0.4), 12.5);
+        assert!(floored(15., 0.4) > floored(13., 0.4));
+        for size in [10., 10.5, 11.5, 12.5, 13., 17., 18., 24., 30.] {
+            for k in [0.3, 0.45, 0.6, 0.8, 0.87] {
+                assert!(floored(size, k) >= TEXT_FLOOR, "{size} at {k}");
+            }
+        }
+        assert_eq!(floor_scale(25., 0.25), 0.5);
+        assert_eq!(floor_scale(22., 0.8), 0.8);
+        assert_eq!(floor_scale(10., 0.9), 0.9);
+    }
 
     /// `truncate()` cuts text without an ellipsis in a box that turns out
     /// narrower than the text: use [`super::OneLine::one_line`].

@@ -38,8 +38,9 @@ const FIELD_W: f32 = 96.;
 const PANEL_PAD: f32 = 60.;
 const CARD_GAP: f32 = 3.;
 const CARD_RING: f32 = 8.;
-/// The smallest cards of the picker, against the normal size.
-const CARD_MIN: f32 = 0.75;
+/// The smallest cards of the picker, against the normal size: their ranks
+/// stay readable (`text_fit::TEXT_FLOOR`) in every style.
+const CARD_MIN: f32 = 0.85;
 /// The table keeps at least this much of its natural size beside the
 /// panel; in a narrower page the panel goes under it.
 pub(crate) const TABLE_MIN: f32 = 0.6;
@@ -58,16 +59,20 @@ fn unit(ui: &Ui) -> f32 {
     }
 }
 
-/// The width of the picker's thirteen cards at `s` times their size.
+/// The width of the picker's thirteen cards at `s` times their size, as
+/// the style draws them (Baralho stops shrinking a face at a readable rank).
 fn picker_w(ui: &Ui, s: f32) -> f32 {
-    let card = by_style!(ui.style, card_w()) * s;
+    let card: f32 = by_style!(ui.style, card_w(s));
     13. * (card + CARD_RING) + 12. * CARD_GAP
 }
 
-/// The size of the picker's cards in `w` pixels, up to the normal one.
+/// The size of the picker's cards in `w` pixels, between the smallest and
+/// the normal one. The panel is never narrower than the smallest take
+/// ([`side_w`]).
 fn picker_scale(ui: &Ui, w: f32) -> f32 {
     let card = (w - 12. * CARD_GAP) / 13. - CARD_RING;
-    (card / by_style!(ui.style, card_w())).clamp(0.5, 1.)
+    let normal: f32 = by_style!(ui.style, card_w(1.));
+    (card / normal).clamp(CARD_MIN, 1.)
 }
 
 /// The width of the panel beside the table (or beside the setup's fields)

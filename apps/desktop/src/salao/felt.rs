@@ -12,6 +12,7 @@ use super::kit::{self, CardSize, Face};
 use crate::Ui;
 use crate::felt::{Explain, SeatExtras, TABLE_H, action_short, anim_id, bb, grade_key, num};
 use crate::motion;
+use crate::text_fit::{floor_scale, floored};
 use crate::theme::{Palette, alpha};
 
 /// The drawing's box in the mockup's pixels: its zone from just above the
@@ -50,6 +51,18 @@ pub const FELT_SCALE: f32 = 1.4;
 /// side panel that goes with it.
 pub const FELT_WIDTH: f32 = W * TABLE_H / H;
 pub const PANEL_WIDTH: f32 = PANEL_W;
+
+/// A seat's pill is never drawn smaller than this, against the mockup's:
+/// its two lines of text stop shrinking at a readable size (`floored`) and
+/// still have to fit in it.
+const PILL_MIN: f32 = 0.63;
+/// The pill's height in the mockup.
+const PILL_H: f32 = 54.;
+
+/// The scale a seat's pill is drawn at on a table at `k`.
+fn pill_scale(k: f32) -> f32 {
+    k.max(PILL_MIN)
+}
 
 /// Where a seat and its things sit: centers, in zone coordinates.
 #[derive(Clone, Copy)]
@@ -134,6 +147,79 @@ fn places(n: usize) -> Vec<Place> {
             }
         })
         .collect()
+}
+
+/// Where a seat's things are drawn: centers, in the box's pixels.
+#[derive(Clone, Copy)]
+struct Spot {
+    seat: (f32, f32),
+    hole: (f32, f32),
+    bet: (f32, f32),
+    dealer: (f32, f32),
+    /// The bot profile's tab.
+    tag: (f32, f32),
+}
+
+/// A seat of the mockup on a table at `k`, whose pill is `pill_w` pixels
+/// wide and whose tab `tag_w`.
+///
+/// Down to the smallest pill ([`PILL_MIN`]) everything is where the mockup
+/// has it. On a smaller table the pill is larger than its place: it stays
+/// inside the box, its edge facing the cards stays where it was, and the
+/// chips and the dealer button keep their distance from it.
+fn spot(place: Place, k: f32, hero: bool, pill_w: f32, tag_w: f32) -> Spot {
+    let at = |(x, y): (f32, f32)| (x * k, (y - TOP) * k);
+    let (mut seat, mut hole) = (at(place.seat), at(place.hole));
+    let (mut bet, mut dealer) = (at(place.bet), at(place.dealer));
+    let upper = place.seat.1 < CENTER.1;
+    let out = if upper { -1. } else { 1. };
+    let kb = pill_scale(k);
+    let half_h = PILL_H / 2. * kb;
+    if kb <= k {
+        // The tab sits on the pill's outer edge.
+        let tag = (seat.0, seat.1 + out * half_h);
+        return Spot {
+            seat,
+            hole,
+            bet,
+            dealer,
+            tag,
+        };
+    }
+    let side = (place.seat.0 - CENTER.0).abs() > 200.;
+    if side {
+        let (was, half) = (75. * k, pill_w / 2.);
+        let x = seat
+            .0
+            .clamp(half.min(W * k / 2.), (W * k - half).max(W * k / 2.));
+        // How far the pill's inner edge went toward the middle.
+        let inward = if place.seat.0 < CENTER.0 { 1. } else { -1. };
+        let moved = ((x - seat.0) * inward + half - was).max(0.) * inward;
+        hole.0 += x - seat.0;
+        seat.0 = x;
+        bet.0 += moved;
+        dealer.0 += moved;
+    }
+    if !hero {
+        // Away from its cards, which are on the side of the pot.
+        let away = if place.hole.1 < place.seat.1 { 1. } else { -1. };
+        seat.1 += away * PILL_H * (kb - k) / 2.;
+    }
+    // No room for the tab's text on the pill's edge: outside it, or beside
+    // the seat at the top, which has the screen's controls above.
+    let tag_h = floored(11., k) * kit::LEADING + 2. * k + 2.;
+    let tag = if upper && !side {
+        (seat.0 + pill_w / 2. + 3. + tag_w / 2., seat.1)
+    } else {
+        (seat.0, seat.1 + out * (half_h + tag_h / 2. - 2.))
+    };
+    Spot {
+        seat,
+        hole,
+        bet,
+        dealer,
+        tag,
+    }
 }
 
 /// `el` centered on a point: GPUI has no `translate(-50%, -50%)`, so a box
@@ -263,6 +349,20 @@ struct SeatText {
     acted: bool,
 }
 
+/// How wide [`seat_pill`] draws `text` on a table at `k`.
+fn pill_width(k: f32, text: &SeatText) -> f32 {
+    let kb = pill_scale(k);
+    let w = |face: Face, text: &str, size: f32| {
+        crate::text_fit::width(text, Some(face.family), FontWeight::NORMAL, size)
+    };
+    let avatar = (40. * kb).max(w(kit::SANS_B02, text.position, floored(12.5, k)) + 6.);
+    let top = w(kit::STACK, &text.stack, floored(18., k))
+        + 3. * kb
+        + w(kit::SANS, &text.unit, floored(11.5, k));
+    let line = w(kit::SANS, &text.line, floored(12., k));
+    ((7. + 10. + 18.) * kb + avatar + top.max(line) + 2.).max(150. * kb)
+}
+
 /// A seat: the position on a disc, the stack and the last action.
 fn seat_pill(p: &Palette, k: f32, kind: SeatKind, text: SeatText) -> Div {
     let SeatText {
@@ -279,13 +379,20 @@ fn seat_pill(p: &Palette, k: f32, kind: SeatKind, text: SeatText) -> Div {
     } else {
         p.text_muted
     };
+    // On a small table the text keeps a readable size and the pill is as
+    // large as that takes: `kb` is the pill's own scale.
+    let (kt, k) = (k, pill_scale(k));
+    let grown = k > kt;
     let avatar = div()
         .relative()
         .flex_none()
         .flex()
         .items_center()
         .justify_center()
-        .size(px(40. * k))
+        .h(px(40. * k))
+        .min_w(px(40. * k))
+        // A long position ("UTG1") widens the disc.
+        .when(grown, |d| d.px(px(3.)))
         .rounded(px(20. * k));
     let avatar = match kind {
         SeatKind::Hero => avatar
@@ -319,12 +426,18 @@ fn seat_pill(p: &Palette, k: f32, kind: SeatKind, text: SeatText) -> Div {
     }
     .child(
         kit::SANS_B02
-            .text(12.5 * k, kit::LEADING)
+            .text(floored(12.5, kt), kit::LEADING)
             .relative()
             .child(position),
     );
-    let stack_face = (kit::STACK, 18., 1.1);
-    let unit_face = (kit::SANS, 11.5, 1.1);
+    let (stack_px, unit_px, line_px) = (floored(18., kt), floored(11.5, kt), floored(12., kt));
+    // The unit's baseline on the stack's: the mockup's lift, or the one of
+    // the sizes drawn.
+    let lift = if grown {
+        Face::lift((kit::STACK, stack_px, 1.1), (kit::SANS, unit_px, 1.1))
+    } else {
+        Face::lift((kit::STACK, 18., 1.1), (kit::SANS, 11.5, 1.1)) * k
+    };
     let text = div()
         .flex()
         .flex_col()
@@ -332,19 +445,19 @@ fn seat_pill(p: &Palette, k: f32, kind: SeatKind, text: SeatText) -> Div {
             div()
                 .flex()
                 .items_end()
-                .child(kit::STACK.text(18. * k, 1.1).child(stack))
+                .child(kit::STACK.text(stack_px, 1.1).child(stack))
                 .child(
                     kit::SANS
-                        .text(11.5 * k, 1.1)
+                        .text(unit_px, 1.1)
                         .ml(px(3. * k))
-                        .mb(px(Face::lift(stack_face, unit_face) * k))
+                        .mb(px(lift))
                         .text_color(small)
                         .child(unit),
                 ),
         )
         .child(
-            kit::sans_text(12. * k, FontWeight::NORMAL)
-                .min_h(px(12. * kit::LEADING * k))
+            kit::sans_text(line_px, FontWeight::NORMAL)
+                .min_h(px(line_px * kit::LEADING))
                 .text_color(if folded {
                     small
                 } else if acted {
@@ -360,7 +473,7 @@ fn seat_pill(p: &Palette, k: f32, kind: SeatKind, text: SeatText) -> Div {
         .flex_none()
         .items_center()
         .gap(px(10. * k))
-        .h(px(54. * k))
+        .h(px(PILL_H * k))
         .min_w(px(150. * k))
         .pl(px(7. * k))
         .pr(px(18. * k))
@@ -440,7 +553,7 @@ fn chips_and_amount(p: &Palette, k: f32, chips: Chips, amount: String, win: bool
                 .whitespace_nowrap()
                 .child(
                     kit::BET
-                        .text(17. * k, kit::LEADING)
+                        .text(floored(17., k), kit::LEADING)
                         .text_color(if win { c.gold2 } else { p.text })
                         .child(amount),
                 ),
@@ -520,8 +633,56 @@ fn draw_with(
     let last = last_actions(ui, state);
     let unit = i18n.tr("salao-bb");
 
+    let seat_text = |seat: Seat| -> (SeatKind, SeatText) {
+        let pl = &state.players()[seat];
+        let is_hero = seat == hero;
+        let action = if folded(seat) {
+            Some(i18n.tr("table-action-fold"))
+        } else {
+            last[seat].clone()
+        };
+        let acted = action.is_some() && !folded(seat);
+        let line = match (action, is_hero) {
+            (Some(a), true) => i18n.tr_args("salao-seat-you", &[("action", a.into())]),
+            (None, true) => i18n.tr("salao-you"),
+            (Some(a), false) => a,
+            (None, false) => String::new(),
+        };
+        let kind = if is_hero {
+            SeatKind::Hero
+        } else if folded(seat) {
+            SeatKind::Folded
+        } else {
+            SeatKind::Live
+        };
+        let text = SeatText {
+            position: state.position(seat).label(),
+            stack: bb(ui, pl.stack),
+            unit: unit.clone(),
+            line,
+            acted,
+        };
+        (kind, text)
+    };
+    let tag_px = floored(11., k);
+    let spots: Vec<Spot> = (0..n)
+        .map(|seat| {
+            let tag_w = tags.get(seat).and_then(Option::as_ref).map_or(0., |tag| {
+                crate::text_fit::width(tag, Some(kit::SANS.family), FontWeight::MEDIUM, tag_px)
+                    + 18. * k
+                    + 2.
+            });
+            let pill_w = pill_width(k, &seat_text(seat).1);
+            spot(place(seat), k, seat == hero, pill_w, tag_w)
+        })
+        .collect();
     let pot = {
-        let (big, small) = ((kit::POT, 30., 1.), (kit::SANS, 13., 1.));
+        let (pot_px, unit_px) = (floored(30., k), floored(13., k));
+        let lift = if unit_px > 13. * k {
+            Face::lift((kit::POT, pot_px, 1.), (kit::SANS, unit_px, 1.))
+        } else {
+            Face::lift((kit::POT, 30., 1.), (kit::SANS, 13., 1.)) * k
+        };
         let el = div()
             .flex()
             .flex_none()
@@ -538,7 +699,7 @@ fn draw_with(
                     .ml(px(6. * k))
                     .child(kit::label(
                         kit::SANS_R18,
-                        10.5 * k,
+                        floored(10.5, k),
                         p.text,
                         i18n.tr("salao-pot"),
                     ))
@@ -548,15 +709,15 @@ fn draw_with(
                             .items_end()
                             .child(
                                 kit::POT
-                                    .text(30. * k, 1.)
+                                    .text(pot_px, 1.)
                                     .text_color(p.text)
                                     .child(bb(ui, state.pot())),
                             )
                             .child(
                                 kit::SANS
-                                    .text(13. * k, 1.)
+                                    .text(unit_px, 1.)
                                     .ml(px(4. * k))
-                                    .mb(px(Face::lift(big, small) * k))
+                                    .mb(px(lift))
                                     .text_color(p.text)
                                     .child(unit.clone()),
                             ),
@@ -595,7 +756,7 @@ fn draw_with(
     );
 
     let dealer = {
-        let (x, y) = at(place(state.button()).dealer);
+        let (x, y) = spots[state.button()].dealer;
         // The disc sits at (10, 5) in the image, among its shadows.
         kit::image(kit::IMG_DEALER, 46. * k, 44. * k)
             .absolute()
@@ -629,6 +790,8 @@ fn draw_with(
                         dealt(i, kit::playing_card(p, Some(card), CardSize::Lg, k))
                     }))
             } else if reveal && !extra.is_hidden(seat) {
+                // A face shown at the end keeps a rank that can be read.
+                let k = floor_scale(CardSize::Sm.rank(), k);
                 row.gap(px(2. * k)).children(
                     cards.iter().enumerate().map(|(i, &card)| {
                         dealt(i, kit::playing_card(p, Some(card), CardSize::Sm, k))
@@ -645,55 +808,19 @@ fn draw_with(
                         .child(dealt(i, kit::playing_card(p, None, CardSize::Sm, k)))
                 }))
             };
-        Some(centered(at(place(seat).hole), row))
+        Some(centered(spots[seat].hole, row))
     };
 
     let seat_el = |seat: Seat| -> Div {
-        let pl = &state.players()[seat];
-        let is_hero = seat == hero;
-        let action = if folded(seat) {
-            Some(i18n.tr("table-action-fold"))
-        } else {
-            last[seat].clone()
-        };
-        let acted = action.is_some() && !folded(seat);
-        let line = match (action, is_hero) {
-            (Some(a), true) => i18n.tr_args("salao-seat-you", &[("action", a.into())]),
-            (None, true) => i18n.tr("salao-you"),
-            (Some(a), false) => a,
-            (None, false) => String::new(),
-        };
-        let kind = if is_hero {
-            SeatKind::Hero
-        } else if folded(seat) {
-            SeatKind::Folded
-        } else {
-            SeatKind::Live
-        };
-        centered(
-            at(place(seat).seat),
-            seat_pill(
-                p,
-                k,
-                kind,
-                SeatText {
-                    position: state.position(seat).label(),
-                    stack: bb(ui, pl.stack),
-                    unit: unit.clone(),
-                    line,
-                    acted,
-                },
-            ),
-        )
+        let (kind, text) = seat_text(seat);
+        centered(spots[seat].seat, seat_pill(p, k, kind, text))
     };
 
     // The bot profile a seat plays: a tab on the seat's outer edge.
     let tag_el = |seat: Seat| -> Option<Div> {
         let tag = tags.get(seat)?.as_ref()?;
-        let (x, y) = place(seat).seat;
-        let y = if y < CENTER.1 { y - 27. } else { y + 27. };
         Some(centered(
-            at((x, y)),
+            spots[seat].tag,
             div()
                 .flex_none()
                 .px(px(9. * k))
@@ -704,7 +831,7 @@ fn draw_with(
                 .border_color(alpha(p.accent, 0.3))
                 .whitespace_nowrap()
                 .child(
-                    kit::sans_text(11. * k, FontWeight::MEDIUM)
+                    kit::sans_text(tag_px, FontWeight::MEDIUM)
                         .text_color(c.gold2)
                         .child(tag.clone()),
                 ),
@@ -720,15 +847,15 @@ fn draw_with(
         if chips == 0 || !wins.is_empty() {
             return None;
         }
-        let spot = place(seat);
+        let spot = spots[seat];
         Some(motion::slide(
             centered(
                 (0., 0.),
                 chips_and_amount(p, k, chips, bb(ui, chips), false),
             ),
             anim_id(format!("bet_{deal}_{seat}_{street:?}_{chips}")),
-            at(spot.seat),
-            at(spot.bet),
+            spot.seat,
+            spot.bet,
         ))
     });
     // What each winner took, slid from the pot.
@@ -740,7 +867,7 @@ fn draw_with(
             ),
             anim_id(format!("win_{deal}_{seat}_{chips}")),
             at(POT),
-            at(place(seat).bet),
+            spots[seat].bet,
         )
     });
 

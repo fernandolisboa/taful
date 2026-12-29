@@ -369,13 +369,20 @@ impl CardSize {
             gap: k.min(1.),
         }
     }
+
+    /// How much larger than its measures a face is drawn (1: as it is):
+    /// in a small window its rank keeps a readable size.
+    pub fn zoom(&self) -> f32 {
+        let k = TEXT_FLOOR / (self.rank * scale());
+        if small() && k > 1.001 { k } else { 1. }
+    }
 }
 
 /// A playing card: rank over suit on cream, or its hatched back.
 pub fn playing_card(bx: &Bx, p: &Palette, c: Option<Card>, size: CardSize) -> Div {
     // A face too small to read its rank is drawn larger.
-    let k = TEXT_FLOOR / (size.rank * scale());
-    if c.is_some() && small() && k > 1.001 {
+    let k = size.zoom();
+    if c.is_some() && k > 1. {
         return zoomed(k, || playing_card(bx, p, c, size));
     }
     // On whole pixels: a fraction could round a side of the outline away.
