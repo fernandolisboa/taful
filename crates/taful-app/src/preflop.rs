@@ -315,6 +315,7 @@ pub struct PreflopTrainer {
     chart: Arc<PreflopChart>,
     thresholds: Thresholds,
     /// Spot nodes by kind with their weights (how often the line happens).
+    /// Only nodes with a choice: pruning can leave Fold alone at a rare one.
     spots: Vec<(SpotKind, NodeId, f64)>,
     /// Profiles hero can face, by id.
     profiles: Vec<ProfileChart>,
@@ -503,6 +504,9 @@ impl PreflopTrainer {
     pub fn new(chart: PreflopChart, thresholds: Thresholds) -> PreflopTrainer {
         let mut spots = Vec::new();
         for id in 0..chart.len() {
+            if chart.node(id).actions.len() < 2 {
+                continue;
+            }
             let line = chart.line(id);
             let actor = chart.node(id).player;
             let kind = SpotKind::classify(&line, actor);
@@ -1012,6 +1016,23 @@ mod tests {
                 let acts = t.actions(s.node);
                 let g = s.answer(&t, acts[0]).unwrap();
                 assert_eq!(s.answer(&t, acts[g.best()]).unwrap().grade, Grade::Best);
+            }
+        }
+    }
+
+    #[test]
+    fn every_dealt_spot_is_a_choice() {
+        let t = trainer();
+        // The chart has a node of each sort, so this is worth checking.
+        assert!((0..t.chart().len()).any(|n| t.actions(n).len() < 2));
+        // Every node a deal can pick, not only the ones some seeds hit.
+        for (kind, node, _) in &t.spots {
+            assert!(t.actions(*node).len() >= 2, "{kind:?} {node}");
+        }
+        for kind in SpotKind::ALL {
+            for seed in 0..300 {
+                let s = t.spot(kind, seed).unwrap();
+                assert!(t.actions(s.node).len() >= 2, "{kind:?} {seed}");
             }
         }
     }
