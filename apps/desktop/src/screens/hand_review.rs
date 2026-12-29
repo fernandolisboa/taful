@@ -3,8 +3,12 @@
 //! street with the grade of each decision. The open hand's page is in
 //! `hand_open.rs`.
 
+use std::cell::Cell;
+use std::rc::Rc;
+
 use gpui::{
-    AnyElement, Context, Div, FontWeight, KeyDownEvent, PathPromptOptions, div, prelude::*, px,
+    AnyElement, Context, Div, FontWeight, KeyDownEvent, PathPromptOptions, Window, div, prelude::*,
+    px,
 };
 use taful_app::fmt;
 use taful_app::hand_history::Site;
@@ -33,6 +37,9 @@ pub struct HandReviewView {
     pub(crate) cursor: usize,
     /// Rows a page of the list holds (follows the window's height).
     per_page: usize,
+    /// What the list has over its first row and under its last one, in
+    /// window pixels, as last drawn: what the pages have to leave.
+    around: Rc<Cell<(f32, f32)>>,
     pub(crate) open: Option<HandReview>,
     /// The open hand's page is on screen (not the list).
     pub(crate) viewing: bool,
@@ -60,6 +67,7 @@ impl Default for HandReviewView {
             shown: Vec::new(),
             cursor: 0,
             per_page: 12,
+            around: Rc::new(Cell::new(AROUND)),
             open: None,
             viewing: false,
             step: 0,
@@ -482,7 +490,7 @@ impl Shell {
             self.hand_review_enter();
         }
         if self.hand_review.log.is_some() {
-            return self.hand_log_view(cx).into_any_element();
+            return self.hand_log_view(cx);
         }
         if self.hand_framed() {
             return by_style!(self.ui.style, hand_open(self, cx));
@@ -539,11 +547,10 @@ impl Shell {
         // far the hand went is read whole.
         let small = self.room_w < em * 60.;
         let smallest = self.room_w < em * 54.;
-        // A narrow window wraps the filters into one more row.
-        let taken = by_style!(ui.style, hand_list_chrome(self))
-            + em * if narrow { 18.5 } else { 15.5 }
-            + 5. * t.spacing.lg;
-        let per_page = (((self.view_h - taken) / row_h).floor() as usize).clamp(4, 40);
+        let (over, under) = self.hand_review.around.get();
+        let taken = over + under + by_style!(ui.style, hand_list_foot(self));
+        let window_h = self.view_h + crate::caption::HEIGHT;
+        let per_page = (((window_h - taken) / row_h).floor().max(0.) as usize).clamp(3, 40);
         self.hand_review.per_page = per_page;
         let v = &self.hand_review;
         let (first, page, pages) = v.page();
@@ -925,17 +932,46 @@ impl Shell {
                 (page < pages).then(|| first + per_page),
             ));
 
+        let rows_at = Rc::new(Cell::new((0., 0.)));
         let table = (look.lone)(
             self,
             div()
                 .flex()
                 .flex_col()
                 .child(header)
-                .children(rows)
-                .children(none)
+                .child(
+                    div()
+                        .relative()
+                        .flex()
+                        .flex_col()
+                        .flex_none()
+                        .children(rows)
+                        .children(none)
+                        .child(probe({
+                            let rows_at = rows_at.clone();
+                            move |top, bottom, _| rows_at.set((top, bottom))
+                        })),
+                )
                 .child(foot),
         );
+        // The page follows what the rows really leave: the filters wrap
+        // into as many lines as the window and the language make them.
+        let around = self.hand_review.around.clone();
+        let scroll = self.scroll.clone();
+        let measure = probe(move |_, bottom, window| {
+            let (rows_top, rows_bottom) = rows_at.get();
+            let now = (
+                rows_top - f32::from(scroll.offset().y),
+                bottom - rows_bottom,
+            );
+            let was = around.get();
+            if (now.0 - was.0).abs() > 0.5 || (now.1 - was.1).abs() > 0.5 {
+                around.set(now);
+                window.request_animation_frame();
+            }
+        });
         div()
+            .relative()
             .flex()
             .flex_col()
             .gap(px(t.spacing.lg))
@@ -943,8 +979,25 @@ impl Shell {
             .children(report)
             .child(filters)
             .child(table)
+            .child(measure)
             .into_any_element()
     }
+}
+
+/// Room around the list's rows until it has been drawn once.
+const AROUND: (f32, f32) = (320., 60.);
+
+/// Hands its parent's top and bottom edges, in window pixels, to `f` as
+/// the frame is laid out (the parent is `relative`).
+fn probe(f: impl FnOnce(f32, f32, &mut Window) + 'static) -> impl IntoElement {
+    gpui::canvas(
+        move |bounds, window, _| f(f32::from(bounds.top()), f32::from(bounds.bottom()), window),
+        |_, _, _, _| {},
+    )
+    .absolute()
+    .top_0()
+    .left_0()
+    .size_full()
 }
 
 /// A column of the list: its heading, its width in units of the small

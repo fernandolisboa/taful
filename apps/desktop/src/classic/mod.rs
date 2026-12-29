@@ -135,9 +135,37 @@ pub fn hand_open(shell: &mut Shell, cx: &mut Context<Shell>) -> AnyElement {
 /// The size of a card in the hand list, against the table's.
 pub const HAND_LIST_CARD: f32 = 0.62;
 
-/// The window's height the style's chrome takes over the hand list.
-pub fn hand_list_chrome(shell: &Shell) -> f32 {
-    review_look(shell).chrome_h.0
+/// The room kept in the window under the hand list's table.
+pub fn hand_list_foot(shell: &Shell) -> f32 {
+    shell.ui.theme.spacing.lg
+}
+
+/// The table of a hand being logged (#107) in a `w` × `h` box, with what
+/// goes around it (`beside`: the panel is beside it, not under it).
+pub fn log_table(
+    shell: &Shell,
+    hand: &taful_app::live::LiveHand,
+    w: f32,
+    h: f32,
+    _: bool,
+) -> AnyElement {
+    crate::screens::hand_log::log_table_shared(shell, hand, w, h)
+}
+
+/// The narrowest `log_table` that keeps the panel beside it; in a
+/// narrower page the panel goes under the table.
+pub fn log_table_min(ui: &Ui) -> f32 {
+    let natural = crate::style::by_style!(ui.style, FELT_WIDTH) * crate::felt::natural_scale(ui);
+    natural * crate::screens::hand_log::TABLE_MIN
+}
+
+/// `log_table` lists, beside the panel, what was entered so far; where it does not, the
+/// panel beside it does.
+pub const LOG_TABLE_HAS_LINE: bool = false;
+
+/// The width of a card at scale 1 (`felt_card`), in window pixels.
+pub fn card_w() -> f32 {
+    crate::felt::CARD_W
 }
 
 /// The ink of the open hand's timeline, on the page.

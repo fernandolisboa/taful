@@ -22,7 +22,7 @@ const SEAT_PAD: f32 = 3.;
 const SEAT_LEADING: f32 = 1.2;
 /// Room above and below the felt for the top and bottom seats.
 const PAD: f32 = 20.;
-const CARD_W: f32 = 26.;
+pub const CARD_W: f32 = 26.;
 const CARD_H: f32 = 36.;
 pub const PANEL_W: f32 = 340.;
 
@@ -49,8 +49,8 @@ pub fn action_label(ui: &Ui, state: &GameState, a: Action) -> String {
         Action::Fold => i18n.tr("table-action-fold"),
         Action::Check => i18n.tr("table-action-check"),
         Action::Call => {
-            let to_call = state.bounds().map_or(0, |b| b.to_call);
-            i18n.tr_args("table-action-call", &[("amount", amount(to_call))])
+            let cost = call_cost(state).unwrap_or(0);
+            i18n.tr_args("table-action-call", &[("amount", amount(cost))])
         }
         Action::Bet(to) => i18n.tr_args("table-action-bet", &[("amount", amount(to))]),
         Action::Raise(to) => i18n.tr_args("table-action-raise", &[("amount", amount(to))]),
@@ -59,6 +59,13 @@ pub fn action_label(ui: &Ui, state: &GameState, a: Action) -> String {
             i18n.tr_args("table-action-allin", &[("amount", amount(to))])
         }
     }
+}
+
+/// What a call costs the player to act: the bet, or the rest of the stack
+/// when it is shorter.
+pub fn call_cost(state: &GameState) -> Option<Chips> {
+    let b = state.bounds()?;
+    Some(b.to_call.min(state.players()[b.seat].stack))
 }
 
 /// The key shown on each action's button (Cockpit's table, the range
@@ -758,6 +765,24 @@ pub fn spot_label(ui: &Ui, id: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_call_costs_at_most_the_stack() {
+        use taful_app::live::{LiveHand, LiveSetup};
+        // Heads-up at 1/2: 100 bb shoves into 20 bb, 1 of them posted.
+        let setup = LiveSetup {
+            players: 2,
+            hero: LiveSetup::positions(2)[0],
+            sb: 100,
+            bb: 200,
+            stacks: vec![20_000, 4_000],
+            hero_cards: "AhKh".parse().unwrap(),
+        };
+        let mut hand = LiveHand::new(&setup, 0, 0).unwrap();
+        hand.act(Action::AllIn).unwrap();
+        assert_eq!(hand.bounds().unwrap().to_call, 99 * BB_CHIPS);
+        assert_eq!(call_cost(hand.state()), Some(19 * BB_CHIPS));
+    }
 
     #[test]
     fn a_table_fits_its_room() {

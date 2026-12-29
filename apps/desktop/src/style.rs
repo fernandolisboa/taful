@@ -28,8 +28,10 @@
 //!   screen's frame around the item on screen, #152) and `review_look`
 //!   (how the shared frame is dressed, for a style that keeps it);
 //!   `hand_open` (the open hand of the hand review, #153) with the small
-//!   hooks of its list and timeline: `HAND_LIST_CARD`, `hand_list_chrome`,
-//!   `hand_ink`, `hand_scrub_ink`.
+//!   hooks of its list and timeline: `HAND_LIST_CARD`, `hand_list_foot`,
+//!   `hand_ink`, `hand_scrub_ink`; `log_table` with `log_table_min` and
+//!   `LOG_TABLE_HAS_LINE` (the table of a hand being
+//!   logged, and what the style puts around it) and `card_w`.
 //! - Felt: `felt_table`, `felt_card`, `explanation`, `felt_panel`.
 //! - Widgets: the ones the top of `widgets.rs` dispatches (the lesson text
 //!   renderer is shared).
