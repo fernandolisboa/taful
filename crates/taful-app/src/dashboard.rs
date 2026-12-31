@@ -35,8 +35,6 @@ pub const LAST_GRADES: u32 = 12;
 pub const DEVIATION_WINDOW: u32 = 1000;
 /// Hands listed as "most deviated".
 pub const TOP_DEVIATIONS: usize = 5;
-/// Calc attempts behind the mental-math numbers (the latest ones).
-pub const CALC_WINDOW: u32 = 50;
 /// Points in the mental-math pace line.
 const CALC_POINTS: usize = 10;
 /// Seconds one review takes, for the "about N min" estimate.
@@ -119,9 +117,10 @@ pub struct Reviews {
     pub days: [Day; FORECAST_DAYS],
 }
 
-/// Mental-math pace over the latest [`CALC_WINDOW`] attempts.
+/// Mental-math pace over [`App::recent_calc_answers`].
 #[derive(Debug, Clone, PartialEq)]
 pub struct CalcPace {
+    /// Answers counted.
     pub attempts: u32,
     /// Mean answer time, seconds.
     pub mean_secs: Option<f64>,
@@ -480,14 +479,8 @@ impl App {
     }
 
     fn calc_pace(&self) -> Result<CalcPace> {
-        // Newest first; skipped attempts have no answer time worth counting.
-        let mut answered: Vec<_> = self
-            .store
-            .recent_calc_attempts(CALC_WINDOW)?
-            .into_iter()
-            .filter(|a| a.answer.is_some())
-            .collect();
-        answered.reverse();
+        let mut answered = self.recent_calc_answers()?;
+        answered.reverse(); // oldest first
         let n = answered.len();
         if n == 0 {
             return Ok(CalcPace {

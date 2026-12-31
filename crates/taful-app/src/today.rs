@@ -21,8 +21,6 @@ pub fn review_minutes(due: u32) -> u32 {
     (due * REVIEW_SECS).div_ceil(60).max(1)
 }
 
-/// Calc answers the pace is measured over.
-const CALC_RECENT: u32 = 50;
 /// The kinds suggested before there is anything to measure.
 const CALC_DEFAULT: [ExerciseKind; 3] = [
     ExerciseKind::PotOdds,
@@ -118,7 +116,7 @@ impl App {
     /// The mental-math pace over the latest answers (`None` before the
     /// first one).
     pub fn recent_calc_pace(&self) -> Result<Option<CalcPace>> {
-        Ok(self.calc_pace_of(&self.store.recent_calc_attempts(CALC_RECENT)?))
+        Ok(self.calc_pace_of(&self.recent_calc_answers()?))
     }
 
     fn calc_pace_of(&self, recent: &[taful_store::CalcAttempt]) -> Option<CalcPace> {
@@ -192,9 +190,12 @@ impl App {
             leaks.push((leak, grades));
         }
 
-        let recent = self.store.recent_calc_attempts(CALC_RECENT)?;
-        let calc = self.calc_pace_of(&recent);
+        let calc = self.recent_calc_pace()?;
         // Least accurate first; kinds not tried lately keep the default order.
+        // Skipped ones count here: a kind the user skips is one to practice.
+        let recent = self
+            .store
+            .recent_calc_attempts(crate::services::CALC_WINDOW)?;
         let mut focus: Vec<(ExerciseKind, f64)> = ExerciseKind::ALL
             .into_iter()
             .filter_map(|k| {
@@ -266,6 +267,38 @@ mod tests {
         assert!((pace.accuracy - 0.75).abs() < 1e-9);
         assert!((pace.target_secs - a.calc.pot_odds.target_secs).abs() < 1e-9);
         assert_eq!(t.calc_focus[0], ExerciseKind::PotOdds);
+    }
+
+    /// The Drills card and the four styles' homes, with a skipped exercise
+    /// among the answers (#190).
+    #[test]
+    fn a_skipped_exercise_is_left_out_of_every_calc_number() {
+        let (mut a, clock) = app_at(1_800_000_000_000);
+        let mut attempt = |secs: i64, given: Option<bool>| {
+            let round = a.calc_start(Some(ExerciseKind::PotOdds));
+            clock.fetch_add(secs * 1000, std::sync::atomic::Ordering::SeqCst);
+            let exact = round.exercise.answer;
+            let given = given.map(|right| if right { exact } else { exact + 40. });
+            a.calc_submit(&round, given).unwrap();
+        };
+        attempt(4, Some(true));
+        attempt(8, Some(false));
+        attempt(60, None);
+
+        let drills = a.drills_overview().calc.expect("two answers");
+        assert!((drills.mean_secs - 6.).abs() < 0.01, "{drills:?}");
+        assert!((drills.accuracy - 0.5).abs() < 1e-9, "{drills:?}");
+        let baralho = a.today(Locale::SOURCE).unwrap().calc;
+        assert_eq!(baralho, Some(drills));
+        let cockpit = a.dashboard().unwrap().calc;
+        assert_eq!(cockpit.mean_secs, Some(drills.mean_secs));
+        assert_eq!(cockpit.accuracy, Some(drills.accuracy));
+        assert_eq!(cockpit.target_secs, Some(drills.target_secs));
+        let salao = a.overview(Locale::SOURCE).unwrap();
+        assert!((salao.calc_mean_ms.unwrap() / 1000. - drills.mean_secs).abs() < 1e-9);
+        assert_eq!(salao.home.calc_recent, (1, 2));
+        let classic = a.home(Locale::SOURCE).unwrap();
+        assert_eq!(classic.calc_recent, (1, 2));
     }
 
     #[test]

@@ -56,9 +56,7 @@ pub fn date_parts(ms: Millis) -> Option<(u8, u8, u8)> {
 impl App {
     pub fn overview(&self, locale: Locale) -> Result<Overview> {
         let tree = self.journey(locale)?;
-        let recent = self
-            .store
-            .recent_calc_attempts(crate::services::HOME_CALC_WINDOW)?;
+        let recent = self.recent_calc_answers()?;
         let home = self.home_from(&tree, &recent)?;
         let calc_mean_ms = (!recent.is_empty()).then(|| {
             recent.iter().map(|a| a.duration_ms as f64).sum::<f64>() / recent.len() as f64
