@@ -80,9 +80,9 @@ pub mod keys {
 
 /// The database file name inside the data folder.
 pub const DB_FILE: &str = "taful.sqlite";
-/// How many of the latest calc answers the home screen's accuracy (and
-/// pace, where shown) covers.
-pub(crate) const HOME_CALC_WINDOW: u32 = 50;
+/// How many of the latest calc answers every mental-math accuracy and pace
+/// covers.
+pub(crate) const CALC_WINDOW: u32 = 50;
 
 /// Where Taful keeps its database when nothing else is configured:
 /// `TAFUL_DATA_DIR` if set, else `%APPDATA%\Taful` on Windows, else
@@ -431,12 +431,19 @@ impl App {
 
     pub fn home(&self, locale: Locale) -> Result<Home> {
         let journey = self.journey(locale)?;
-        let recent = self.store.recent_calc_attempts(HOME_CALC_WINDOW)?;
+        let recent = self.recent_calc_answers()?;
         self.home_from(&journey, &recent)
     }
 
-    /// [`App::home`] from the Jornada and the latest
-    /// [`HOME_CALC_WINDOW`] calc answers already read.
+    /// The answers behind every mental-math accuracy and pace, newest
+    /// first: the latest [`CALC_WINDOW`], skipped exercises left out. Each
+    /// screen reads them here, so the same numbers show everywhere.
+    pub(crate) fn recent_calc_answers(&self) -> Result<Vec<taful_store::CalcAttempt>> {
+        Ok(self.store.recent_calc_answers(CALC_WINDOW)?)
+    }
+
+    /// [`App::home`] from the Jornada and [`App::recent_calc_answers`]
+    /// already read.
     pub(crate) fn home_from(
         &self,
         tree: &crate::lessons::LessonList,

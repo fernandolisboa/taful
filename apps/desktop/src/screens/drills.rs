@@ -222,16 +222,35 @@ fn grid_cell(w: f32) -> f32 {
 /// A 13 × 13 range: pairs on the diagonal, suited hands above it. A cell
 /// fills with the accent as far as the hand is played (a mixed hand is
 /// part filled); the hand's name shows when the cell has room for it.
+///
+/// The name is drawn twice, the second time inside the fill and cut by its
+/// edge, so each part of it has the color made for what is behind it: no
+/// single color reads on both the card and the accent.
 pub fn range_grid(freqs: &[f32; HandClass::COUNT], cell: f32, ui: &Ui, p: &Palette) -> Div {
     let labeled = cell >= CELL_LABELED;
     let rows = (0..13).map(|r| {
         let cells = (0..13).map(|c| {
             let class = HandClass::from_grid_pos(r, c);
             let f = freqs[class.index()].clamp(0., 1.);
-            // A part-filled cell's name straddles both colors: the text
-            // color reads on either.
-            let on = f >= 0.95;
-            let mixed = f > 0.05 && !on;
+            let played = f > 0.05;
+            let name = |color| {
+                div()
+                    .absolute()
+                    .top_0()
+                    .left_0()
+                    .size(px(cell))
+                    .flex()
+                    .items_center()
+                    .justify_center()
+                    .text_size(px(ui.small((cell * 0.36).min(9.5))))
+                    .font_weight(if played {
+                        FontWeight::SEMIBOLD
+                    } else {
+                        FontWeight::NORMAL
+                    })
+                    .text_color(color)
+                    .child(SharedString::from(class.to_string()))
+            };
             div()
                 .relative()
                 .flex_none()
@@ -239,6 +258,9 @@ pub fn range_grid(freqs: &[f32; HandClass::COUNT], cell: f32, ui: &Ui, p: &Palet
                 .rounded(px(3.))
                 .overflow_hidden()
                 .bg(alpha(p.text, 0.05))
+                .when(labeled, |d| {
+                    d.child(name(if played { p.text } else { p.text_muted }))
+                })
                 .when(f > 0.02, |d| {
                     d.child(
                         div()
@@ -247,33 +269,9 @@ pub fn range_grid(freqs: &[f32; HandClass::COUNT], cell: f32, ui: &Ui, p: &Palet
                             .bottom_0()
                             .w(px(cell * f))
                             .h_full()
-                            .bg(p.accent),
-                    )
-                })
-                .when(labeled, |d| {
-                    d.child(
-                        div()
-                            .absolute()
-                            .top_0()
-                            .left_0()
-                            .size_full()
-                            .flex()
-                            .items_center()
-                            .justify_center()
-                            .text_size(px(ui.small((cell * 0.36).min(9.5))))
-                            .font_weight(if on || mixed {
-                                FontWeight::SEMIBOLD
-                            } else {
-                                FontWeight::NORMAL
-                            })
-                            .text_color(if on {
-                                p.on_accent
-                            } else if mixed {
-                                p.text
-                            } else {
-                                p.text_muted
-                            })
-                            .child(SharedString::from(class.to_string())),
+                            .overflow_hidden()
+                            .bg(p.accent)
+                            .when(labeled, |d| d.child(name(p.on_accent))),
                     )
                 })
         });

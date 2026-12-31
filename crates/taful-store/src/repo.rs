@@ -335,6 +335,18 @@ impl Store {
         Ok(rows.collect::<rusqlite::Result<_>>()?)
     }
 
+    /// The latest `limit` attempts that were answered, newest first. A
+    /// skipped one has no answer to time or to call right or wrong.
+    pub fn recent_calc_answers(&self, limit: u32) -> Result<Vec<CalcAttempt>> {
+        let mut stmt = self.conn().prepare(&format!(
+            "SELECT {CALC_ATTEMPT_COLUMNS} FROM calc_attempts
+             WHERE answer IS NOT NULL AND deleted_at IS NULL
+             ORDER BY created_at DESC, id DESC LIMIT ?1"
+        ))?;
+        let rows = stmt.query_map([limit], calc_attempt)?;
+        Ok(rows.collect::<rusqlite::Result<_>>()?)
+    }
+
     /// The latest attempt at `exercise`, or at any (`None`).
     pub fn last_calc_attempt(&self, exercise: Option<&str>) -> Result<Option<CalcAttempt>> {
         let Some(exercise) = exercise else {
@@ -1402,6 +1414,10 @@ mod tests {
         assert_eq!((st.attempts, st.correct), (2, 1));
         assert_eq!(st.mean_duration_ms, 3_000.0);
         assert_eq!(s.recent_calc_attempts(1).unwrap().len(), 1);
+        // The latest one was skipped: the latest answer is the one before.
+        let answers = s.recent_calc_answers(1).unwrap();
+        assert_eq!(answers.len(), 1);
+        assert_eq!(answers[0].answer, Some(66.0));
         tick();
         s.insert_calc_attempt(&NewCalcAttempt {
             exercise: "spr",
