@@ -5,6 +5,7 @@
 //! ```text
 //! profile-stats preflop
 //! profile-stats postflop --library <out dir> [--stored]
+//! profile-stats turn     --library <out dir>
 //! profile-stats check    --library <out dir>
 //! profile-stats tune     [--library <out dir>] [--write]
 //! ```
@@ -13,12 +14,14 @@
 //! it was built with) instead of recomputing them from the current TOMLs.
 //! `--library` is a postflop build output folder (`<dir>/v1/<key>/<spot>/
 //! <flop>.tafl`). Without it, `tune` only tunes the preflop knobs. Other
-//! options: `--bots <dir>` (default `content/bots`), `--targets <file>`
+//! options: `--same-flops <dir>` (only the files another library also has,
+//! to compare the two), `--bots <dir>` (default `content/bots`), `--targets <file>`
 //! (default `tools/profile-stats/targets.toml`), `--only <id,…>`.
 
 mod postflop;
 mod preflop;
 mod tune;
+mod turn;
 
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
@@ -42,6 +45,7 @@ struct Opts {
     bots: PathBuf,
     targets: PathBuf,
     library: Option<PathBuf>,
+    same_flops: Option<PathBuf>,
     only: Option<Vec<String>>,
     write: bool,
     stored: bool,
@@ -54,6 +58,7 @@ fn parse_args() -> Result<Opts, String> {
         bots: DEFAULT_BOTS.into(),
         targets: DEFAULT_TARGETS.into(),
         library: None,
+        same_flops: None,
         only: None,
         write: false,
         stored: false,
@@ -68,6 +73,7 @@ fn parse_args() -> Result<Opts, String> {
         match args[i].as_str() {
             "--bots" => o.bots = value()?.into(),
             "--targets" => o.targets = value()?.into(),
+            "--same-flops" => o.same_flops = Some(value()?.into()),
             "--library" => o.library = Some(value()?.into()),
             "--only" => o.only = Some(value()?.split(',').map(str::to_string).collect()),
             "--write" => {
@@ -126,10 +132,16 @@ fn orbits() -> Result<BTreeMap<String, f64>, String> {
         .collect())
 }
 
-/// Every `<spot>/<flop>.tafl` under `<root>/v1/<key>/`.
-fn load_library(root: &Path) -> Result<Vec<FlopTree>, String> {
-    let orbits = orbits()?;
-    let mut out = Vec::new();
+/// One `<root>/v1/<key>/<spot>/<flop>.tafl`.
+struct LibraryEntry {
+    path: PathBuf,
+    spot: String,
+    flop: String,
+}
+
+/// The postflop files of `--library`, without those `--same-flops` lacks.
+fn library_files(o: &Opts) -> Result<Vec<LibraryEntry>, String> {
+    let root = o.library.as_ref().ok_or("needs --library <dir>")?;
     let v1 = root.join("v1");
     let read = |p: &Path| -> Result<Vec<PathBuf>, String> {
         let mut v: Vec<PathBuf> = std::fs::read_dir(p)
@@ -139,32 +151,45 @@ fn load_library(root: &Path) -> Result<Vec<FlopTree>, String> {
         v.sort();
         Ok(v)
     };
+    let name = |s: Option<&std::ffi::OsStr>| s.and_then(|s| s.to_str()).unwrap_or("").to_string();
+    let mut out = Vec::new();
     for key in read(&v1)?.into_iter().filter(|p| p.is_dir()) {
         for spot in read(&key)?.into_iter().filter(|p| p.is_dir()) {
-            let spot_id = spot
-                .file_name()
-                .and_then(|s| s.to_str())
-                .unwrap_or("")
-                .to_string();
-            for f in read(&spot)? {
-                if f.extension().is_none_or(|x| x != "tafl") {
+            for path in read(&spot)? {
+                if path.extension().is_none_or(|x| x != "tafl") {
                     continue;
                 }
-                let flop = f
-                    .file_stem()
-                    .and_then(|s| s.to_str())
-                    .unwrap_or("")
-                    .to_string();
-                let orbit = *orbits
-                    .get(&flop)
-                    .ok_or_else(|| format!("{flop} is not in {FLOPS}"))?;
-                out.push(FlopTree::load(&f, &spot_id, &flop, orbit)?);
+                let inside = path.strip_prefix(root).expect("under the root");
+                if let Some(other) = &o.same_flops
+                    && !other.join(inside).is_file()
+                {
+                    continue;
+                }
+                out.push(LibraryEntry {
+                    spot: name(spot.file_name()),
+                    flop: name(path.file_stem()),
+                    path,
+                });
             }
         }
     }
     if out.is_empty() {
         return Err(format!("no postflop files under {}", v1.display()));
     }
+    Ok(out)
+}
+
+fn load_library(o: &Opts) -> Result<Vec<FlopTree>, String> {
+    let orbits = orbits()?;
+    let out = library_files(o)?
+        .iter()
+        .map(|f| {
+            let orbit = *orbits
+                .get(&f.flop)
+                .ok_or_else(|| format!("{} is not in {FLOPS}", f.flop))?;
+            FlopTree::load(&f.path, &f.spot, &f.flop, orbit)
+        })
+        .collect::<Result<Vec<_>, _>>()?;
     eprintln!("loaded {} postflop files", out.len());
     Ok(out)
 }
@@ -314,8 +339,7 @@ fn print_flop(id: &str, s: &FlopSums) {
 }
 
 fn cmd_postflop(o: &Opts) -> Result<(), String> {
-    let lib = o.library.as_ref().ok_or("postflop needs --library <dir>")?;
-    let trees = load_library(lib)?;
+    let trees = load_library(o)?;
     let published = chart("preflop.tafl")?;
     let profiles = load_profiles(&o.bots)?;
     println!(
@@ -354,9 +378,41 @@ fn cmd_postflop(o: &Opts) -> Result<(), String> {
     Ok(())
 }
 
+/// Turn all-ins against each stored profile, per spot (D34).
+fn cmd_turn(o: &Opts) -> Result<(), String> {
+    let files = library_files(o)?;
+    let mut sums: BTreeMap<(String, String), turn::TurnSums> = BTreeMap::new();
+    for f in &files {
+        let file = turn::load(&f.path)?;
+        for sec in &file.profiles {
+            if o.only.as_ref().is_none_or(|ids| ids.contains(&sec.id)) {
+                sums.entry((sec.id.clone(), f.spot.clone()))
+                    .or_default()
+                    .add(&turn::measure(&file, sec), 1.0);
+            }
+        }
+    }
+    println!(
+        "{} files; turn decisions with an all-in on offer",
+        files.len()
+    );
+    println!(
+        "{:<16} {:<12} {:>9} {:>9} {:>9}",
+        "opponent", "spot", "best%", "ref%", "botfold%"
+    );
+    for ((id, spot), s) in &sums {
+        println!(
+            "{id:<16} {spot:<12} {:>9} {:>9} {:>9}",
+            fmt(s.best_pct(), 1),
+            fmt(s.reference_pct(), 1),
+            fmt(s.fold_pct(), 1)
+        );
+    }
+    Ok(())
+}
+
 fn cmd_check(o: &Opts) -> Result<(), String> {
-    let lib = o.library.as_ref().ok_or("check needs --library <dir>")?;
-    let trees = load_library(lib)?;
+    let trees = load_library(o)?;
     let mut worst_mean = 0.0f64;
     for t in &trees {
         for s in &t.sections {
@@ -386,7 +442,7 @@ fn cmd_tune(o: &Opts) -> Result<(), String> {
     let published = chart("preflop.tafl")?;
     let prep = preflop::Prepared::new(&published);
     let trees = match &o.library {
-        Some(lib) => Some(load_library(lib)?),
+        Some(_) => Some(load_library(o)?),
         None => None,
     };
     let profiles = load_profiles(&o.bots)?;
@@ -555,9 +611,10 @@ fn run() -> Result<(), String> {
     match o.command.as_str() {
         "preflop" => cmd_preflop(&o),
         "postflop" => cmd_postflop(&o),
+        "turn" => cmd_turn(&o),
         "check" => cmd_check(&o),
         "tune" => cmd_tune(&o),
-        _ => Err("usage: profile-stats preflop|postflop|check|tune [--library <dir>] [--bots <dir>] [--targets <file>] [--only <ids>] [--write]".into()),
+        _ => Err("usage: profile-stats preflop|postflop|turn|check|tune [--library <dir>] [--same-flops <dir>] [--bots <dir>] [--targets <file>] [--only <ids>] [--write]".into()),
     }
 }
 
