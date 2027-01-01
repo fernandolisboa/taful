@@ -174,7 +174,11 @@ fn library_files(o: &Opts) -> Result<Vec<LibraryEntry>, String> {
         }
     }
     if out.is_empty() {
-        return Err(format!("no postflop files under {}", v1.display()));
+        let both = match &o.same_flops {
+            Some(other) => format!(" that {} also has", other.display()),
+            None => String::new(),
+        };
+        return Err(format!("no postflop files under {}{both}", v1.display()));
     }
     Ok(out)
 }
@@ -388,7 +392,7 @@ fn cmd_turn(o: &Opts) -> Result<(), String> {
             if o.only.as_ref().is_none_or(|ids| ids.contains(&sec.id)) {
                 sums.entry((sec.id.clone(), f.spot.clone()))
                     .or_default()
-                    .add(&turn::measure(&file, sec), 1.0);
+                    .add(&turn::measure(&file, sec)?, 1.0);
             }
         }
     }
@@ -397,15 +401,16 @@ fn cmd_turn(o: &Opts) -> Result<(), String> {
         files.len()
     );
     println!(
-        "{:<16} {:<12} {:>9} {:>9} {:>9}",
-        "opponent", "spot", "best%", "ref%", "botfold%"
+        "{:<16} {:<12} {:>12} {:>8} {:>12} {:>8}",
+        "opponent", "spot", "to pot best%", "ref%", "over best%", "ref%"
     );
     for ((id, spot), s) in &sums {
         println!(
-            "{id:<16} {spot:<12} {:>9} {:>9} {:>9}",
-            fmt(s.best_pct(), 1),
-            fmt(s.reference_pct(), 1),
-            fmt(s.fold_pct(), 1)
+            "{id:<16} {spot:<12} {:>12} {:>8} {:>12} {:>8}",
+            fmt(s.to_pot.best_pct(), 1),
+            fmt(s.to_pot.reference_pct(), 1),
+            fmt(s.over_pot.best_pct(), 1),
+            fmt(s.over_pot.reference_pct(), 1)
         );
     }
     Ok(())
