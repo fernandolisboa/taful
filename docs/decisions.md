@@ -988,7 +988,8 @@ The author: "quero o mais completo". Theory does not depend on the table; holdin
 ### Implications
 - Until then the stored flop and turn EVs against a profile assume the old river. Against the station this changes the best turn action for part of the hands (0–56% depending on the node, average loss up to 1.8 bb in a 40 bb pot); against the maniac, up to 53% at one node and little elsewhere. Measured with the odds version of the rule, so take it as an order of magnitude.
 - A key that is off is not written to the TOML, so today's manifest hash and library files stay valid.
-- Before the full re-solve, turn the key on in the station and the maniac, check fold to c-bet with `profile-stats` and solve about 30 flops to measure it again (D17). The full library is the same 1,000 solves, about 70 hours on the build PC. Then reread the lesson spots against the two, and the "It exploits the model" point of the node-locking lesson.
+- **Library phase (started 2026-12-31):** the key is on in the station and the maniac TOMLs, which changes the manifest hash, so the library is solved again into a fresh folder (`taful-library-out-v7`). The first 30 solves (6 flops per spot) are measured with `profile-stats postflop --stored` against D17's bands and against the same flops in v6 before the rest runs. The full library is the same 1,000 solves, about 70 hours on the build PC. Then reread the lesson spots against the two, and the "It exploits the model" point of the node-locking lesson.
+- App versions from before D34 reject a library built with the key. Update the app before pointing it at v7.
 
 
 ---

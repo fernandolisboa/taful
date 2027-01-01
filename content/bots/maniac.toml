@@ -18,6 +18,8 @@ fold_to_cbet = -0.434
 fold_to_raise = -0.15
 bluff_value_shift = -0.4
 aggression = 0.282
+# Folds like the reference to bets of 4 times the pot or more (D34).
+fold_by_size = true
 
 # Moves half of the other bet sizes to the preferred one (small, large or
 # reference = no preference).
